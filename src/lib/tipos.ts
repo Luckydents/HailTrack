@@ -33,7 +33,9 @@ export interface Coche {
   facturado: boolean
   num_factura: string | null
   enviado: boolean
+  fecha_enviado: string | null
   pagado: boolean
+  fecha_pagado: string | null
 
   foto_frontal_url: string | null
   foto_trasera_url: string | null
@@ -104,7 +106,9 @@ export function cocheVacio(): CocheFormulario {
     facturado: false,
     num_factura: '',
     enviado: false,
+    fecha_enviado: null,
     pagado: false,
+    fecha_pagado: null,
     foto_frontal_url: null,
     foto_trasera_url: null,
     foto_bastidor_url: null,

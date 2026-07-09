@@ -140,6 +140,15 @@ export function ListaCoches() {
       }
     }
 
+    if (accion === 'enviado' || accion === 'pagado') {
+      const sinFacturar = coches.filter((c) => seleccionados.has(c.id) && !c.facturado)
+      if (sinFacturar.length > 0) {
+        const lista = sinFacturar.map((c) => c.matricula || 'sin matrícula').join(', ')
+        setErrorLote(`Debe estar facturado primero. Elimina estos de la selección: ${lista}`)
+        return
+      }
+    }
+
     setAccionPendiente(accion)
   }
 
@@ -157,10 +166,10 @@ export function ListaCoches() {
 
   async function confirmarMarcar(campo: 'facturado' | 'enviado' | 'pagado') {
     setProcesandoLote(true)
-    await supabase
-      .from('coches')
-      .update({ [campo]: true })
-      .in('id', Array.from(seleccionados))
+    const cambios: Record<string, unknown> = { [campo]: true }
+    if (campo === 'enviado') cambios.fecha_enviado = new Date().toISOString()
+    if (campo === 'pagado') cambios.fecha_pagado = new Date().toISOString()
+    await supabase.from('coches').update(cambios).in('id', Array.from(seleccionados))
     await finalizarLote()
   }
 

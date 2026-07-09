@@ -3,6 +3,7 @@
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import { calcularPrecioAFacturar, formatearEuros, type Totales } from './calculo'
+import { nombreConIncremento } from './nombreArchivo'
 import type { Coche, Entidad } from './tipos'
 
 function mapaDeNombres(entidades: Entidad[]): Record<string, string> {
@@ -64,5 +65,5 @@ export function exportarPDF(coches: Coche[], totales: Totales, empresas: Entidad
   doc.text(`Total sin facturar: ${formatearEuros(totales.noFacturado)}`, 110, finalY + 6)
 
   const fecha = new Date().toISOString().slice(0, 10)
-  doc.save(`gestion-de-temporada-${fecha}.pdf`)
+  doc.save(nombreConIncremento(`gestion-de-temporada-${fecha}`, 'pdf'))
 }

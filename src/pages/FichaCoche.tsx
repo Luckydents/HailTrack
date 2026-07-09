@@ -2,9 +2,9 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate, useParams, Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { calcularPrecioAFacturar, formatearEuros } from '../lib/calculo'
-import { subirArchivo, extensionDe } from '../lib/storage'
+import { subirArchivo, extensionDe, borrarArchivo } from '../lib/storage'
 import { capitalizarPalabras } from '../lib/texto'
-import { aInputDatetime, deInputDatetime } from '../lib/fechas'
+import { aInputDatetime, deInputDatetime, aInputDate, deInputDate, hoyInputDate } from '../lib/fechas'
 import { cocheVacio, type CocheFormulario, type TipoTrabajo } from '../lib/tipos'
 import { CampoFoto } from '../components/CampoFoto'
 import { GaleriaAdjuntos } from '../components/GaleriaAdjuntos'
@@ -26,6 +26,7 @@ export function FichaCoche() {
   const [error, setError] = useState<string | null>(null)
   const [adjuntosPendientes, setAdjuntosPendientes] = useState<AdjuntoPendiente[]>([])
   const [porcentajeManual, setPorcentajeManual] = useState(false)
+  const [eliminando, setEliminando] = useState(false)
 
   function agregarAdjuntoPendiente(archivo: File, descripcion: string) {
     const previewUrl = URL.createObjectURL(archivo)
@@ -75,6 +76,64 @@ export function FichaCoche() {
 
   function actualizar<K extends keyof CocheFormulario>(campo: K, valor: CocheFormulario[K]) {
     setDatos((prev) => ({ ...prev, [campo]: valor }))
+  }
+
+  function marcarEnviado(marcado: boolean) {
+    if (marcado && !datos.facturado) {
+      setError('Debe estar facturado primero')
+      return
+    }
+    setError(null)
+    setDatos((prev) => ({
+      ...prev,
+      enviado: marcado,
+      fecha_enviado: marcado && !prev.fecha_enviado ? deInputDate(hoyInputDate()) : prev.fecha_enviado,
+    }))
+  }
+
+  function marcarPagado(marcado: boolean) {
+    if (marcado && !datos.facturado) {
+      setError('Debe estar facturado primero')
+      return
+    }
+    setError(null)
+    setDatos((prev) => ({
+      ...prev,
+      pagado: marcado,
+      fecha_pagado: marcado && !prev.fecha_pagado ? deInputDate(hoyInputDate()) : prev.fecha_pagado,
+    }))
+  }
+
+  async function handleEliminar() {
+    if (esNuevo) return
+    if (!window.confirm('¿Estás seguro? Esta acción no se puede deshacer')) return
+
+    setEliminando(true)
+
+    const { data: adjuntos } = await supabase
+      .from('adjuntos')
+      .select('archivo_url')
+      .eq('coche_id', cocheId)
+
+    const rutasStorage = [
+      ...(adjuntos ?? []).map((a) => a.archivo_url),
+      datos.foto_frontal_url,
+      datos.foto_trasera_url,
+      datos.foto_bastidor_url,
+      datos.presupuesto_url,
+    ].filter((r): r is string => !!r)
+
+    await Promise.all(rutasStorage.map((ruta) => borrarArchivo(ruta)))
+
+    const { error: errorBorrado } = await supabase.from('coches').delete().eq('id', cocheId)
+
+    if (errorBorrado) {
+      setEliminando(false)
+      setError('No se pudo eliminar el coche: ' + errorBorrado.message)
+      return
+    }
+
+    navigate('/')
   }
 
   const precioAFacturar = calcularPrecioAFacturar(datos)
@@ -141,6 +200,16 @@ export function FichaCoche() {
           ← Volver
         </Link>
         <h1>{esNuevo ? 'Nuevo coche' : 'Ficha del coche'}</h1>
+        {!esNuevo && (
+          <button
+            type="button"
+            className="boton-peligro"
+            disabled={eliminando}
+            onClick={handleEliminar}
+          >
+            {eliminando ? 'Eliminando...' : 'Eliminar coche'}
+          </button>
+        )}
       </header>
 
       <form className="tarjeta formulario-ficha" onSubmit={handleSubmit}>
@@ -435,7 +504,7 @@ export function FichaCoche() {
                 name="enviado"
                 type="checkbox"
                 checked={datos.enviado}
-                onChange={(e) => actualizar('enviado', e.target.checked)}
+                onChange={(e) => marcarEnviado(e.target.checked)}
               />
               Enviado
             </label>
@@ -445,7 +514,7 @@ export function FichaCoche() {
                 name="pagado"
                 type="checkbox"
                 checked={datos.pagado}
-                onChange={(e) => actualizar('pagado', e.target.checked)}
+                onChange={(e) => marcarPagado(e.target.checked)}
               />
               Pagado
             </label>
@@ -454,6 +523,31 @@ export function FichaCoche() {
           {!tienePresupuesto && (
             <p className="nota-campo">No se puede facturar un coche sin presupuesto.</p>
           )}
+
+          <div className="grid-campos">
+            {datos.enviado && (
+              <label>
+                Fecha de envío
+                <input
+                  name="fecha_enviado"
+                  type="date"
+                  value={aInputDate(datos.fecha_enviado)}
+                  onChange={(e) => actualizar('fecha_enviado', deInputDate(e.target.value))}
+                />
+              </label>
+            )}
+            {datos.pagado && (
+              <label>
+                Fecha de cobro
+                <input
+                  name="fecha_pagado"
+                  type="date"
+                  value={aInputDate(datos.fecha_pagado)}
+                  onChange={(e) => actualizar('fecha_pagado', deInputDate(e.target.value))}
+                />
+              </label>
+            )}
+          </div>
 
           {datos.facturado && (
             <label>

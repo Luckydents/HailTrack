@@ -2,6 +2,7 @@
 
 import * as XLSX from 'xlsx'
 import { calcularPrecioAFacturar, type Totales } from './calculo'
+import { nombreConIncremento } from './nombreArchivo'
 import type { Coche, Entidad } from './tipos'
 
 const CABECERAS = [
@@ -92,5 +93,5 @@ export function exportarExcel(coches: Coche[], totales: Totales, empresas: Entid
   XLSX.utils.book_append_sheet(libro, hoja, 'Coches')
 
   const fecha = new Date().toISOString().slice(0, 10)
-  XLSX.writeFile(libro, `gestion-de-temporada-${fecha}.xlsx`)
+  XLSX.writeFile(libro, nombreConIncremento(`gestion-de-temporada-${fecha}`, 'xlsx'))
 }

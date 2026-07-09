@@ -732,3 +732,48 @@ select {
   flex: 1;
   min-width: 140px;
 }
+
+.desglose-empresas {
+  margin-top: 24px;
+}
+
+.desglose-empresas h2 {
+  font-size: 16px;
+  margin: 0 0 4px;
+}
+
+.tabla-scroll {
+  overflow-x: auto;
+  margin-top: 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.tabla-empresas {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.tabla-empresas th,
+.tabla-empresas td {
+  padding: 8px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+
+.tabla-empresas thead th {
+  background: var(--accent-bg);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.tabla-empresas tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.texto-debido {
+  color: var(--error);
+  font-weight: 600;
+}
