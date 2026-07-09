@@ -16,14 +16,33 @@
 
 Todos los puntos fueron probados en el navegador con datos reales (no simulados) durante la sesión, incluyendo casos límite (bloqueo por "sin presupuesto", congelado de porcentaje manual, cálculos de estadísticas con horas reales). No quedan datos de prueba en la base de datos.
 
+## Fase 4 — Cambios previos a Vercel (completada)
+
+| # | Cambio | Estado |
+|---|---|---|
+| 1 | Eliminar ficha de coche (con confirmación, borra adjuntos/fotos de storage) | ✅ Hecho |
+| 2 | Bloqueo: no Enviado/Pagado sin Facturado (ficha + lote) | ✅ Hecho |
+| 3 | Incremento (1), (2)... en nombres de export (contador en localStorage, ver nota abajo) | ✅ Hecho |
+| 4 | Fechas de envío/cobro (`fecha_enviado`, `fecha_pagado`), autorrellenadas y editables | ✅ Hecho |
+| 5 | Estadísticas → Desglose por empresa (con tiempo medio envío→pago) | ✅ Hecho |
+
+Todos probados en el navegador con datos reales (creación, guardado, bloqueo, borrado y desglose de una ficha de prueba desechable, luego eliminada).
+
+**Nota sobre el punto 3:** un navegador no puede leer el contenido de la carpeta de Descargas por seguridad. Se decidió (con el usuario) usar un contador en `localStorage` (`src/lib/nombreArchivo.ts`) que numera cada export sucesivo en ese navegador, en vez de comprobar archivos reales en disco.
+
+**Archivos nuevos:** `src/lib/nombreArchivo.ts`, `supabase/migrations/0004_fechas_envio_pago.sql`
+**Archivos modificados:** `src/lib/tipos.ts`, `src/lib/fechas.ts`, `src/lib/estadisticas.ts`, `src/lib/exportarExcel.ts`, `src/lib/exportarPdf.ts`, `src/pages/FichaCoche.tsx`, `src/pages/ListaCoches.tsx`, `src/pages/Estadisticas.tsx`, `src/index.css`, `vite.config.ts` (lee `PORT` del entorno para el preview del harness), `.claude/launch.json` (`autoPort: true`)
+
+Migración `0004_fechas_envio_pago.sql` ya aplicada por el usuario en el SQL Editor de Supabase.
+
 ## Último commit
 
 ```
-03a7f7c39d1f9ece477030947807c7ce6873fb9a
-Fase 3 completa: 9 puntos implementados, probados y funcionando. Listo para Vercel
+ad85008
+Fase 4: eliminar coche, bloqueo facturado, incremento de exports, fechas envio/pago y estadisticas por empresa
 ```
 
-Es el **commit inicial** del repositorio (recién se hizo `git init` en esta sesión). Repositorio **local únicamente** — todavía no está conectado a GitHub (ver sección "Pendientes").
+Repositorio **local únicamente** — todavía no está conectado a GitHub (ver sección "Pendientes").
 
 ## Archivos creados o modificados en esta sesión (puntos 1-9)
 
@@ -54,9 +73,9 @@ Es el **commit inicial** del repositorio (recién se hizo `git init` en esta ses
 ## Cómo continuar en una nueva sesión
 
 1. Abrir el proyecto en `D:\Users\paume\Documents\granizo-app`.
-2. El servidor de desarrollo se lanza con la configuración en `.claude/launch.json` (usa `dev.cmd`, que fija el PATH de Node manualmente — necesario en esta máquina).
+2. El servidor de desarrollo se lanza con la configuración en `.claude/launch.json` (`npm run dev`; `autoPort: true` y `vite.config.ts` leen `PORT` del entorno para convivir con otras sesiones del harness en la misma máquina).
 3. Variables de entorno ya configuradas en `.env.local` (no está en git, revisar que exista): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`.
-4. Pendiente explícito del usuario tras este documento: **Fase 4 (extracción de datos por IA con la API de Claude)** y **despliegue a Vercel**.
+4. Pendiente explícito del usuario tras este documento: **extracción de datos por IA con la API de Claude** y **despliegue a Vercel**.
 5. Antes de desplegar a Vercel: hay que actualizar el "Site URL" de Supabase Auth (ahora mismo apunta a `localhost:3000`, heredado de la config por defecto — no bloquea el login por contraseña pero sí los enlaces de confirmación por email).
 6. Si se quiere subir a GitHub: el repo local ya existe con el commit inicial. Falta crear el repositorio remoto y hacer:
    ```
@@ -72,5 +91,5 @@ Es el **commit inicial** del repositorio (recién se hizo `git init` en esta ses
 - **Usuario de prueba (Supabase Auth):** `info@luckydents.com` / `Granizo2026!`
 - **Bucket de Storage:** `documentos` (privado; las URLs guardadas en BD son rutas, no URLs públicas — se generan signed URLs al vuelo)
 - **Tablas en Supabase:** `coches`, `adjuntos`, `empresas`, `talleres`
-- **Migraciones SQL:** `supabase/migrations/0001_init.sql`, `0002_storage_policies.sql`, `0003_hora_y_porcentaje.sql` — todas ya aplicadas en el proyecto de Supabase
+- **Migraciones SQL:** `supabase/migrations/0001_init.sql`, `0002_storage_policies.sql`, `0003_hora_y_porcentaje.sql`, `0004_fechas_envio_pago.sql` — todas ya aplicadas en el proyecto de Supabase
 - **Stack:** React + Vite + TypeScript, Supabase (BD/Auth/Storage), SheetJS (Excel), jsPDF (PDF)
