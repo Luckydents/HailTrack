@@ -1,0 +1,203 @@
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
+import { supabase } from '../lib/supabaseClient'
+import { NavPrincipal } from './NavPrincipal'
+import { CamposEntidad } from './CamposEntidad'
+import { entidadVacia, type Entidad, type EntidadFormulario } from '../lib/tipos'
+
+interface Props {
+  tabla: 'empresas' | 'talleres'
+  columnaFk: 'empresa_id' | 'taller_id'
+  etiqueta: string
+  etiquetaPlural: string
+}
+
+export function GestionEntidades({ tabla, columnaFk, etiqueta, etiquetaPlural }: Props) {
+  const nuevaPalabra = tabla === 'empresas' ? 'Nueva' : 'Nuevo'
+
+  const [entidades, setEntidades] = useState<Entidad[]>([])
+  const [cargando, setCargando] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  const [editandoId, setEditandoId] = useState<string | null>(null)
+  const [formularioAbierto, setFormularioAbierto] = useState(false)
+  const [datos, setDatos] = useState<EntidadFormulario>(entidadVacia())
+  const [guardando, setGuardando] = useState(false)
+
+  const [confirmandoId, setConfirmandoId] = useState<string | null>(null)
+  const [errorEliminar, setErrorEliminar] = useState<string | null>(null)
+
+  const cargar = useCallback(async () => {
+    setCargando(true)
+    const { data, error } = await supabase
+      .from(tabla)
+      .select('*')
+      .order('nombre_comercial', { ascending: true })
+
+    if (error) setError('No se pudo cargar la lista.')
+    else setEntidades(data ?? [])
+    setCargando(false)
+  }, [tabla])
+
+  useEffect(() => {
+    cargar()
+  }, [cargar])
+
+  function actualizar<K extends keyof EntidadFormulario>(campo: K, valor: EntidadFormulario[K]) {
+    setDatos((prev) => ({ ...prev, [campo]: valor }))
+  }
+
+  function abrirNuevo() {
+    setEditandoId(null)
+    setDatos(entidadVacia())
+    setFormularioAbierto(true)
+  }
+
+  function abrirEdicion(entidad: Entidad) {
+    setEditandoId(entidad.id)
+    setDatos(entidad)
+    setFormularioAbierto(true)
+  }
+
+  function cancelar() {
+    setFormularioAbierto(false)
+    setEditandoId(null)
+  }
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault()
+    setError(null)
+    setGuardando(true)
+
+    const resultado = editandoId
+      ? await supabase.from(tabla).update(datos).eq('id', editandoId)
+      : await supabase.from(tabla).insert(datos)
+
+    setGuardando(false)
+
+    if (resultado.error) {
+      setError('No se pudo guardar: ' + resultado.error.message)
+      return
+    }
+
+    setFormularioAbierto(false)
+    setEditandoId(null)
+    await cargar()
+  }
+
+  async function confirmarEliminar(entidad: Entidad) {
+    setErrorEliminar(null)
+    const { count } = await supabase
+      .from('coches')
+      .select('id', { count: 'exact', head: true })
+      .eq(columnaFk, entidad.id)
+
+    if (count && count > 0) {
+      setErrorEliminar(
+        `No se puede eliminar: hay ${count} coche${count === 1 ? '' : 's'} asignado${count === 1 ? '' : 's'} a ${entidad.nombre_comercial}.`
+      )
+      setConfirmandoId(null)
+      return
+    }
+
+    await supabase.from(tabla).delete().eq('id', entidad.id)
+    setConfirmandoId(null)
+    await cargar()
+  }
+
+  return (
+    <div className="pantalla">
+      <NavPrincipal />
+      <header className="cabecera-pagina">
+        <Link to="/" className="enlace-volver">
+          ← Volver
+        </Link>
+        <h1>Gestión de {etiquetaPlural.toLowerCase()}</h1>
+      </header>
+
+      {!formularioAbierto && (
+        <div className="acciones-lista">
+          <button type="button" className="boton" onClick={abrirNuevo}>
+            + {nuevaPalabra} {etiqueta.toLowerCase()}
+          </button>
+        </div>
+      )}
+
+      {error && <p className="mensaje-error">{error}</p>}
+      {errorEliminar && <p className="mensaje-error">{errorEliminar}</p>}
+
+      {formularioAbierto && (
+        <form className="tarjeta formulario-ficha" onSubmit={handleSubmit}>
+          <fieldset>
+            <legend>
+              {editandoId ? `Editar ${etiqueta.toLowerCase()}` : `${nuevaPalabra} ${etiqueta.toLowerCase()}`}
+            </legend>
+
+            <CamposEntidad datos={datos} actualizar={actualizar} />
+          </fieldset>
+
+          <div className="acciones-lista">
+            <button type="submit" disabled={guardando}>
+              {guardando ? 'Guardando...' : 'Guardar'}
+            </button>
+            <button type="button" className="boton-secundario" onClick={cancelar}>
+              Cancelar
+            </button>
+          </div>
+        </form>
+      )}
+
+      {!formularioAbierto && (
+        <>
+          {cargando && <p className="mensaje-carga">Cargando...</p>}
+          {!cargando && entidades.length === 0 && <p>Todavía no hay {etiquetaPlural.toLowerCase()}.</p>}
+
+          <ul className="lista-entidades">
+            {entidades.map((entidad) => (
+              <li key={entidad.id} className="tarjeta fila-entidad">
+                <div className="fila-entidad-info">
+                  <strong>{entidad.nombre_comercial}</strong>
+                  <span className="nota-campo">
+                    {entidad.porcentaje}%{entidad.cif_nif ? ` · ${entidad.cif_nif}` : ''}
+                  </span>
+                </div>
+                <div className="fila-entidad-acciones">
+                  <button type="button" className="boton-secundario boton-pequeno" onClick={() => abrirEdicion(entidad)}>
+                    Editar
+                  </button>
+                  {confirmandoId === entidad.id ? (
+                    <>
+                      <span className="nota-campo">¿Eliminar?</span>
+                      <button
+                        type="button"
+                        className="boton-pequeno boton-peligro"
+                        onClick={() => confirmarEliminar(entidad)}
+                      >
+                        Sí, eliminar
+                      </button>
+                      <button
+                        type="button"
+                        className="boton-secundario boton-pequeno"
+                        onClick={() => setConfirmandoId(null)}
+                      >
+                        No
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      className="boton-secundario boton-pequeno"
+                      onClick={() => setConfirmandoId(entidad.id)}
+                    >
+                      Eliminar
+                    </button>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
+  )
+}

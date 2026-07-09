@@ -1,0 +1,459 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { supabase } from '../lib/supabaseClient'
+import { calcularPrecioAFacturar, calcularTotales, formatearEuros } from '../lib/calculo'
+import { exportarExcel } from '../lib/exportarExcel'
+import { exportarPDF } from '../lib/exportarPdf'
+import { NavPrincipal } from '../components/NavPrincipal'
+import type { Coche, Entidad } from '../lib/tipos'
+
+type AccionLote = 'facturado' | 'enviado' | 'pagado' | 'factura' | 'porcentaje' | null
+
+const ETIQUETA_ACCION: Record<Exclude<AccionLote, null>, string> = {
+  facturado: 'marcar como facturado',
+  enviado: 'marcar como enviado',
+  pagado: 'marcar como pagado',
+  factura: 'asignar nº de factura a',
+  porcentaje: 'cambiar el porcentaje de',
+}
+
+export function ListaCoches() {
+  const [coches, setCoches] = useState<Coche[]>([])
+  const [empresas, setEmpresas] = useState<Entidad[]>([])
+  const [talleres, setTalleres] = useState<Entidad[]>([])
+  const [cargando, setCargando] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  const [campanaSeleccionada, setCampanaSeleccionada] = useState('Todas')
+  const [empresaSeleccionada, setEmpresaSeleccionada] = useState('Todas')
+  const [tallerSeleccionado, setTallerSeleccionado] = useState('Todos')
+  const [busqueda, setBusqueda] = useState('')
+  const [busquedaFactura, setBusquedaFactura] = useState('')
+  const [soloSinPresupuesto, setSoloSinPresupuesto] = useState(false)
+
+  const [seleccionados, setSeleccionados] = useState<Set<string>>(new Set())
+  const [accionPendiente, setAccionPendiente] = useState<AccionLote>(null)
+  const [valorNumFactura, setValorNumFactura] = useState('')
+  const [valorPorcentajeLote, setValorPorcentajeLote] = useState('50')
+  const [errorLote, setErrorLote] = useState<string | null>(null)
+  const [procesandoLote, setProcesandoLote] = useState(false)
+
+  useEffect(() => {
+    cargarCoches()
+    cargarEntidades()
+  }, [])
+
+  async function cargarCoches() {
+    setCargando(true)
+    const { data, error } = await supabase
+      .from('coches')
+      .select('*')
+      .order('created_at', { ascending: false })
+
+    if (error) setError('No se pudieron cargar los coches.')
+    else setCoches(data ?? [])
+    setCargando(false)
+  }
+
+  async function cargarEntidades() {
+    const [respEmpresas, respTalleres] = await Promise.all([
+      supabase.from('empresas').select('*').order('nombre_comercial', { ascending: true }),
+      supabase.from('talleres').select('*').order('nombre_comercial', { ascending: true }),
+    ])
+    setEmpresas(respEmpresas.data ?? [])
+    setTalleres(respTalleres.data ?? [])
+  }
+
+  async function cerrarSesion() {
+    await supabase.auth.signOut()
+  }
+
+  const campanas = useMemo(
+    () => Array.from(new Set(coches.map((c) => c.campana).filter(Boolean))) as string[],
+    [coches]
+  )
+
+  const cochesFiltrados = useMemo(
+    () =>
+      coches
+        .filter((c) => campanaSeleccionada === 'Todas' || c.campana === campanaSeleccionada)
+        .filter((c) => empresaSeleccionada === 'Todas' || c.empresa_id === empresaSeleccionada)
+        .filter((c) => tallerSeleccionado === 'Todos' || c.taller_id === tallerSeleccionado),
+    [coches, campanaSeleccionada, empresaSeleccionada, tallerSeleccionado]
+  )
+
+  const totales = useMemo(() => calcularTotales(cochesFiltrados), [cochesFiltrados])
+
+  const cochesVisibles = useMemo(() => {
+    const texto = busqueda.trim().toLowerCase()
+    const textoFactura = busquedaFactura.trim().toLowerCase()
+    return cochesFiltrados.filter((c) => {
+      if (soloSinPresupuesto && c.precio_total != null) return false
+      if (textoFactura && !(c.num_factura ?? '').toLowerCase().includes(textoFactura)) return false
+      if (!texto) return true
+      return (
+        (c.matricula ?? '').toLowerCase().includes(texto) ||
+        (c.marca ?? '').toLowerCase().includes(texto)
+      )
+    })
+  }, [cochesFiltrados, soloSinPresupuesto, busqueda, busquedaFactura])
+
+  const cochesSeleccionados = useMemo(
+    () => coches.filter((c) => seleccionados.has(c.id)),
+    [coches, seleccionados]
+  )
+
+  const totalesSeleccionados = useMemo(
+    () => calcularTotales(cochesSeleccionados),
+    [cochesSeleccionados]
+  )
+
+  const todosVisiblesSeleccionados =
+    cochesVisibles.length > 0 && cochesVisibles.every((c) => seleccionados.has(c.id))
+
+  function alternarTodos() {
+    setSeleccionados(todosVisiblesSeleccionados ? new Set() : new Set(cochesVisibles.map((c) => c.id)))
+  }
+
+  function alternarUno(id: string) {
+    setSeleccionados((prev) => {
+      const siguiente = new Set(prev)
+      if (siguiente.has(id)) siguiente.delete(id)
+      else siguiente.add(id)
+      return siguiente
+    })
+  }
+
+  function iniciarAccion(accion: Exclude<AccionLote, null>) {
+    setErrorLote(null)
+
+    if (accion !== 'porcentaje') {
+      const sinPresupuesto = coches.filter(
+        (c) => seleccionados.has(c.id) && c.precio_total == null
+      )
+      if (sinPresupuesto.length > 0) {
+        const lista = sinPresupuesto.map((c) => c.matricula || 'sin matrícula').join(', ')
+        setErrorLote(
+          `No puedes ${ETIQUETA_ACCION[accion]} coches sin presupuesto. Elimina estos de la selección: ${lista}`
+        )
+        return
+      }
+    }
+
+    setAccionPendiente(accion)
+  }
+
+  function cancelarAccion() {
+    setAccionPendiente(null)
+    setValorNumFactura('')
+  }
+
+  async function finalizarLote() {
+    setProcesandoLote(false)
+    setAccionPendiente(null)
+    setSeleccionados(new Set())
+    await cargarCoches()
+  }
+
+  async function confirmarMarcar(campo: 'facturado' | 'enviado' | 'pagado') {
+    setProcesandoLote(true)
+    await supabase
+      .from('coches')
+      .update({ [campo]: true })
+      .in('id', Array.from(seleccionados))
+    await finalizarLote()
+  }
+
+  async function confirmarNumFactura() {
+    if (!valorNumFactura.trim()) return
+    setProcesandoLote(true)
+    await supabase
+      .from('coches')
+      .update({ num_factura: valorNumFactura.trim() })
+      .in('id', Array.from(seleccionados))
+    await finalizarLote()
+  }
+
+  async function confirmarPorcentajeLote() {
+    if (valorPorcentajeLote === '') return
+    setProcesandoLote(true)
+    await supabase
+      .from('coches')
+      .update({ porcentaje: Number(valorPorcentajeLote) })
+      .in('id', Array.from(seleccionados))
+    await finalizarLote()
+  }
+
+  return (
+    <div className="pantalla">
+      <NavPrincipal />
+      <header className="cabecera-pagina">
+        <h1>Coches de la temporada</h1>
+        <button className="boton-secundario" onClick={cerrarSesion}>
+          Cerrar sesión
+        </button>
+      </header>
+
+      <div className="barra-totales">
+        <div className="stat stat-generado">
+          <span>Total generado</span>
+          <strong>{formatearEuros(totales.generado)}</strong>
+        </div>
+        <div className="stat stat-facturado">
+          <span>Total facturado</span>
+          <strong>{formatearEuros(totales.facturado)}</strong>
+        </div>
+        <div className="stat stat-cobrado">
+          <span>Total cobrado</span>
+          <strong>{formatearEuros(totales.cobrado)}</strong>
+        </div>
+        <div className="stat stat-por-cobrar">
+          <span>Total por cobrar</span>
+          <strong>{formatearEuros(totales.porCobrar)}</strong>
+        </div>
+        <div className="stat stat-sin-facturar">
+          <span>Total sin facturar</span>
+          <strong>{formatearEuros(totales.noFacturado)}</strong>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        className={
+          soloSinPresupuesto ? 'contador-sin-presupuesto activo' : 'contador-sin-presupuesto'
+        }
+        onClick={() => setSoloSinPresupuesto((v) => !v)}
+      >
+        {totales.sinPresupuesto} {totales.sinPresupuesto === 1 ? 'coche' : 'coches'} sin
+        presupuesto
+      </button>
+
+      <div className="filtros-lista">
+        <div className="filtros-dropdowns">
+          <select
+            value={campanaSeleccionada}
+            onChange={(e) => setCampanaSeleccionada(e.target.value)}
+          >
+            <option value="Todas">Todas las campañas</option>
+            {campanas.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+          <select
+            value={tallerSeleccionado}
+            onChange={(e) => setTallerSeleccionado(e.target.value)}
+          >
+            <option value="Todos">Todos los talleres</option>
+            {talleres.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.nombre_comercial}
+              </option>
+            ))}
+          </select>
+          <select
+            value={empresaSeleccionada}
+            onChange={(e) => setEmpresaSeleccionada(e.target.value)}
+          >
+            <option value="Todas">Todas las empresas</option>
+            {empresas.map((e) => (
+              <option key={e.id} value={e.id}>
+                {e.nombre_comercial}
+              </option>
+            ))}
+          </select>
+        </div>
+        <input
+          type="search"
+          placeholder="Buscar por matrícula o marca"
+          value={busqueda}
+          onChange={(e) => setBusqueda(e.target.value)}
+        />
+        <input
+          type="search"
+          placeholder="Buscar por nº de factura"
+          value={busquedaFactura}
+          onChange={(e) => setBusquedaFactura(e.target.value)}
+        />
+      </div>
+
+      <div className="acciones-lista">
+        <Link to="/coches/nuevo" className="boton">
+          + Nuevo coche
+        </Link>
+        <button
+          type="button"
+          className="boton-secundario"
+          onClick={() => exportarExcel(cochesFiltrados, totales, empresas, talleres)}
+        >
+          Exportar todo a Excel
+        </button>
+        {seleccionados.size > 0 && (
+          <>
+            <button
+              type="button"
+              className="boton-secundario"
+              onClick={() =>
+                exportarExcel(cochesSeleccionados, totalesSeleccionados, empresas, talleres)
+              }
+            >
+              Exportar seleccionados a Excel ({seleccionados.size})
+            </button>
+            <button
+              type="button"
+              className="boton-secundario"
+              onClick={() =>
+                exportarPDF(cochesSeleccionados, totalesSeleccionados, empresas, talleres)
+              }
+            >
+              Exportar seleccionados a PDF ({seleccionados.size})
+            </button>
+          </>
+        )}
+      </div>
+
+      {error && <p className="mensaje-error">{error}</p>}
+      {cargando && <p className="mensaje-carga">Cargando...</p>}
+
+      {!cargando && cochesVisibles.length === 0 && (
+        <p>{coches.length === 0 ? 'Todavía no hay coches registrados.' : 'Ningún coche coincide con el filtro.'}</p>
+      )}
+
+      {!cargando && cochesVisibles.length > 0 && (
+        <label className="etiqueta-checkbox seleccionar-todos">
+          <input type="checkbox" checked={todosVisiblesSeleccionados} onChange={alternarTodos} />
+          Seleccionar todos ({cochesVisibles.length})
+        </label>
+      )}
+
+      {seleccionados.size > 0 && (
+        <div className="barra-acciones-lote">
+          <span className="nota-campo">{seleccionados.size} seleccionados</span>
+          <div className="acciones-lote-botones">
+            <button type="button" className="boton-pequeno" onClick={() => iniciarAccion('facturado')}>
+              Marcar como facturado
+            </button>
+            <button type="button" className="boton-pequeno" onClick={() => iniciarAccion('enviado')}>
+              Marcar como enviado
+            </button>
+            <button type="button" className="boton-pequeno" onClick={() => iniciarAccion('pagado')}>
+              Marcar como pagado
+            </button>
+            <button type="button" className="boton-pequeno" onClick={() => iniciarAccion('factura')}>
+              Asignar nº factura
+            </button>
+            <button type="button" className="boton-pequeno" onClick={() => iniciarAccion('porcentaje')}>
+              Cambiar % a facturar
+            </button>
+          </div>
+
+          {errorLote && <p className="mensaje-error">{errorLote}</p>}
+
+          {(accionPendiente === 'facturado' ||
+            accionPendiente === 'enviado' ||
+            accionPendiente === 'pagado') && (
+            <div className="confirmacion-lote">
+              <span>
+                ¿Confirmas {ETIQUETA_ACCION[accionPendiente]} {seleccionados.size} coche
+                {seleccionados.size === 1 ? '' : 's'}?
+              </span>
+              <button
+                type="button"
+                className="boton-pequeno"
+                disabled={procesandoLote}
+                onClick={() => confirmarMarcar(accionPendiente)}
+              >
+                {procesandoLote ? 'Aplicando...' : 'Sí, confirmar'}
+              </button>
+              <button type="button" className="boton-secundario boton-pequeno" onClick={cancelarAccion}>
+                Cancelar
+              </button>
+            </div>
+          )}
+
+          {accionPendiente === 'factura' && (
+            <div className="confirmacion-lote">
+              <input
+                type="text"
+                placeholder="Nº de factura"
+                value={valorNumFactura}
+                onChange={(e) => setValorNumFactura(e.target.value)}
+                autoFocus
+              />
+              <button
+                type="button"
+                className="boton-pequeno"
+                disabled={procesandoLote || !valorNumFactura.trim()}
+                onClick={confirmarNumFactura}
+              >
+                {procesandoLote ? 'Aplicando...' : `Aplicar a ${seleccionados.size}`}
+              </button>
+              <button type="button" className="boton-secundario boton-pequeno" onClick={cancelarAccion}>
+                Cancelar
+              </button>
+            </div>
+          )}
+
+          {accionPendiente === 'porcentaje' && (
+            <div className="confirmacion-lote">
+              <input
+                type="number"
+                step="1"
+                value={valorPorcentajeLote}
+                onChange={(e) => setValorPorcentajeLote(e.target.value)}
+                autoFocus
+              />
+              <button
+                type="button"
+                className="boton-pequeno"
+                disabled={procesandoLote}
+                onClick={confirmarPorcentajeLote}
+              >
+                {procesandoLote ? 'Aplicando...' : `Aplicar a ${seleccionados.size}`}
+              </button>
+              <button type="button" className="boton-secundario boton-pequeno" onClick={cancelarAccion}>
+                Cancelar
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      <ul className="lista-coches">
+        {cochesVisibles.map((coche) => {
+          const precio = calcularPrecioAFacturar(coche)
+          return (
+            <li key={coche.id} className="fila-coche-contenedor">
+              <input
+                type="checkbox"
+                checked={seleccionados.has(coche.id)}
+                onChange={() => alternarUno(coche.id)}
+              />
+              <Link to={`/coches/${coche.id}`} className="tarjeta fila-coche">
+                <div className="fila-coche-principal">
+                  <strong>{coche.matricula || 'Sin matrícula'}</strong>
+                  <span>
+                    {coche.marca} {coche.modelo}
+                  </span>
+                </div>
+                <div className="fila-coche-precio">
+                  {precio == null ? (
+                    <span className="etiqueta-pendiente">Sin presupuesto</span>
+                  ) : (
+                    <strong>{formatearEuros(precio)}</strong>
+                  )}
+                </div>
+                <div className="fila-coche-estados">
+                  <span className={coche.facturado ? 'estado-on' : 'estado-off'}>Facturado</span>
+                  <span className={coche.enviado ? 'estado-on' : 'estado-off'}>Enviado</span>
+                  <span className={coche.pagado ? 'estado-on' : 'estado-off'}>Pagado</span>
+                </div>
+              </Link>
+            </li>
+          )
+        })}
+      </ul>
+    </div>
+  )
+}

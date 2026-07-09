@@ -1,0 +1,113 @@
+// Tipos que reflejan la estructura de las tablas en Supabase (ver ESPECIFICACIÓN, sección 4)
+
+export type TipoTrabajo = 'granizo' | 'golpe de parking' | 'colisión'
+
+export interface Coche {
+  id: string
+  created_at: string
+
+  campana: string | null
+  empresa_id: string | null
+  taller_id: string | null
+  tipo_trabajo: TipoTrabajo
+
+  marca: string | null
+  modelo: string | null
+  color: string | null
+  matricula: string | null
+  bastidor: string | null
+
+  hora_inicio: string | null
+  hora_fin: string | null
+
+  num_presupuesto: string | null
+  precio_desmontaje: number | null
+  precio_total: number | null
+
+  desmontaje_propio: boolean | null
+  desmontado_por: string | null
+  observaciones: string | null
+
+  porcentaje: number
+
+  facturado: boolean
+  num_factura: string | null
+  enviado: boolean
+  pagado: boolean
+
+  foto_frontal_url: string | null
+  foto_trasera_url: string | null
+  foto_bastidor_url: string | null
+  presupuesto_url: string | null
+}
+
+// Campos que rellena Pau al crear o editar un coche a mano (sin id/created_at, que son automáticos)
+export type CocheFormulario = Omit<Coche, 'id' | 'created_at'>
+
+export interface Adjunto {
+  id: string
+  coche_id: string
+  archivo_url: string
+  descripcion: string | null
+  created_at: string
+}
+
+// Empresas y talleres comparten exactamente la misma estructura
+export interface Entidad {
+  id: string
+  created_at: string
+  nombre_fiscal: string | null
+  nombre_comercial: string
+  cif_nif: string | null
+  direccion_fiscal: string | null
+  telefono: string | null
+  email: string | null
+  persona_contacto: string | null
+  porcentaje: number
+}
+
+export type EntidadFormulario = Omit<Entidad, 'id' | 'created_at'>
+
+export function entidadVacia(): EntidadFormulario {
+  return {
+    nombre_fiscal: '',
+    nombre_comercial: '',
+    cif_nif: '',
+    direccion_fiscal: '',
+    telefono: '',
+    email: '',
+    persona_contacto: '',
+    porcentaje: 50,
+  }
+}
+
+export function cocheVacio(): CocheFormulario {
+  return {
+    campana: '',
+    empresa_id: null,
+    taller_id: null,
+    tipo_trabajo: 'granizo',
+    marca: '',
+    modelo: '',
+    color: '',
+    matricula: '',
+    bastidor: '',
+    hora_inicio: null,
+    hora_fin: null,
+    num_presupuesto: null,
+    precio_desmontaje: null,
+    precio_total: null,
+    desmontaje_propio: true,
+    desmontado_por: '',
+    observaciones: '',
+    porcentaje: 50,
+    facturado: false,
+    num_factura: '',
+    enviado: false,
+    pagado: false,
+    foto_frontal_url: null,
+    foto_trasera_url: null,
+    foto_bastidor_url: null,
+    presupuesto_url: null,
+  }
+}
