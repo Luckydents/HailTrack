@@ -4,7 +4,9 @@ import { supabase } from '../lib/supabaseClient'
 import { calcularPrecioAFacturar, calcularTotales, formatearEuros } from '../lib/calculo'
 import { exportarExcel } from '../lib/exportarExcel'
 import { exportarPDF } from '../lib/exportarPdf'
+import { borrarArchivo } from '../lib/storage'
 import { NavPrincipal } from '../components/NavPrincipal'
+import { Modal } from '../components/Modal'
 import type { Coche, Entidad } from '../lib/tipos'
 
 type AccionLote = 'facturado' | 'enviado' | 'pagado' | 'factura' | 'porcentaje' | null
@@ -37,6 +39,8 @@ export function ListaCoches() {
   const [valorPorcentajeLote, setValorPorcentajeLote] = useState('50')
   const [errorLote, setErrorLote] = useState<string | null>(null)
   const [procesandoLote, setProcesandoLote] = useState(false)
+  const [confirmandoEliminarLote, setConfirmandoEliminarLote] = useState(false)
+  const [eliminandoLote, setEliminandoLote] = useState(false)
 
   useEffect(() => {
     cargarCoches()
@@ -193,6 +197,34 @@ export function ListaCoches() {
     await finalizarLote()
   }
 
+  async function eliminarSeleccionados() {
+    setEliminandoLote(true)
+    const ids = Array.from(seleccionados)
+
+    const { data: adjuntos } = await supabase
+      .from('adjuntos')
+      .select('archivo_url')
+      .in('coche_id', ids)
+
+    const rutasStorage = [
+      ...(adjuntos ?? []).map((a) => a.archivo_url),
+      ...cochesSeleccionados.flatMap((c) => [
+        c.foto_frontal_url,
+        c.foto_trasera_url,
+        c.foto_bastidor_url,
+        c.presupuesto_url,
+      ]),
+    ].filter((r): r is string => !!r)
+
+    await Promise.all(rutasStorage.map((ruta) => borrarArchivo(ruta)))
+    await supabase.from('coches').delete().in('id', ids)
+
+    setEliminandoLote(false)
+    setConfirmandoEliminarLote(false)
+    setSeleccionados(new Set())
+    await cargarCoches()
+  }
+
   return (
     <div className="pantalla">
       <NavPrincipal />
@@ -318,9 +350,42 @@ export function ListaCoches() {
             >
               Exportar seleccionados a PDF ({seleccionados.size})
             </button>
+            <button
+              type="button"
+              className="boton-peligro"
+              onClick={() => setConfirmandoEliminarLote(true)}
+            >
+              Eliminar seleccionados ({seleccionados.size})
+            </button>
           </>
         )}
       </div>
+
+      {confirmandoEliminarLote && (
+        <Modal titulo="Eliminar coches" onCerrar={() => setConfirmandoEliminarLote(false)}>
+          <p>
+            ¿Eliminar {seleccionados.size} coche{seleccionados.size === 1 ? '' : 's'}? Se
+            borrarán también sus adjuntos. Esta acción no se puede deshacer.
+          </p>
+          <div className="acciones-lista">
+            <button
+              type="button"
+              className="boton-peligro"
+              disabled={eliminandoLote}
+              onClick={eliminarSeleccionados}
+            >
+              {eliminandoLote ? 'Eliminando...' : 'Sí, eliminar'}
+            </button>
+            <button
+              type="button"
+              className="boton-secundario"
+              onClick={() => setConfirmandoEliminarLote(false)}
+            >
+              Cancelar
+            </button>
+          </div>
+        </Modal>
+      )}
 
       {error && <p className="mensaje-error">{error}</p>}
       {cargando && <p className="mensaje-carga">Cargando...</p>}

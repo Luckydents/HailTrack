@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { NavPrincipal } from './NavPrincipal'
 import { CamposEntidad } from './CamposEntidad'
+import { Modal } from './Modal'
 import { entidadVacia, type Entidad, type EntidadFormulario } from '../lib/tipos'
 
 interface Props {
@@ -14,6 +15,7 @@ interface Props {
 
 export function GestionEntidades({ tabla, columnaFk, etiqueta, etiquetaPlural }: Props) {
   const nuevaPalabra = tabla === 'empresas' ? 'Nueva' : 'Nuevo'
+  const estaEntidad = tabla === 'empresas' ? 'esta empresa' : 'este taller'
 
   const [entidades, setEntidades] = useState<Entidad[]>([])
   const [cargando, setCargando] = useState(true)
@@ -25,6 +27,7 @@ export function GestionEntidades({ tabla, columnaFk, etiqueta, etiquetaPlural }:
   const [guardando, setGuardando] = useState(false)
 
   const [confirmandoId, setConfirmandoId] = useState<string | null>(null)
+  const [eliminando, setEliminando] = useState(false)
   const [errorEliminar, setErrorEliminar] = useState<string | null>(null)
 
   const cargar = useCallback(async () => {
@@ -64,6 +67,8 @@ export function GestionEntidades({ tabla, columnaFk, etiqueta, etiquetaPlural }:
     setEditandoId(null)
   }
 
+  const entidadConfirmando = entidades.find((e) => e.id === confirmandoId) ?? null
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     setError(null)
@@ -87,6 +92,7 @@ export function GestionEntidades({ tabla, columnaFk, etiqueta, etiquetaPlural }:
 
   async function confirmarEliminar(entidad: Entidad) {
     setErrorEliminar(null)
+    setEliminando(true)
     const { count } = await supabase
       .from('coches')
       .select('id', { count: 'exact', head: true })
@@ -96,11 +102,13 @@ export function GestionEntidades({ tabla, columnaFk, etiqueta, etiquetaPlural }:
       setErrorEliminar(
         `No se puede eliminar: hay ${count} coche${count === 1 ? '' : 's'} asignado${count === 1 ? '' : 's'} a ${entidad.nombre_comercial}.`
       )
+      setEliminando(false)
       setConfirmandoId(null)
       return
     }
 
     await supabase.from(tabla).delete().eq('id', entidad.id)
+    setEliminando(false)
     setConfirmandoId(null)
     await cargar()
   }
@@ -165,38 +173,39 @@ export function GestionEntidades({ tabla, columnaFk, etiqueta, etiquetaPlural }:
                   <button type="button" className="boton-secundario boton-pequeno" onClick={() => abrirEdicion(entidad)}>
                     Editar
                   </button>
-                  {confirmandoId === entidad.id ? (
-                    <>
-                      <span className="nota-campo">¿Eliminar?</span>
-                      <button
-                        type="button"
-                        className="boton-pequeno boton-peligro"
-                        onClick={() => confirmarEliminar(entidad)}
-                      >
-                        Sí, eliminar
-                      </button>
-                      <button
-                        type="button"
-                        className="boton-secundario boton-pequeno"
-                        onClick={() => setConfirmandoId(null)}
-                      >
-                        No
-                      </button>
-                    </>
-                  ) : (
-                    <button
-                      type="button"
-                      className="boton-secundario boton-pequeno"
-                      onClick={() => setConfirmandoId(entidad.id)}
-                    >
-                      Eliminar
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    className="boton-secundario boton-pequeno"
+                    onClick={() => setConfirmandoId(entidad.id)}
+                  >
+                    Eliminar
+                  </button>
                 </div>
               </li>
             ))}
           </ul>
         </>
+      )}
+
+      {entidadConfirmando && (
+        <Modal titulo={`Eliminar ${etiqueta.toLowerCase()}`} onCerrar={() => setConfirmandoId(null)}>
+          <p>
+            ¿Eliminar {estaEntidad}? Se borrarán también todos sus datos.
+          </p>
+          <div className="acciones-lista">
+            <button
+              type="button"
+              className="boton-peligro"
+              disabled={eliminando}
+              onClick={() => confirmarEliminar(entidadConfirmando)}
+            >
+              {eliminando ? 'Eliminando...' : 'Sí, eliminar'}
+            </button>
+            <button type="button" className="boton-secundario" onClick={() => setConfirmandoId(null)}>
+              Cancelar
+            </button>
+          </div>
+        </Modal>
       )}
     </div>
   )

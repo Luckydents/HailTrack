@@ -10,6 +10,7 @@ import { CampoFoto } from '../components/CampoFoto'
 import { GaleriaAdjuntos } from '../components/GaleriaAdjuntos'
 import { AdjuntosPendientes, type AdjuntoPendiente } from '../components/AdjuntosPendientes'
 import { SelectorEntidad } from '../components/SelectorEntidad'
+import { Modal } from '../components/Modal'
 
 const TIPOS_TRABAJO: TipoTrabajo[] = ['granizo', 'golpe de parking', 'colisión']
 
@@ -27,6 +28,7 @@ export function FichaCoche() {
   const [adjuntosPendientes, setAdjuntosPendientes] = useState<AdjuntoPendiente[]>([])
   const [porcentajeManual, setPorcentajeManual] = useState(false)
   const [eliminando, setEliminando] = useState(false)
+  const [confirmandoEliminar, setConfirmandoEliminar] = useState(false)
 
   function agregarAdjuntoPendiente(archivo: File, descripcion: string) {
     const previewUrl = URL.createObjectURL(archivo)
@@ -106,7 +108,6 @@ export function FichaCoche() {
 
   async function handleEliminar() {
     if (esNuevo) return
-    if (!window.confirm('¿Estás seguro? Esta acción no se puede deshacer')) return
 
     setEliminando(true)
 
@@ -129,6 +130,7 @@ export function FichaCoche() {
 
     if (errorBorrado) {
       setEliminando(false)
+      setConfirmandoEliminar(false)
       setError('No se pudo eliminar el coche: ' + errorBorrado.message)
       return
     }
@@ -205,12 +207,26 @@ export function FichaCoche() {
             type="button"
             className="boton-peligro"
             disabled={eliminando}
-            onClick={handleEliminar}
+            onClick={() => setConfirmandoEliminar(true)}
           >
             {eliminando ? 'Eliminando...' : 'Eliminar coche'}
           </button>
         )}
       </header>
+
+      {confirmandoEliminar && (
+        <Modal titulo="Eliminar coche" onCerrar={() => setConfirmandoEliminar(false)}>
+          <p>¿Eliminar este coche? Se borrarán también sus adjuntos. Esta acción no se puede deshacer.</p>
+          <div className="acciones-lista">
+            <button type="button" className="boton-peligro" disabled={eliminando} onClick={handleEliminar}>
+              {eliminando ? 'Eliminando...' : 'Sí, eliminar'}
+            </button>
+            <button type="button" className="boton-secundario" onClick={() => setConfirmandoEliminar(false)}>
+              Cancelar
+            </button>
+          </div>
+        </Modal>
+      )}
 
       <form className="tarjeta formulario-ficha" onSubmit={handleSubmit}>
         <div className="precio-destacado">
