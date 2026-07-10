@@ -1,5 +1,7 @@
-import { useEffect, useState, type ChangeEvent } from 'react'
+import { useEffect, useState } from 'react'
+import type { Accept } from 'react-dropzone'
 import { subirArchivo, urlFirmada, extensionDe } from '../lib/storage'
+import { CampoArchivo } from './CampoArchivo'
 
 interface Props {
   label: string
@@ -25,10 +27,7 @@ export function CampoFoto({ label, ruta, cocheId, nombreArchivo, accept = 'image
     }
   }, [ruta])
 
-  async function handleChange(e: ChangeEvent<HTMLInputElement>) {
-    const archivo = e.target.files?.[0]
-    if (!archivo) return
-
+  async function handleArchivo(archivo: File) {
     setError(null)
     setSubiendo(true)
     try {
@@ -43,23 +42,22 @@ export function CampoFoto({ label, ruta, cocheId, nombreArchivo, accept = 'image
   }
 
   const esPdf = ruta?.toLowerCase().endsWith('.pdf') ?? false
+  const tiposAceptados: Accept = accept.includes('application/pdf')
+    ? { 'image/*': [], 'application/pdf': ['.pdf'] }
+    : { 'image/*': [] }
 
   return (
     <div className="campo-foto">
       <span className="etiqueta-campo-foto">{label}</span>
 
-      {urlVista &&
-        (esPdf ? (
-          <a href={urlVista} target="_blank" rel="noreferrer" className="enlace-pdf">
-            Ver PDF
-          </a>
-        ) : (
-          <a href={urlVista} target="_blank" rel="noreferrer">
-            <img src={urlVista} alt={label} className="miniatura-foto" />
-          </a>
-        ))}
+      <CampoArchivo
+        accept={tiposAceptados}
+        disabled={subiendo}
+        onArchivo={handleArchivo}
+        previewUrl={urlVista}
+        esPdf={esPdf}
+      />
 
-      <input type="file" accept={accept} onChange={handleChange} disabled={subiendo} />
       {subiendo && <span className="nota-campo">Subiendo...</span>}
       {error && <p className="mensaje-error">{error}</p>}
     </div>

@@ -1,4 +1,5 @@
-import { useState, type ChangeEvent } from 'react'
+import { useState } from 'react'
+import { CampoArchivo } from './CampoArchivo'
 
 export interface AdjuntoPendiente {
   id: string
@@ -16,13 +17,9 @@ interface Props {
 export function AdjuntosPendientes({ adjuntos, onAgregar, onEliminar }: Props) {
   const [descripcion, setDescripcion] = useState('')
 
-  function handleFile(e: ChangeEvent<HTMLInputElement>) {
-    const archivo = e.target.files?.[0]
-    if (!archivo) return
-
+  function handleArchivo(archivo: File) {
     onAgregar(archivo, descripcion)
     setDescripcion('')
-    e.target.value = ''
   }
 
   return (
@@ -31,9 +28,15 @@ export function AdjuntosPendientes({ adjuntos, onAgregar, onEliminar }: Props) {
         <ul className="lista-adjuntos">
           {adjuntos.map((a) => (
             <li key={a.id} className="adjunto">
-              <a href={a.previewUrl} target="_blank" rel="noreferrer">
-                {a.archivo.type === 'application/pdf' ? 'Ver PDF' : 'Ver imagen'}
-              </a>
+              {a.archivo.type === 'application/pdf' ? (
+                <a href={a.previewUrl} target="_blank" rel="noreferrer">
+                  📄 Ver PDF
+                </a>
+              ) : (
+                <a href={a.previewUrl} target="_blank" rel="noreferrer">
+                  <img src={a.previewUrl} alt="" className="miniatura-foto-pequena" />
+                </a>
+              )}
               <div className="adjunto-info">
                 {a.descripcion && <span>{a.descripcion}</span>}
                 <span className="nota-campo">Pendiente de guardar</span>
@@ -57,7 +60,10 @@ export function AdjuntosPendientes({ adjuntos, onAgregar, onEliminar }: Props) {
           value={descripcion}
           onChange={(e) => setDescripcion(e.target.value)}
         />
-        <input type="file" accept="image/*,application/pdf" onChange={handleFile} />
+        <CampoArchivo
+          accept={{ 'image/*': [], 'application/pdf': ['.pdf'] }}
+          onArchivo={handleArchivo}
+        />
       </div>
       <p className="nota-campo">Los adjuntos se subirán al guardar el coche.</p>
     </div>

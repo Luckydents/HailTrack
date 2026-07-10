@@ -1,6 +1,6 @@
 // Tipos que reflejan la estructura de las tablas en Supabase (ver ESPECIFICACIÓN, sección 4)
 
-export type TipoTrabajo = 'granizo' | 'golpe de parking' | 'colisión'
+export type TipoTrabajo = 'Granizo' | 'Golpe de parking' | 'Colisión'
 
 export interface Coche {
   id: string
@@ -88,7 +88,7 @@ export function cocheVacio(): CocheFormulario {
     campana: '',
     empresa_id: null,
     taller_id: null,
-    tipo_trabajo: 'granizo',
+    tipo_trabajo: 'Granizo',
     marca: '',
     modelo: '',
     color: '',

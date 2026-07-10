@@ -12,7 +12,7 @@ import { AdjuntosPendientes, type AdjuntoPendiente } from '../components/Adjunto
 import { SelectorEntidad } from '../components/SelectorEntidad'
 import { Modal } from '../components/Modal'
 
-const TIPOS_TRABAJO: TipoTrabajo[] = ['granizo', 'golpe de parking', 'colisión']
+const TIPOS_TRABAJO: TipoTrabajo[] = ['Granizo', 'Golpe de parking', 'Colisión']
 
 export function FichaCoche() {
   const { id } = useParams()

@@ -7,6 +7,7 @@ import { FichaCoche } from './pages/FichaCoche'
 import { GestionEmpresas } from './pages/GestionEmpresas'
 import { GestionTalleres } from './pages/GestionTalleres'
 import { Estadisticas } from './pages/Estadisticas'
+import { Perfil } from './pages/Perfil'
 
 function App() {
   return (
@@ -59,6 +60,14 @@ function App() {
             element={
               <RutaProtegida>
                 <GestionTalleres />
+              </RutaProtegida>
+            }
+          />
+          <Route
+            path="/perfil"
+            element={
+              <RutaProtegida>
+                <Perfil />
               </RutaProtegida>
             }
           />

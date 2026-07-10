@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState, type ChangeEvent } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { subirArchivo, urlFirmada, borrarArchivo, extensionDe } from '../lib/storage'
+import { CampoArchivo } from './CampoArchivo'
 import type { Adjunto } from '../lib/tipos'
 
 function formatearFecha(iso: string): string {
@@ -38,10 +39,7 @@ export function GaleriaAdjuntos({ cocheId }: { cocheId: string }) {
     cargar()
   }, [cargar])
 
-  async function handleFile(e: ChangeEvent<HTMLInputElement>) {
-    const archivo = e.target.files?.[0]
-    if (!archivo) return
-
+  async function handleArchivo(archivo: File) {
     setError(null)
     setSubiendo(true)
     try {
@@ -58,7 +56,6 @@ export function GaleriaAdjuntos({ cocheId }: { cocheId: string }) {
       if (error) throw error
 
       setDescripcion('')
-      e.target.value = ''
       await cargar()
     } catch {
       setError('No se pudo añadir el adjunto.')
@@ -79,11 +76,16 @@ export function GaleriaAdjuntos({ cocheId }: { cocheId: string }) {
         <ul className="lista-adjuntos">
           {adjuntos.map((a) => (
             <li key={a.id} className="adjunto">
-              {urls[a.id] && (
-                <a href={urls[a.id]} target="_blank" rel="noreferrer">
-                  {a.archivo_url.toLowerCase().endsWith('.pdf') ? 'Ver PDF' : 'Ver imagen'}
-                </a>
-              )}
+              {urls[a.id] &&
+                (a.archivo_url.toLowerCase().endsWith('.pdf') ? (
+                  <a href={urls[a.id]} target="_blank" rel="noreferrer">
+                    📄 Ver PDF
+                  </a>
+                ) : (
+                  <a href={urls[a.id]} target="_blank" rel="noreferrer">
+                    <img src={urls[a.id]} alt="" className="miniatura-foto-pequena" />
+                  </a>
+                ))}
               <div className="adjunto-info">
                 {a.descripcion && <span>{a.descripcion}</span>}
                 <span className="nota-campo">{formatearFecha(a.created_at)}</span>
@@ -107,11 +109,10 @@ export function GaleriaAdjuntos({ cocheId }: { cocheId: string }) {
           value={descripcion}
           onChange={(e) => setDescripcion(e.target.value)}
         />
-        <input
-          type="file"
-          accept="image/*,application/pdf"
-          onChange={handleFile}
+        <CampoArchivo
+          accept={{ 'image/*': [], 'application/pdf': ['.pdf'] }}
           disabled={subiendo}
+          onArchivo={handleArchivo}
         />
       </div>
       {subiendo && <span className="nota-campo">Subiendo...</span>}

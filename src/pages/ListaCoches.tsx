@@ -68,10 +68,6 @@ export function ListaCoches() {
     setTalleres(respTalleres.data ?? [])
   }
 
-  async function cerrarSesion() {
-    await supabase.auth.signOut()
-  }
-
   const campanas = useMemo(
     () => Array.from(new Set(coches.map((c) => c.campana).filter(Boolean))) as string[],
     [coches]
@@ -230,9 +226,6 @@ export function ListaCoches() {
       <NavPrincipal />
       <header className="cabecera-pagina">
         <h1>Coches de la temporada</h1>
-        <button className="boton-secundario" onClick={cerrarSesion}>
-          Cerrar sesión
-        </button>
       </header>
 
       <div className="barra-totales">
