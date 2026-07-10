@@ -9,10 +9,19 @@ interface Props {
   cocheId: string
   nombreArchivo: string
   accept?: string
+  soloLectura?: boolean
   onSubido: (ruta: string) => void
 }
 
-export function CampoFoto({ label, ruta, cocheId, nombreArchivo, accept = 'image/*', onSubido }: Props) {
+export function CampoFoto({
+  label,
+  ruta,
+  cocheId,
+  nombreArchivo,
+  accept = 'image/*',
+  soloLectura = false,
+  onSubido,
+}: Props) {
   const [urlVista, setUrlVista] = useState<string | null>(null)
   const [subiendo, setSubiendo] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -52,7 +61,7 @@ export function CampoFoto({ label, ruta, cocheId, nombreArchivo, accept = 'image
 
       <CampoArchivo
         accept={tiposAceptados}
-        disabled={subiendo}
+        disabled={subiendo || soloLectura}
         onArchivo={handleArchivo}
         previewUrl={urlVista}
         esPdf={esPdf}

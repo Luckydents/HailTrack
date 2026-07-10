@@ -5,6 +5,7 @@ import { calcularPrecioAFacturar, calcularTotales, formatearEuros } from '../lib
 import { exportarExcel } from '../lib/exportarExcel'
 import { exportarPDF } from '../lib/exportarPdf'
 import { borrarArchivo } from '../lib/storage'
+import { useAuth } from '../contexts/AuthContext'
 import { NavPrincipal } from '../components/NavPrincipal'
 import { Modal } from '../components/Modal'
 import type { Coche, Entidad } from '../lib/tipos'
@@ -20,6 +21,9 @@ const ETIQUETA_ACCION: Record<Exclude<AccionLote, null>, string> = {
 }
 
 export function ListaCoches() {
+  const { profile } = useAuth()
+  const esEmpresa = profile?.rol === 'empresa'
+
   const [coches, setCoches] = useState<Coche[]>([])
   const [empresas, setEmpresas] = useState<Entidad[]>([])
   const [talleres, setTalleres] = useState<Entidad[]>([])
@@ -313,9 +317,11 @@ export function ListaCoches() {
       </div>
 
       <div className="acciones-lista">
-        <Link to="/coches/nuevo" className="boton">
-          + Nuevo coche
-        </Link>
+        {!esEmpresa && (
+          <Link to="/coches/nuevo" className="boton">
+            + Nuevo coche
+          </Link>
+        )}
         <button
           type="button"
           className="boton-secundario"
@@ -343,13 +349,15 @@ export function ListaCoches() {
             >
               Exportar seleccionados a PDF ({seleccionados.size})
             </button>
-            <button
-              type="button"
-              className="boton-peligro"
-              onClick={() => setConfirmandoEliminarLote(true)}
-            >
-              Eliminar seleccionados ({seleccionados.size})
-            </button>
+            {!esEmpresa && (
+              <button
+                type="button"
+                className="boton-peligro"
+                onClick={() => setConfirmandoEliminarLote(true)}
+              >
+                Eliminar seleccionados ({seleccionados.size})
+              </button>
+            )}
           </>
         )}
       </div>
@@ -394,7 +402,7 @@ export function ListaCoches() {
         </label>
       )}
 
-      {seleccionados.size > 0 && (
+      {seleccionados.size > 0 && !esEmpresa && (
         <div className="barra-acciones-lote">
           <span className="nota-campo">{seleccionados.size} seleccionados</span>
           <div className="acciones-lote-botones">

@@ -6,6 +6,7 @@ import { subirArchivo, extensionDe, borrarArchivo } from '../lib/storage'
 import { capitalizarPalabras } from '../lib/texto'
 import { aInputDatetime, deInputDatetime, aInputDate, deInputDate, hoyInputDate } from '../lib/fechas'
 import { cocheVacio, type CocheFormulario, type TipoTrabajo } from '../lib/tipos'
+import { useAuth } from '../contexts/AuthContext'
 import { CampoFoto } from '../components/CampoFoto'
 import { GaleriaAdjuntos } from '../components/GaleriaAdjuntos'
 import { AdjuntosPendientes, type AdjuntoPendiente } from '../components/AdjuntosPendientes'
@@ -18,6 +19,8 @@ export function FichaCoche() {
   const { id } = useParams()
   const esNuevo = !id
   const navigate = useNavigate()
+  const { profile } = useAuth()
+  const esEmpresa = profile?.rol === 'empresa'
 
   const [cocheId] = useState(() => id ?? crypto.randomUUID())
   const [datos, setDatos] = useState<CocheFormulario>(cocheVacio())
@@ -195,6 +198,20 @@ export function FichaCoche() {
 
   if (cargando) return <p className="mensaje-carga">Cargando...</p>
 
+  if (esNuevo && esEmpresa) {
+    return (
+      <div className="pantalla">
+        <header className="cabecera-pagina">
+          <Link to="/" className="enlace-volver">
+            ← Volver
+          </Link>
+          <h1>Nuevo coche</h1>
+        </header>
+        <p className="mensaje-error">No tienes permiso para crear coches.</p>
+      </div>
+    )
+  }
+
   return (
     <div className="pantalla">
       <header className="cabecera-pagina">
@@ -202,7 +219,7 @@ export function FichaCoche() {
           ← Volver
         </Link>
         <h1>{esNuevo ? 'Nuevo coche' : 'Ficha del coche'}</h1>
-        {!esNuevo && (
+        {!esNuevo && !esEmpresa && (
           <button
             type="button"
             className="boton-peligro"
@@ -235,7 +252,7 @@ export function FichaCoche() {
           {!tienePresupuesto && <span className="etiqueta-pendiente">Sin presupuesto</span>}
         </div>
 
-        <fieldset>
+        <fieldset disabled={esEmpresa}>
           <legend>Datos generales</legend>
 
           <div className="grid-campos grid-cabecera">
@@ -308,7 +325,7 @@ export function FichaCoche() {
           </div>
         </fieldset>
 
-        <fieldset>
+        <fieldset disabled={esEmpresa}>
           <legend>Datos del coche</legend>
 
           <div className="grid-campos">
@@ -381,6 +398,7 @@ export function FichaCoche() {
               ruta={datos.foto_frontal_url}
               cocheId={cocheId}
               nombreArchivo="frontal"
+              soloLectura={esEmpresa}
               onSubido={(ruta) => actualizar('foto_frontal_url', ruta)}
             />
             <CampoFoto
@@ -388,6 +406,7 @@ export function FichaCoche() {
               ruta={datos.foto_trasera_url}
               cocheId={cocheId}
               nombreArchivo="trasera"
+              soloLectura={esEmpresa}
               onSubido={(ruta) => actualizar('foto_trasera_url', ruta)}
             />
             <CampoFoto
@@ -395,12 +414,13 @@ export function FichaCoche() {
               ruta={datos.foto_bastidor_url}
               cocheId={cocheId}
               nombreArchivo="bastidor"
+              soloLectura={esEmpresa}
               onSubido={(ruta) => actualizar('foto_bastidor_url', ruta)}
             />
           </div>
         </fieldset>
 
-        <fieldset>
+        <fieldset disabled={esEmpresa}>
           <legend>Presupuesto</legend>
           <p className="nota-campo">
             El presupuesto es opcional al crear el coche. Puedes añadirlo o corregirlo aquí.
@@ -412,6 +432,7 @@ export function FichaCoche() {
             cocheId={cocheId}
             nombreArchivo="presupuesto"
             accept="image/*,application/pdf"
+            soloLectura={esEmpresa}
             onSubido={(ruta) => actualizar('presupuesto_url', ruta)}
           />
 
@@ -454,7 +475,7 @@ export function FichaCoche() {
           </div>
         </fieldset>
 
-        <fieldset>
+        <fieldset disabled={esEmpresa}>
           <legend>Desmontaje</legend>
           <label className="etiqueta-checkbox">
             <input
@@ -478,7 +499,7 @@ export function FichaCoche() {
           )}
         </fieldset>
 
-        <fieldset>
+        <fieldset disabled={esEmpresa}>
           <legend>Observaciones y adjuntos</legend>
           <label>
             <textarea
@@ -497,11 +518,11 @@ export function FichaCoche() {
               onEliminar={eliminarAdjuntoPendiente}
             />
           ) : (
-            <GaleriaAdjuntos cocheId={cocheId} />
+            <GaleriaAdjuntos cocheId={cocheId} soloLectura={esEmpresa} />
           )}
         </fieldset>
 
-        <fieldset>
+        <fieldset disabled={esEmpresa}>
           <legend>Facturación y cobro</legend>
           <div className="checks-fila">
             <label className="etiqueta-checkbox">
@@ -577,14 +598,16 @@ export function FichaCoche() {
           )}
         </fieldset>
 
-        {faltanEmpresaOTaller && (
+        {!esEmpresa && faltanEmpresaOTaller && (
           <p className="mensaje-error">Empresa y taller son obligatorios</p>
         )}
         {error && <p className="mensaje-error">{error}</p>}
 
-        <button type="submit" disabled={guardando || faltanEmpresaOTaller}>
-          {guardando ? 'Guardando...' : 'Guardar'}
-        </button>
+        {!esEmpresa && (
+          <button type="submit" disabled={guardando || faltanEmpresaOTaller}>
+            {guardando ? 'Guardando...' : 'Guardar'}
+          </button>
+        )}
       </form>
     </div>
   )

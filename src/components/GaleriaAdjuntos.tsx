@@ -12,7 +12,13 @@ function formatearFecha(iso: string): string {
   })
 }
 
-export function GaleriaAdjuntos({ cocheId }: { cocheId: string }) {
+export function GaleriaAdjuntos({
+  cocheId,
+  soloLectura = false,
+}: {
+  cocheId: string
+  soloLectura?: boolean
+}) {
   const [adjuntos, setAdjuntos] = useState<Adjunto[]>([])
   const [urls, setUrls] = useState<Record<string, string>>({})
   const [descripcion, setDescripcion] = useState('')
@@ -90,31 +96,35 @@ export function GaleriaAdjuntos({ cocheId }: { cocheId: string }) {
                 {a.descripcion && <span>{a.descripcion}</span>}
                 <span className="nota-campo">{formatearFecha(a.created_at)}</span>
               </div>
-              <button
-                type="button"
-                className="boton-secundario boton-pequeno"
-                onClick={() => eliminar(a)}
-              >
-                Eliminar
-              </button>
+              {!soloLectura && (
+                <button
+                  type="button"
+                  className="boton-secundario boton-pequeno"
+                  onClick={() => eliminar(a)}
+                >
+                  Eliminar
+                </button>
+              )}
             </li>
           ))}
         </ul>
       )}
 
-      <div className="anadir-adjunto">
-        <input
-          type="text"
-          placeholder="Descripción breve (opcional)"
-          value={descripcion}
-          onChange={(e) => setDescripcion(e.target.value)}
-        />
-        <CampoArchivo
-          accept={{ 'image/*': [], 'application/pdf': ['.pdf'] }}
-          disabled={subiendo}
-          onArchivo={handleArchivo}
-        />
-      </div>
+      {!soloLectura && (
+        <div className="anadir-adjunto">
+          <input
+            type="text"
+            placeholder="Descripción breve (opcional)"
+            value={descripcion}
+            onChange={(e) => setDescripcion(e.target.value)}
+          />
+          <CampoArchivo
+            accept={{ 'image/*': [], 'application/pdf': ['.pdf'] }}
+            disabled={subiendo}
+            onArchivo={handleArchivo}
+          />
+        </div>
+      )}
       {subiendo && <span className="nota-campo">Subiendo...</span>}
       {error && <p className="mensaje-error">{error}</p>}
     </div>

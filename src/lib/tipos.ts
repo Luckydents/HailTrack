@@ -2,6 +2,16 @@
 
 export type TipoTrabajo = 'Granizo' | 'Golpe de parking' | 'Colisión'
 
+export type Rol = 'tecnico' | 'empresa' | 'admin'
+
+export interface Profile {
+  id: string
+  rol: Rol
+  nombre: string | null
+  empresa_id: string | null
+  created_at: string
+}
+
 export interface Coche {
   id: string
   created_at: string
