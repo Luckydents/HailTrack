@@ -1,0 +1,147 @@
+import { useState } from 'react'
+import { formatearEuros } from '../lib/calculo'
+import { calcularSubtotalPanel, type FactoresValor, type FilaMatriz } from '../lib/precioMatriz'
+import { Modal } from './Modal'
+
+export interface DanosPanel {
+  panel: string
+  golpesS: number
+  golpesM: number
+  golpesL: number
+  golpesXl: number
+  aluminum: boolean
+  pushToPaint: boolean
+  pegamento: boolean
+}
+
+function danosVacios(panel: string): DanosPanel {
+  return {
+    panel,
+    golpesS: 0,
+    golpesM: 0,
+    golpesL: 0,
+    golpesXl: 0,
+    aluminum: false,
+    pushToPaint: false,
+    pegamento: false,
+  }
+}
+
+interface Props {
+  panel: string
+  matriz: FilaMatriz[]
+  factoresValor: FactoresValor
+  tarifaHora: number
+  valorInicial: DanosPanel | null
+  onGuardar: (datos: DanosPanel) => void
+  onCerrar: () => void
+}
+
+export function ModalDanosPanel({
+  panel,
+  matriz,
+  factoresValor,
+  tarifaHora,
+  valorInicial,
+  onGuardar,
+  onCerrar,
+}: Props) {
+  const [datos, setDatos] = useState<DanosPanel>(valorInicial ?? danosVacios(panel))
+
+  function actualizar<K extends keyof DanosPanel>(campo: K, valor: DanosPanel[K]) {
+    setDatos((prev) => ({ ...prev, [campo]: valor }))
+  }
+
+  const subtotal = calcularSubtotalPanel(
+    matriz,
+    { s: datos.golpesS, m: datos.golpesM, l: datos.golpesL, xl: datos.golpesXl },
+    { aluminum: datos.aluminum, pushToPaint: datos.pushToPaint, pegamento: datos.pegamento },
+    factoresValor,
+    tarifaHora
+  )
+
+  return (
+    <Modal titulo={panel} onCerrar={onCerrar}>
+      <div className="formulario-ficha">
+        <div className="grid-campos">
+          <label>
+            S
+            <input
+              type="number"
+              min={0}
+              value={datos.golpesS}
+              onChange={(e) => actualizar('golpesS', Number(e.target.value))}
+            />
+          </label>
+          <label>
+            M
+            <input
+              type="number"
+              min={0}
+              value={datos.golpesM}
+              onChange={(e) => actualizar('golpesM', Number(e.target.value))}
+            />
+          </label>
+          <label>
+            L
+            <input
+              type="number"
+              min={0}
+              value={datos.golpesL}
+              onChange={(e) => actualizar('golpesL', Number(e.target.value))}
+            />
+          </label>
+          <label>
+            XL
+            <input
+              type="number"
+              min={0}
+              value={datos.golpesXl}
+              onChange={(e) => actualizar('golpesXl', Number(e.target.value))}
+            />
+          </label>
+        </div>
+
+        <div className="checks-fila">
+          <label className="etiqueta-checkbox">
+            <input
+              type="checkbox"
+              checked={datos.aluminum}
+              onChange={(e) => actualizar('aluminum', e.target.checked)}
+            />
+            Aluminio
+          </label>
+          <label className="etiqueta-checkbox">
+            <input
+              type="checkbox"
+              checked={datos.pushToPaint}
+              onChange={(e) => actualizar('pushToPaint', e.target.checked)}
+            />
+            Push to paint
+          </label>
+          <label className="etiqueta-checkbox">
+            <input
+              type="checkbox"
+              checked={datos.pegamento}
+              onChange={(e) => actualizar('pegamento', e.target.checked)}
+            />
+            Pegamento
+          </label>
+        </div>
+
+        <p className="nota-campo">
+          Subtotal: <strong>{formatearEuros(subtotal)}</strong>
+        </p>
+
+        <div className="acciones-lista">
+          <button type="button" onClick={() => onGuardar(datos)}>
+            Guardar daño
+          </button>
+          <button type="button" className="boton-secundario" onClick={onCerrar}>
+            Cancelar
+          </button>
+        </div>
+      </div>
+    </Modal>
+  )
+}
