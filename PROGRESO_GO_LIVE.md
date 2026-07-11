@@ -1,14 +1,22 @@
 # Continuar HailTrack Go-Live en otra sesión
 
-**Última actualización:** 11 julio 2026. Esta sesión se quedó sin contexto — continúa aquí.
+**Última actualización:** 11 julio 2026 (PDF + lista de presupuestos añadidos).
 
 **Nota:** Claude Code tiene memoria automática de esta sesión guardada aparte (se carga sola en la
 siguiente, no hace falta pegar nada). Este archivo es el respaldo humano-legible por si acaso.
 
+## ⚠️ ACCIÓN PENDIENTE DE PAU
+
+Pegar la migración `supabase/migrations/0018_profiles_select_mismo_empresa.sql` en el SQL Editor de
+Supabase. Sin ella, el PDF de un presupuesto creado por otro usuario de tu misma empresa (o visto
+por un admin) sale sin datos del técnico (nombre/tarifa/datos fiscales) — no rompe nada, solo sale
+incompleto. Con tu única cuenta real (admin) generando sus propios presupuestos ya funciona sin
+la migración; hace falta en cuanto haya un segundo usuario real (los 5 técnicos del paso 10).
+
 ## Último commit
 
 ```
-9704c37 Aplica la paleta cobre del sistema de diseno (colores + sombras)
+759248a Renombra el titulo y el nombre del paquete a HailTrack
 ```
 
 Repo: `github.com/Luckydents/HailTrack` (remote ya actualizado, antes era `gestion-de-temporada`).
@@ -27,8 +35,7 @@ registros sin esperar correos). Decide si la vuelves a activar antes de dar acce
 
 ### 2. Go-Live (`HAILTRACK-GO-LIVE.md`) — plan en `C:\Users\paume\.claude\plans\refactored-mixing-lantern.md`
 
-Pasos 1-6 de 8 completados y verificados en vivo (cada uno con curl contra la API real, no solo
-código):
+Pasos 1-8 de 8 completados y verificados en vivo:
 
 1. ✅ `talleres` → `clientes` (tabla + `coches.taller_id`→`cliente_id` + toda la UI)
 2. ✅ `profiles` ampliado: `datos_fiscales`, `logo_url`, `tarifa_hora` (80€/h default), `factor_aluminum/push_to_paint/pegamento` (1.25/0.85/1.15), roles nuevos permitidos: `comercial`, `perito`, `taller` (sin RLS/pantallas propias todavía)
@@ -36,16 +43,17 @@ código):
 4. ✅ `presupuestos` + `presupuesto_lineas`, RLS, numeración automática `P-YYYYMMDD-NNN`
 5. ✅ `src/pages/PresupuestoForm.tsx` — formulario completo, funciona de verdad (probado: 10 golpes S + aluminio = 132,81€, exacto)
 6. ✅ Paleta cobre aplicada (solo cambiando variables CSS en `:root` de `src/index.css`, cero riesgo, ya en producción)
+7. ✅ `src/lib/exportarPresupuestoPdf.ts` — PDF vertical (logo si existe, datos fiscales, cliente,
+   vehículo, desglose por panel, total destacado), con toggle "PDF completo" / "PDF para cliente"
+   (oculta tarifa y datos del técnico). Migración `0018` añadida para que el PDF pueda leer el
+   perfil del técnico que creó el presupuesto aunque lo exporte otro usuario — **pendiente de que
+   Pau la pegue en el SQL Editor**, ver aviso arriba.
+8. ✅ `src/components/ListaPresupuestos.tsx`, montado en `FichaCoche.tsx` — badge de
+   `estado`/`trabajo_estado`, checkboxes de piezas/pintura editables, botones de PDF, borrado con
+   confirmación. Verificado en vivo: crear, cambiar estado (persiste tras recargar), ambos PDF, y
+   borrar, todo sin errores de consola.
 
-### Pendiente (en este orden sugerido)
-
-7. **PDF de presupuesto** (`exportarPresupuestoPdf.ts`) — layout vertical del mockup en
-   `HAILTRACK-GO-LIVE.md` sección 3, con redacción según rol (ocultar tarifa/técnico para un futuro
-   rol `taller`). Reutilizar el patrón de `src/lib/exportarPdf.ts` (jsPDF + autoTable).
-
-8. **Lista de presupuestos dentro de la ficha del coche** (`FichaCoche.tsx`) — mismo patrón que
-   `GaleriaAdjuntos.tsx`. Badge de `estado`/`trabajo_estado`, checkboxes de
-   `esperando_piezas`/`esperando_pintura`, cambio de estado.
+### Pendiente
 
 9. **Layout sidebar + topbar** (`SISTEMA-DISEÑO-REACT-COMPLETO.md`) — deliberadamente NO empezado.
    Es un cambio estructural que toca el wrapper de todas las páginas (sustituye
