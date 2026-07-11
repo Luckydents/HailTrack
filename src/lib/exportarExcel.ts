@@ -8,7 +8,7 @@ import type { Coche, Entidad } from './tipos'
 const CABECERAS = [
   'Campaña',
   'Empresa',
-  'Taller',
+  'Cliente',
   'Tipo de trabajo',
   'Marca',
   'Modelo',
@@ -48,14 +48,14 @@ function mapaDeNombres(entidades: Entidad[]): Record<string, string> {
   return Object.fromEntries(entidades.map((e) => [e.id, e.nombre_comercial]))
 }
 
-export function exportarExcel(coches: Coche[], totales: Totales, empresas: Entidad[], talleres: Entidad[]) {
+export function exportarExcel(coches: Coche[], totales: Totales, empresas: Entidad[], clientes: Entidad[]) {
   const nombresEmpresas = mapaDeNombres(empresas)
-  const nombresTalleres = mapaDeNombres(talleres)
+  const nombresClientes = mapaDeNombres(clientes)
 
   const filas = coches.map((c) => [
     c.campana ?? '',
     (c.empresa_id && nombresEmpresas[c.empresa_id]) ?? '',
-    (c.taller_id && nombresTalleres[c.taller_id]) ?? '',
+    (c.cliente_id && nombresClientes[c.cliente_id]) ?? '',
     c.tipo_trabajo,
     c.marca ?? '',
     c.modelo ?? '',

@@ -14,8 +14,8 @@ export function NavPrincipal() {
         <NavLink to="/empresas" className={({ isActive }) => (isActive ? 'activo' : '')}>
           Empresas
         </NavLink>
-        <NavLink to="/talleres" className={({ isActive }) => (isActive ? 'activo' : '')}>
-          Talleres
+        <NavLink to="/clientes" className={({ isActive }) => (isActive ? 'activo' : '')}>
+          Clientes
         </NavLink>
       </div>
       <MenuUsuario />

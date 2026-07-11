@@ -143,14 +143,14 @@ export function FichaCoche() {
 
   const precioAFacturar = calcularPrecioAFacturar(datos)
   const tienePresupuesto = datos.precio_total != null
-  const faltanEmpresaOTaller = !datos.empresa_id || !datos.taller_id
+  const faltanEmpresaOCliente = !datos.empresa_id || !datos.cliente_id
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     setError(null)
 
-    if (faltanEmpresaOTaller) {
-      setError('Empresa y taller son obligatorios')
+    if (faltanEmpresaOCliente) {
+      setError('Empresa y cliente son obligatorios')
       return
     }
 
@@ -299,11 +299,11 @@ export function FichaCoche() {
             />
 
             <SelectorEntidad
-              tabla="talleres"
-              etiqueta="Taller"
-              valor={datos.taller_id}
+              tabla="clientes"
+              etiqueta="Cliente"
+              valor={datos.cliente_id}
               onCambiar={(id, entidad) => {
-                actualizar('taller_id', id)
+                actualizar('cliente_id', id)
                 if (!porcentajeManual && entidad) actualizar('porcentaje', entidad.porcentaje)
               }}
               requerido
@@ -598,13 +598,13 @@ export function FichaCoche() {
           )}
         </fieldset>
 
-        {!esEmpresa && faltanEmpresaOTaller && (
-          <p className="mensaje-error">Empresa y taller son obligatorios</p>
+        {!esEmpresa && faltanEmpresaOCliente && (
+          <p className="mensaje-error">Empresa y cliente son obligatorios</p>
         )}
         {error && <p className="mensaje-error">{error}</p>}
 
         {!esEmpresa && (
-          <button type="submit" disabled={guardando || faltanEmpresaOTaller}>
+          <button type="submit" disabled={guardando || faltanEmpresaOCliente}>
             {guardando ? 'Guardando...' : 'Guardar'}
           </button>
         )}

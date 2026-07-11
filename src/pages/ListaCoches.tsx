@@ -26,13 +26,13 @@ export function ListaCoches() {
 
   const [coches, setCoches] = useState<Coche[]>([])
   const [empresas, setEmpresas] = useState<Entidad[]>([])
-  const [talleres, setTalleres] = useState<Entidad[]>([])
+  const [clientes, setClientes] = useState<Entidad[]>([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   const [campanaSeleccionada, setCampanaSeleccionada] = useState('Todas')
   const [empresaSeleccionada, setEmpresaSeleccionada] = useState('Todas')
-  const [tallerSeleccionado, setTallerSeleccionado] = useState('Todos')
+  const [clienteSeleccionado, setClienteSeleccionado] = useState('Todos')
   const [busqueda, setBusqueda] = useState('')
   const [busquedaFactura, setBusquedaFactura] = useState('')
   const [soloSinPresupuesto, setSoloSinPresupuesto] = useState(false)
@@ -64,12 +64,12 @@ export function ListaCoches() {
   }
 
   async function cargarEntidades() {
-    const [respEmpresas, respTalleres] = await Promise.all([
+    const [respEmpresas, respClientes] = await Promise.all([
       supabase.from('empresas').select('*').order('nombre_comercial', { ascending: true }),
-      supabase.from('talleres').select('*').order('nombre_comercial', { ascending: true }),
+      supabase.from('clientes').select('*').order('nombre_comercial', { ascending: true }),
     ])
     setEmpresas(respEmpresas.data ?? [])
-    setTalleres(respTalleres.data ?? [])
+    setClientes(respClientes.data ?? [])
   }
 
   const campanas = useMemo(
@@ -82,8 +82,8 @@ export function ListaCoches() {
       coches
         .filter((c) => campanaSeleccionada === 'Todas' || c.campana === campanaSeleccionada)
         .filter((c) => empresaSeleccionada === 'Todas' || c.empresa_id === empresaSeleccionada)
-        .filter((c) => tallerSeleccionado === 'Todos' || c.taller_id === tallerSeleccionado),
-    [coches, campanaSeleccionada, empresaSeleccionada, tallerSeleccionado]
+        .filter((c) => clienteSeleccionado === 'Todos' || c.cliente_id === clienteSeleccionado),
+    [coches, campanaSeleccionada, empresaSeleccionada, clienteSeleccionado]
   )
 
   const totales = useMemo(() => calcularTotales(cochesFiltrados), [cochesFiltrados])
@@ -280,13 +280,13 @@ export function ListaCoches() {
             ))}
           </select>
           <select
-            value={tallerSeleccionado}
-            onChange={(e) => setTallerSeleccionado(e.target.value)}
+            value={clienteSeleccionado}
+            onChange={(e) => setClienteSeleccionado(e.target.value)}
           >
-            <option value="Todos">Todos los talleres</option>
-            {talleres.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.nombre_comercial}
+            <option value="Todos">Todos los clientes</option>
+            {clientes.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.nombre_comercial}
               </option>
             ))}
           </select>
@@ -325,7 +325,7 @@ export function ListaCoches() {
         <button
           type="button"
           className="boton-secundario"
-          onClick={() => exportarExcel(cochesFiltrados, totales, empresas, talleres)}
+          onClick={() => exportarExcel(cochesFiltrados, totales, empresas, clientes)}
         >
           Exportar todo a Excel
         </button>
@@ -335,7 +335,7 @@ export function ListaCoches() {
               type="button"
               className="boton-secundario"
               onClick={() =>
-                exportarExcel(cochesSeleccionados, totalesSeleccionados, empresas, talleres)
+                exportarExcel(cochesSeleccionados, totalesSeleccionados, empresas, clientes)
               }
             >
               Exportar seleccionados a Excel ({seleccionados.size})
@@ -344,7 +344,7 @@ export function ListaCoches() {
               type="button"
               className="boton-secundario"
               onClick={() =>
-                exportarPDF(cochesSeleccionados, totalesSeleccionados, empresas, talleres)
+                exportarPDF(cochesSeleccionados, totalesSeleccionados, empresas, clientes)
               }
             >
               Exportar seleccionados a PDF ({seleccionados.size})

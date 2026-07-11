@@ -5,7 +5,7 @@ import { CamposEntidad } from './CamposEntidad'
 import { entidadVacia, type Entidad } from '../lib/tipos'
 
 interface Props {
-  tabla: 'empresas' | 'talleres'
+  tabla: 'empresas' | 'clientes'
   etiqueta: string
   valor: string | null
   onCambiar: (id: string | null, entidad: Entidad | null) => void

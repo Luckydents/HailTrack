@@ -5,7 +5,7 @@ import { Login } from './pages/Login'
 import { ListaCoches } from './pages/ListaCoches'
 import { FichaCoche } from './pages/FichaCoche'
 import { GestionEmpresas } from './pages/GestionEmpresas'
-import { GestionTalleres } from './pages/GestionTalleres'
+import { GestionClientes } from './pages/GestionClientes'
 import { Estadisticas } from './pages/Estadisticas'
 import { Perfil } from './pages/Perfil'
 
@@ -56,10 +56,10 @@ function App() {
             }
           />
           <Route
-            path="/talleres"
+            path="/clientes"
             element={
               <RutaProtegida>
-                <GestionTalleres />
+                <GestionClientes />
               </RutaProtegida>
             }
           />

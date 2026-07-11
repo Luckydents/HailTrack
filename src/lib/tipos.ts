@@ -18,7 +18,7 @@ export interface Coche {
 
   campana: string | null
   empresa_id: string | null
-  taller_id: string | null
+  cliente_id: string | null
   tipo_trabajo: TipoTrabajo
 
   marca: string | null
@@ -64,7 +64,7 @@ export interface Adjunto {
   created_at: string
 }
 
-// Empresas y talleres comparten exactamente la misma estructura
+// Empresas y clientes comparten exactamente la misma estructura
 export interface Entidad {
   id: string
   created_at: string
@@ -97,7 +97,7 @@ export function cocheVacio(): CocheFormulario {
   return {
     campana: '',
     empresa_id: null,
-    taller_id: null,
+    cliente_id: null,
     tipo_trabajo: 'Granizo',
     marca: '',
     modelo: '',

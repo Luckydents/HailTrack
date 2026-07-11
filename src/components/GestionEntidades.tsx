@@ -7,15 +7,15 @@ import { Modal } from './Modal'
 import { entidadVacia, type Entidad, type EntidadFormulario } from '../lib/tipos'
 
 interface Props {
-  tabla: 'empresas' | 'talleres'
-  columnaFk: 'empresa_id' | 'taller_id'
+  tabla: 'empresas' | 'clientes'
+  columnaFk: 'empresa_id' | 'cliente_id'
   etiqueta: string
   etiquetaPlural: string
 }
 
 export function GestionEntidades({ tabla, columnaFk, etiqueta, etiquetaPlural }: Props) {
   const nuevaPalabra = tabla === 'empresas' ? 'Nueva' : 'Nuevo'
-  const estaEntidad = tabla === 'empresas' ? 'esta empresa' : 'este taller'
+  const estaEntidad = tabla === 'empresas' ? 'esta empresa' : 'este cliente'
 
   const [entidades, setEntidades] = useState<Entidad[]>([])
   const [cargando, setCargando] = useState(true)

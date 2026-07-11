@@ -14,9 +14,9 @@ function siNo(valor: boolean | null): string {
   return valor ? 'Sí' : 'No'
 }
 
-export function exportarPDF(coches: Coche[], totales: Totales, empresas: Entidad[], talleres: Entidad[]) {
+export function exportarPDF(coches: Coche[], totales: Totales, empresas: Entidad[], clientes: Entidad[]) {
   const nombresEmpresas = mapaDeNombres(empresas)
-  const nombresTalleres = mapaDeNombres(talleres)
+  const nombresClientes = mapaDeNombres(clientes)
 
   const doc = new jsPDF({ orientation: 'landscape' })
   doc.setFontSize(14)
@@ -29,7 +29,7 @@ export function exportarPDF(coches: Coche[], totales: Totales, empresas: Entidad
         'Matrícula',
         'Campaña',
         'Empresa',
-        'Taller',
+        'Cliente',
         'Marca',
         'Modelo',
         'Precio a facturar',
@@ -43,7 +43,7 @@ export function exportarPDF(coches: Coche[], totales: Totales, empresas: Entidad
       c.matricula ?? '',
       c.campana ?? '',
       (c.empresa_id && nombresEmpresas[c.empresa_id]) ?? '',
-      (c.taller_id && nombresTalleres[c.taller_id]) ?? '',
+      (c.cliente_id && nombresClientes[c.cliente_id]) ?? '',
       c.marca ?? '',
       c.modelo ?? '',
       formatearEuros(calcularPrecioAFacturar(c)),
