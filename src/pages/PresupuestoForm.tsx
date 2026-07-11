@@ -1,0 +1,262 @@
+import { useEffect, useState } from 'react'
+import { useNavigate, useParams, Link } from 'react-router-dom'
+import { supabase } from '../lib/supabaseClient'
+import { formatearEuros } from '../lib/calculo'
+import { useAuth } from '../contexts/AuthContext'
+import {
+  calcularSubtotalPanel,
+  horasPorPanel,
+  type FactoresValor,
+  type FilaMatriz,
+} from '../lib/precioMatriz'
+
+const PANELES = [
+  'Capó',
+  'Techo',
+  'Maletero',
+  'Aleta delantera izquierda',
+  'Aleta delantera derecha',
+  'Puerta trasera izquierda',
+  'Puerta trasera derecha',
+  'Montantes',
+]
+
+interface LineaPanel {
+  panel: string
+  golpesS: number
+  golpesM: number
+  golpesL: number
+  golpesXl: number
+  aluminum: boolean
+  pushToPaint: boolean
+  pegamento: boolean
+}
+
+function lineaVacia(panel: string): LineaPanel {
+  return {
+    panel,
+    golpesS: 0,
+    golpesM: 0,
+    golpesL: 0,
+    golpesXl: 0,
+    aluminum: false,
+    pushToPaint: false,
+    pegamento: false,
+  }
+}
+
+export function PresupuestoForm() {
+  const { cocheId } = useParams()
+  const navigate = useNavigate()
+  const { profile } = useAuth()
+
+  const [matriz, setMatriz] = useState<FilaMatriz[]>([])
+  const [lineas, setLineas] = useState<LineaPanel[]>(() => PANELES.map(lineaVacia))
+  const [desmontaje, setDesmontaje] = useState(0)
+  const [cargando, setCargando] = useState(true)
+  const [guardando, setGuardando] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    supabase
+      .from('precio_matriz')
+      .select('*')
+      .then(({ data }) => {
+        setMatriz((data ?? []) as FilaMatriz[])
+        setCargando(false)
+      })
+  }, [])
+
+  const tarifaHora = profile?.tarifa_hora ?? 80
+  const factoresValor: FactoresValor = {
+    aluminum: profile?.factor_aluminum ?? 1.25,
+    pushToPaint: profile?.factor_push_to_paint ?? 0.85,
+    pegamento: profile?.factor_pegamento ?? 1.15,
+  }
+
+  function actualizarLinea(index: number, cambios: Partial<LineaPanel>) {
+    setLineas((prev) => prev.map((l, i) => (i === index ? { ...l, ...cambios } : l)))
+  }
+
+  const subtotales = lineas.map((l) =>
+    calcularSubtotalPanel(
+      matriz,
+      { s: l.golpesS, m: l.golpesM, l: l.golpesL, xl: l.golpesXl },
+      { aluminum: l.aluminum, pushToPaint: l.pushToPaint, pegamento: l.pegamento },
+      factoresValor,
+      tarifaHora
+    )
+  )
+
+  const totalPresupuesto = subtotales.reduce((acc, s) => acc + s, 0)
+  const totalFacturar = totalPresupuesto + desmontaje
+
+  const totalHoras = lineas.reduce(
+    (acc, l) =>
+      acc +
+      horasPorPanel(matriz, 'S', l.golpesS) +
+      horasPorPanel(matriz, 'M', l.golpesM) +
+      horasPorPanel(matriz, 'L', l.golpesL) +
+      horasPorPanel(matriz, 'XL', l.golpesXl),
+    0
+  )
+
+  async function handleGuardar() {
+    setGuardando(true)
+    setError(null)
+
+    const { data: presupuesto, error: errorPresupuesto } = await supabase
+      .from('presupuestos')
+      .insert({
+        coche_id: cocheId,
+        tarifa_hora: tarifaHora,
+        total_horas: totalHoras,
+        total_desmontaje: desmontaje,
+        total_presupuesto: totalPresupuesto,
+        total_facturar: totalFacturar,
+      })
+      .select('id')
+      .single()
+
+    if (errorPresupuesto || !presupuesto) {
+      setGuardando(false)
+      setError('No se pudo guardar: ' + (errorPresupuesto?.message ?? ''))
+      return
+    }
+
+    const filas = lineas.map((l, i) => ({
+      presupuesto_id: presupuesto.id,
+      panel: l.panel,
+      golpes_s: l.golpesS,
+      golpes_m: l.golpesM,
+      golpes_l: l.golpesL,
+      golpes_xl: l.golpesXl,
+      factor_aluminum: l.aluminum,
+      factor_push_to_paint: l.pushToPaint,
+      factor_pegamento: l.pegamento,
+      subtotal_panel: subtotales[i],
+    }))
+
+    const { error: errorLineas } = await supabase.from('presupuesto_lineas').insert(filas)
+
+    setGuardando(false)
+
+    if (errorLineas) {
+      setError('Presupuesto guardado pero hubo un error con las líneas: ' + errorLineas.message)
+      return
+    }
+
+    navigate(`/coches/${cocheId}`)
+  }
+
+  if (cargando) return <p className="mensaje-carga">Cargando...</p>
+
+  return (
+    <div className="pantalla">
+      <header className="cabecera-pagina">
+        <Link to={`/coches/${cocheId}`} className="enlace-volver">
+          ← Volver
+        </Link>
+        <h1>Nuevo presupuesto</h1>
+      </header>
+
+      <div className="tarjeta formulario-ficha">
+        <div className="precio-destacado">
+          <span>Total a facturar</span>
+          <strong>{formatearEuros(totalFacturar)}</strong>
+        </div>
+
+        {lineas.map((linea, i) => (
+          <fieldset key={linea.panel}>
+            <legend>{linea.panel}</legend>
+            <div className="grid-campos">
+              <label>
+                S
+                <input
+                  type="number"
+                  min={0}
+                  value={linea.golpesS}
+                  onChange={(e) => actualizarLinea(i, { golpesS: Number(e.target.value) })}
+                />
+              </label>
+              <label>
+                M
+                <input
+                  type="number"
+                  min={0}
+                  value={linea.golpesM}
+                  onChange={(e) => actualizarLinea(i, { golpesM: Number(e.target.value) })}
+                />
+              </label>
+              <label>
+                L
+                <input
+                  type="number"
+                  min={0}
+                  value={linea.golpesL}
+                  onChange={(e) => actualizarLinea(i, { golpesL: Number(e.target.value) })}
+                />
+              </label>
+              <label>
+                XL
+                <input
+                  type="number"
+                  min={0}
+                  value={linea.golpesXl}
+                  onChange={(e) => actualizarLinea(i, { golpesXl: Number(e.target.value) })}
+                />
+              </label>
+            </div>
+            <div className="checks-fila">
+              <label className="etiqueta-checkbox">
+                <input
+                  type="checkbox"
+                  checked={linea.aluminum}
+                  onChange={(e) => actualizarLinea(i, { aluminum: e.target.checked })}
+                />
+                Aluminio
+              </label>
+              <label className="etiqueta-checkbox">
+                <input
+                  type="checkbox"
+                  checked={linea.pushToPaint}
+                  onChange={(e) => actualizarLinea(i, { pushToPaint: e.target.checked })}
+                />
+                Push to paint
+              </label>
+              <label className="etiqueta-checkbox">
+                <input
+                  type="checkbox"
+                  checked={linea.pegamento}
+                  onChange={(e) => actualizarLinea(i, { pegamento: e.target.checked })}
+                />
+                Pegamento
+              </label>
+            </div>
+            <p className="nota-campo">Subtotal: {formatearEuros(subtotales[i])}</p>
+          </fieldset>
+        ))}
+
+        <fieldset>
+          <legend>Desmontaje</legend>
+          <label>
+            Importe (€)
+            <input
+              type="number"
+              step="0.01"
+              min={0}
+              value={desmontaje}
+              onChange={(e) => setDesmontaje(Number(e.target.value))}
+            />
+          </label>
+        </fieldset>
+
+        {error && <p className="mensaje-error">{error}</p>}
+
+        <button type="button" disabled={guardando} onClick={handleGuardar}>
+          {guardando ? 'Guardando...' : 'Guardar presupuesto'}
+        </button>
+      </div>
+    </div>
+  )
+}

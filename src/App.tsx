@@ -8,6 +8,7 @@ import { GestionEmpresas } from './pages/GestionEmpresas'
 import { GestionClientes } from './pages/GestionClientes'
 import { Estadisticas } from './pages/Estadisticas'
 import { Perfil } from './pages/Perfil'
+import { PresupuestoForm } from './pages/PresupuestoForm'
 
 function App() {
   return (
@@ -60,6 +61,14 @@ function App() {
             element={
               <RutaProtegida>
                 <GestionClientes />
+              </RutaProtegida>
+            }
+          />
+          <Route
+            path="/coches/:cocheId/presupuesto/nuevo"
+            element={
+              <RutaProtegida>
+                <PresupuestoForm />
               </RutaProtegida>
             }
           />

@@ -2,13 +2,19 @@
 
 export type TipoTrabajo = 'Granizo' | 'Golpe de parking' | 'Colisión'
 
-export type Rol = 'tecnico' | 'empresa' | 'admin'
+export type Rol = 'tecnico' | 'empresa' | 'admin' | 'comercial' | 'perito' | 'taller'
 
 export interface Profile {
   id: string
   rol: Rol
   nombre: string | null
   empresa_id: string | null
+  datos_fiscales: Record<string, unknown> | null
+  logo_url: string | null
+  tarifa_hora: number
+  factor_aluminum: number
+  factor_push_to_paint: number
+  factor_pegamento: number
   created_at: string
 }
 

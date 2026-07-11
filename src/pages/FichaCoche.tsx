@@ -219,15 +219,22 @@ export function FichaCoche() {
           ← Volver
         </Link>
         <h1>{esNuevo ? 'Nuevo coche' : 'Ficha del coche'}</h1>
-        {!esNuevo && !esEmpresa && (
-          <button
-            type="button"
-            className="boton-peligro"
-            disabled={eliminando}
-            onClick={() => setConfirmandoEliminar(true)}
-          >
-            {eliminando ? 'Eliminando...' : 'Eliminar coche'}
-          </button>
+        {!esNuevo && (
+          <div className="acciones-lista">
+            <Link to={`/coches/${cocheId}/presupuesto/nuevo`} className="boton-secundario">
+              + Nuevo presupuesto
+            </Link>
+            {!esEmpresa && (
+              <button
+                type="button"
+                className="boton-peligro"
+                disabled={eliminando}
+                onClick={() => setConfirmandoEliminar(true)}
+              >
+                {eliminando ? 'Eliminando...' : 'Eliminar coche'}
+              </button>
+            )}
+          </div>
         )}
       </header>
 
