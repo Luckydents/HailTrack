@@ -510,6 +510,56 @@ select {
   color: var(--text-suave);
 }
 
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.badge-exito {
+  background: color-mix(in srgb, var(--exito) 15%, transparent);
+  color: var(--exito);
+}
+
+.badge-alerta {
+  background: color-mix(in srgb, var(--alerta) 15%, transparent);
+  color: var(--alerta);
+}
+
+.badge-error {
+  background: color-mix(in srgb, var(--error) 15%, transparent);
+  color: var(--error);
+}
+
+.badge-info {
+  background: color-mix(in srgb, var(--info) 15%, transparent);
+  color: var(--info);
+}
+
+.lista-presupuestos {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.tarjeta-presupuesto {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cabecera-presupuesto {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
 .fotos-coche {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

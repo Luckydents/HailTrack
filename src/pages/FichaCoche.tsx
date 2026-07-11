@@ -5,12 +5,13 @@ import { calcularPrecioAFacturar, formatearEuros } from '../lib/calculo'
 import { subirArchivo, extensionDe, borrarArchivo } from '../lib/storage'
 import { capitalizarPalabras } from '../lib/texto'
 import { aInputDatetime, deInputDatetime, aInputDate, deInputDate, hoyInputDate } from '../lib/fechas'
-import { cocheVacio, type CocheFormulario, type TipoTrabajo } from '../lib/tipos'
+import { cocheVacio, type CocheFormulario, type Entidad, type TipoTrabajo } from '../lib/tipos'
 import { useAuth } from '../contexts/AuthContext'
 import { CampoFoto } from '../components/CampoFoto'
 import { GaleriaAdjuntos } from '../components/GaleriaAdjuntos'
 import { AdjuntosPendientes, type AdjuntoPendiente } from '../components/AdjuntosPendientes'
 import { SelectorEntidad } from '../components/SelectorEntidad'
+import { ListaPresupuestos } from '../components/ListaPresupuestos'
 import { Modal } from '../components/Modal'
 
 const TIPOS_TRABAJO: TipoTrabajo[] = ['Granizo', 'Golpe de parking', 'Colisión']
@@ -32,6 +33,7 @@ export function FichaCoche() {
   const [porcentajeManual, setPorcentajeManual] = useState(false)
   const [eliminando, setEliminando] = useState(false)
   const [confirmandoEliminar, setConfirmandoEliminar] = useState(false)
+  const [clienteEntidad, setClienteEntidad] = useState<Entidad | null>(null)
 
   function agregarAdjuntoPendiente(archivo: File, descripcion: string) {
     const previewUrl = URL.createObjectURL(archivo)
@@ -82,6 +84,19 @@ export function FichaCoche() {
   function actualizar<K extends keyof CocheFormulario>(campo: K, valor: CocheFormulario[K]) {
     setDatos((prev) => ({ ...prev, [campo]: valor }))
   }
+
+  useEffect(() => {
+    if (!datos.cliente_id) {
+      setClienteEntidad(null)
+      return
+    }
+    supabase
+      .from('clientes')
+      .select('*')
+      .eq('id', datos.cliente_id)
+      .single()
+      .then(({ data }) => setClienteEntidad(data ?? null))
+  }, [datos.cliente_id])
 
   function marcarEnviado(marcado: boolean) {
     if (marcado && !datos.facturado) {
@@ -481,6 +496,13 @@ export function FichaCoche() {
             </label>
           </div>
         </fieldset>
+
+        {!esNuevo && (
+          <fieldset>
+            <legend>Presupuestos</legend>
+            <ListaPresupuestos cocheId={cocheId} coche={datos} cliente={clienteEntidad} />
+          </fieldset>
+        )}
 
         <fieldset disabled={esEmpresa}>
           <legend>Desmontaje</legend>
