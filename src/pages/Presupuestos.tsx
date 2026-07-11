@@ -51,6 +51,9 @@ export function Presupuestos() {
     <div className="pantalla">
       <header className="cabecera-pagina">
         <h1>Presupuestos</h1>
+        <Link to="/presupuestos/crear" className="boton-secundario">
+          + Nuevo presupuesto
+        </Link>
       </header>
 
       {cargando && <p className="mensaje-carga">Cargando...</p>}

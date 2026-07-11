@@ -10,6 +10,7 @@ import { Estadisticas } from './pages/Estadisticas'
 import { Perfil } from './pages/Perfil'
 import { PresupuestoForm } from './pages/PresupuestoForm'
 import { Presupuestos } from './pages/Presupuestos'
+import { CrearPresupuesto } from './pages/CrearPresupuesto'
 
 function App() {
   return (
@@ -46,6 +47,14 @@ function App() {
             element={
               <RutaProtegida>
                 <Presupuestos />
+              </RutaProtegida>
+            }
+          />
+          <Route
+            path="/presupuestos/crear"
+            element={
+              <RutaProtegida>
+                <CrearPresupuesto />
               </RutaProtegida>
             }
           />
