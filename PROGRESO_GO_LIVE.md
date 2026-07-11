@@ -1,22 +1,40 @@
 # Continuar HailTrack Go-Live en otra sesión
 
-**Última actualización:** 11 julio 2026 (cuentas de técnico creadas, falta vincular rol/empresa).
+**Última actualización:** 11 julio 2026 (asistente "Crear presupuesto" nuevo, ver sección propia).
 
 **Nota:** Claude Code tiene memoria automática de esta sesión guardada aparte (se carga sola en la
 siguiente, no hace falta pegar nada). Este archivo es el respaldo humano-legible por si acaso.
 
 ## ⚠️ ACCIÓN PENDIENTE DE PAU
 
-1. Pegar `supabase/migrations/0018_profiles_select_mismo_empresa.sql` en el SQL Editor. Sin ella, el
-   PDF de un presupuesto creado por otro usuario de tu misma empresa (o visto por un admin) sale sin
-   datos del técnico — no rompe nada, solo sale incompleto.
-2. Pegar `supabase/migrations/0019_cuentas_go_live.sql` en el SQL Editor. Vincula rol/empresa_id de
-   las 3 cuentas de técnico/comercial nuevas (ver credenciales abajo) — sin esto existen como
-   usuarios de Auth pero con rol `tecnico` por defecto y sin empresa, no ven nada de Andanar.
-3. **`paumestres98@gmail.com` ya existía de antes** (no la creé yo, Pau/Tony dijo "algunos ya están
-   creados") y no sé su contraseña — nadie puede verla, ni con acceso admin, Supabase la guarda
-   hasheada. Si no la recordáis, hay que resetearla desde el Dashboard de Supabase
-   (Authentication → Users → buscar el email → "Send password recovery" o similar).
+1. Migraciones `0018` y `0019` — **ya confirmadas y verificadas en vivo** (perfiles de la misma
+   empresa visibles entre sí, las 3 cuentas nuevas ven los datos de Andanar). Nada pendiente aquí.
+2. **`paumestres98@gmail.com` sigue sin contraseña conocida** (ya existía de antes de esta sesión) —
+   nadie puede verla, hay que resetearla desde el Dashboard de Supabase (Authentication → Users →
+   buscar el email → recuperación de contraseña) cuando alguien vaya a usarla.
+3. **Nuevo, para activar "Extraer datos con IA"**: añadir la variable de entorno `ANTHROPIC_API_KEY`
+   en Vercel (Project Settings → Environment Variables) con una clave de la API de Claude
+   (console.anthropic.com). Sin ella, el asistente de crear presupuesto funciona al 100% igual, solo
+   que ese botón concreto da un error controlado en vez de rellenar los datos automáticamente.
+
+## Nuevo: asistente "Crear presupuesto" (`/presupuestos/crear`)
+
+Pedido en esta sesión: un flujo donde el presupuesto se crea primero (sin que exista ya una ficha de
+reparación) — 3 pasos + pantalla de guardado. Entrada desde el botón "+ Nuevo presupuesto" en la
+pantalla Presupuestos. El flujo antiguo (añadir un presupuesto a una reparación que ya existe, desde
+la ficha del coche) sigue funcionando exactamente igual, son casos de uso distintos.
+
+1. Datos del vehículo (mismos campos que "Nuevo coche" + 3 fotos) + botón para que la IA rellene los
+   datos a partir de las fotos (ver punto 3 de arriba).
+2. Cuadrícula de los 8 paneles — clic en cada uno abre un modal con contadores S/M/L/XL y los 3
+   factores (alu/ptp/pegamento), precio en vivo.
+3. Revisión: datos del vehículo + tabla de todos los paneles con precios.
+4. Guardar → crea la fila de `coches` (la "ficha de reparación", de forma transparente), el
+   `presupuestos` y sus `presupuesto_lineas` — y ofrece descargar el PDF o ir directamente a la
+   reparación.
+
+Verificado en el navegador de principio a fin, incluido el caso de precio ya conocido (10 golpes S +
+aluminio = 132,81 €, exacto).
 
 ## Último commit
 
