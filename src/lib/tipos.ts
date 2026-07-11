@@ -86,6 +86,40 @@ export interface Entidad {
 
 export type EntidadFormulario = Omit<Entidad, 'id' | 'created_at'>
 
+export type EstadoPresupuesto = 'esperando_aprobacion' | 'aprobado' | 'denegado'
+export type EstadoTrabajo = 'en_reparacion' | 'reparado' | 'entregado'
+
+export interface Presupuesto {
+  id: string
+  coche_id: string
+  num_presupuesto: string
+  estado: EstadoPresupuesto
+  trabajo_estado: EstadoTrabajo | null
+  esperando_piezas: boolean
+  esperando_pintura: boolean
+  tarifa_hora: number
+  total_horas: number
+  total_desmontaje: number
+  total_presupuesto: number
+  total_facturar: number
+  creado_por: string
+  created_at: string
+}
+
+export interface PresupuestoLinea {
+  id: string
+  presupuesto_id: string
+  panel: string
+  golpes_s: number
+  golpes_m: number
+  golpes_l: number
+  golpes_xl: number
+  factor_aluminum: boolean
+  factor_push_to_paint: boolean
+  factor_pegamento: boolean
+  subtotal_panel: number
+}
+
 export function entidadVacia(): EntidadFormulario {
   return {
     nombre_fiscal: '',

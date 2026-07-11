@@ -1,0 +1,201 @@
+// Exportación de un presupuesto a PDF (layout vertical, HAILTRACK-GO-LIVE.md sección 3).
+// A diferencia del mockup ASCII (que solo lista S/M/L), la tabla incluye también
+// XL y el subtotal por panel: la matriz de precios sí distingue XL y omitirlo
+// dejaría el desglose incompleto para el lector.
+
+import jsPDF from 'jspdf'
+import autoTable from 'jspdf-autotable'
+import { formatearEuros } from './calculo'
+import { urlFirmada } from './storage'
+import type { Coche, Entidad, Presupuesto, PresupuestoLinea, Profile } from './tipos'
+
+// `empresa` (la fila de la tabla empresas del coche) no se usa en el PDF:
+// los datos fiscales que se muestran son los del perfil que crea el
+// presupuesto (perfilCreador.datos_fiscales), no los de la empresa cliente.
+
+const COBRE: [number, number, number] = [192, 114, 46]
+const CHARCOAL: [number, number, number] = [26, 26, 26]
+const BORDE: [number, number, number] = [213, 213, 213]
+
+const ETIQUETAS_ESTADO: Record<string, string> = {
+  esperando_aprobacion: 'Esperando aprobación',
+  aprobado: 'Aprobado',
+  denegado: 'Denegado',
+  en_reparacion: 'En reparación',
+  reparado: 'Reparado',
+  entregado: 'Entregado',
+}
+
+function etiquetaEstado(estado: string): string {
+  return ETIQUETAS_ESTADO[estado] ?? estado
+}
+
+function factoresAbreviados(l: PresupuestoLinea): string {
+  const partes: string[] = []
+  if (l.factor_aluminum) partes.push('ALU')
+  if (l.factor_push_to_paint) partes.push('PTP')
+  if (l.factor_pegamento) partes.push('GPR')
+  return partes.join(' ')
+}
+
+async function dataUrlDeRuta(ruta: string | null): Promise<string | null> {
+  const url = await urlFirmada(ruta)
+  if (!url) return null
+  try {
+    const respuesta = await fetch(url)
+    const blob = await respuesta.blob()
+    return await new Promise((resolve) => {
+      const lector = new FileReader()
+      lector.onload = () => resolve(lector.result as string)
+      lector.onerror = () => resolve(null)
+      lector.readAsDataURL(blob)
+    })
+  } catch {
+    return null
+  }
+}
+
+type DatosVehiculo = Pick<Coche, 'marca' | 'modelo' | 'matricula' | 'color'>
+
+export async function exportarPresupuestoPdf(
+  presupuesto: Presupuesto,
+  lineas: PresupuestoLinea[],
+  coche: DatosVehiculo,
+  cliente: Entidad | null,
+  perfilCreador: Profile | null,
+  vistaCliente: boolean
+) {
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' })
+  const margen = 16
+  let y = 16
+
+  const logoDataUrl = !vistaCliente ? await dataUrlDeRuta(perfilCreador?.logo_url ?? null) : null
+  if (logoDataUrl) {
+    try {
+      doc.addImage(logoDataUrl, margen, y, 28, 28)
+    } catch {
+      // Formato de imagen no soportado por jsPDF: se omite el logo, el resto del PDF sigue igual.
+    }
+    y += 32
+  }
+
+  doc.setTextColor(...CHARCOAL)
+  doc.setFontSize(18)
+  doc.setFont('helvetica', 'bold')
+  doc.text(`Presupuesto ${presupuesto.num_presupuesto}`, margen, y)
+  y += 7
+  doc.setFontSize(10)
+  doc.setFont('helvetica', 'normal')
+  doc.setTextColor(90, 90, 90)
+  doc.text(new Date(presupuesto.created_at).toLocaleDateString('es-ES'), margen, y)
+  y += 8
+
+  function seccion(titulo: string) {
+    doc.setFontSize(10)
+    doc.setFont('helvetica', 'bold')
+    doc.setTextColor(...COBRE)
+    doc.text(titulo.toUpperCase(), margen, y)
+    y += 5
+    doc.setFont('helvetica', 'normal')
+    doc.setTextColor(...CHARCOAL)
+    doc.setFontSize(11)
+  }
+
+  if (!vistaCliente && perfilCreador?.datos_fiscales && Object.keys(perfilCreador.datos_fiscales).length > 0) {
+    seccion('Datos fiscales')
+    for (const [, valor] of Object.entries(perfilCreador.datos_fiscales)) {
+      if (!valor) continue
+      doc.text(String(valor), margen, y)
+      y += 5
+    }
+    y += 3
+  }
+
+  if (cliente) {
+    seccion('Cliente')
+    doc.text(cliente.nombre_comercial, margen, y)
+    y += 5
+    if (cliente.cif_nif) {
+      doc.text(cliente.cif_nif, margen, y)
+      y += 5
+    }
+    y += 3
+  }
+
+  seccion('Vehículo')
+  doc.text(`${coche.marca ?? ''} ${coche.modelo ?? ''}`.trim() || '—', margen, y)
+  y += 5
+  if (coche.matricula) {
+    doc.text(`Matrícula: ${coche.matricula}`, margen, y)
+    y += 5
+  }
+  if (coche.color) {
+    doc.text(`Color: ${coche.color}`, margen, y)
+    y += 5
+  }
+  y += 3
+
+  seccion('Desglose')
+
+  autoTable(doc, {
+    startY: y,
+    margin: { left: margen, right: margen },
+    head: [['Panel', 'S', 'M', 'L', 'XL', 'Factor', 'Subtotal']],
+    body: lineas.map((l) => [
+      l.panel,
+      l.golpes_s || '',
+      l.golpes_m || '',
+      l.golpes_l || '',
+      l.golpes_xl || '',
+      factoresAbreviados(l),
+      formatearEuros(l.subtotal_panel),
+    ]),
+    styles: { fontSize: 8, textColor: CHARCOAL, lineColor: BORDE },
+    headStyles: { fillColor: COBRE, textColor: [255, 255, 255] },
+  })
+
+  y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 8
+
+  if (presupuesto.total_desmontaje > 0) {
+    doc.setFontSize(10)
+    doc.text(`Desmontaje: ${formatearEuros(presupuesto.total_desmontaje)}`, margen, y)
+    y += 7
+  }
+
+  if (!vistaCliente) {
+    doc.setFontSize(10)
+    doc.setTextColor(90, 90, 90)
+    doc.text(`Tarifa: ${formatearEuros(presupuesto.tarifa_hora)}/h`, margen, y)
+    y += 7
+  }
+
+  doc.setDrawColor(...BORDE)
+  doc.line(margen, y, 210 - margen, y)
+  y += 8
+
+  doc.setFontSize(12)
+  doc.setFont('helvetica', 'bold')
+  doc.setTextColor(...CHARCOAL)
+  doc.text('TOTAL A FACTURAR', margen, y)
+  doc.setFontSize(18)
+  doc.setTextColor(...COBRE)
+  doc.text(formatearEuros(presupuesto.total_facturar), margen, y + 8)
+  y += 18
+
+  doc.setFont('helvetica', 'normal')
+  doc.setFontSize(10)
+  doc.setTextColor(90, 90, 90)
+  if (!vistaCliente && perfilCreador?.nombre) {
+    doc.text(`Creado por: ${perfilCreador.nombre}`, margen, y)
+    y += 5
+  }
+  doc.text(`Estado: ${etiquetaEstado(presupuesto.estado)}`, margen, y)
+  y += 10
+
+  doc.setFontSize(8)
+  doc.setTextColor(150, 150, 150)
+  doc.text('HailTrack © 2026', margen, 287)
+
+  const fecha = presupuesto.created_at.slice(0, 10)
+  doc.save(`${presupuesto.num_presupuesto}-${fecha}${vistaCliente ? '-cliente' : ''}.pdf`)
+}
