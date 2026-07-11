@@ -7,7 +7,6 @@ import {
   type Estadisticas as EstadisticasDatos,
   type EstadisticaEmpresa,
 } from '../lib/estadisticas'
-import { NavPrincipal } from '../components/NavPrincipal'
 import type { Coche, Entidad } from '../lib/tipos'
 
 function formatearDias(valor: number | null): string {
@@ -40,7 +39,6 @@ export function Estadisticas() {
 
   return (
     <div className="pantalla">
-      <NavPrincipal />
       <header className="cabecera-pagina">
         <h1>Estadísticas</h1>
       </header>

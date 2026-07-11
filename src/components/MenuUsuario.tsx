@@ -1,11 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
+import { useAuth } from '../contexts/AuthContext'
+
+function inicialDe(nombre: string | null | undefined, email: string | undefined): string {
+  const fuente = nombre?.trim() || email
+  return fuente ? fuente[0].toUpperCase() : '?'
+}
 
 export function MenuUsuario() {
   const [abierto, setAbierto] = useState(false)
   const contenedorRef = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
+  const { session, profile } = useAuth()
+  const inicial = inicialDe(profile?.nombre ?? (session?.user.user_metadata?.nombre as string), session?.user.email)
 
   useEffect(() => {
     function handleClickFuera(e: MouseEvent) {
@@ -36,9 +44,7 @@ export function MenuUsuario() {
         aria-label="Menú de usuario"
         aria-expanded={abierto}
       >
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
-          <path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10Zm0 2c-4.42 0-9 2.22-9 5v2h18v-2c0-2.78-4.58-5-9-5Z" />
-        </svg>
+        {inicial}
       </button>
 
       {abierto && (

@@ -6,7 +6,6 @@ import { exportarExcel } from '../lib/exportarExcel'
 import { exportarPDF } from '../lib/exportarPdf'
 import { borrarArchivo } from '../lib/storage'
 import { useAuth } from '../contexts/AuthContext'
-import { NavPrincipal } from '../components/NavPrincipal'
 import { Modal } from '../components/Modal'
 import type { Coche, Entidad } from '../lib/tipos'
 
@@ -227,7 +226,6 @@ export function ListaCoches() {
 
   return (
     <div className="pantalla">
-      <NavPrincipal />
       <header className="cabecera-pagina">
         <h1>Coches de la temporada</h1>
       </header>

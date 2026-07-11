@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
-import { NavPrincipal } from './NavPrincipal'
 import { CamposEntidad } from './CamposEntidad'
 import { Modal } from './Modal'
 import { entidadVacia, type Entidad, type EntidadFormulario } from '../lib/tipos'
@@ -115,7 +114,6 @@ export function GestionEntidades({ tabla, columnaFk, etiqueta, etiquetaPlural }:
 
   return (
     <div className="pantalla">
-      <NavPrincipal />
       <header className="cabecera-pagina">
         <Link to="/" className="enlace-volver">
           ← Volver

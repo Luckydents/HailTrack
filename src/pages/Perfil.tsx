@@ -3,7 +3,6 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../contexts/AuthContext'
 import { capitalizarPalabras } from '../lib/texto'
-import { NavPrincipal } from '../components/NavPrincipal'
 
 export function Perfil() {
   const { session } = useAuth()
@@ -64,7 +63,6 @@ export function Perfil() {
 
   return (
     <div className="pantalla">
-      <NavPrincipal />
       <header className="cabecera-pagina">
         <Link to="/" className="enlace-volver">
           ← Volver
