@@ -1,18 +1,28 @@
 :root {
-  --text: #2b2b33;
-  --text-suave: #6b6375;
-  --bg: #f7f6f9;
-  --tarjeta-bg: #fff;
-  --border: #e5e4e7;
-  --accent: #7c3aed;
+  /* Paleta HailTrack (SISTEMA-DISEÑO-REACT-COMPLETO.md): light + cobre */
+  --text: #1a1a1a;
+  --text-suave: #5a5a5a;
+  --text-muted: #999999;
+  --bg: #f7f7f7;
+  --bg-terciario: #f5f5f5;
+  --tarjeta-bg: #ffffff;
+  --border: #d5d5d5;
+  --border-suave: #e5e5e5;
+  --accent: #c0722e;
+  --accent-hover: #a05e1e;
   --accent-texto: #fff;
-  --exito: #16a34a;
-  --alerta: #d97706;
-  --error: #dc2626;
-  --accent-bg: rgba(124, 58, 237, 0.08);
-  --accent-border: rgba(124, 58, 237, 0.25);
+  --exito: #10b981;
+  --alerta: #f59e0b;
+  --error: #ef4444;
+  --info: #3b82f6;
+  --accent-bg: #fef8f4;
+  --accent-border: rgba(192, 114, 46, 0.25);
 
-  font: 16px/145% system-ui, 'Segoe UI', Roboto, sans-serif;
+  --sombra-sm: 0 1px 3px rgba(0, 0, 0, 0.04);
+  --sombra-md: 0 4px 12px rgba(0, 0, 0, 0.06);
+  --sombra-accent: 0 2px 8px rgba(192, 114, 46, 0.2);
+
+  font: 16px/145% -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   color-scheme: light dark;
   color: var(--text);
   background: var(--bg);
@@ -23,13 +33,20 @@
   :root {
     --text: #f3f4f6;
     --text-suave: #9ca3af;
-    --bg: #16171d;
-    --tarjeta-bg: #1f2028;
-    --border: #2e303a;
-    --accent: #a78bfa;
-    --accent-texto: #16171d;
-    --accent-bg: rgba(167, 139, 250, 0.14);
-    --accent-border: rgba(167, 139, 250, 0.3);
+    --text-muted: #71717a;
+    --bg: #1c1917;
+    --bg-terciario: #201c19;
+    --tarjeta-bg: #242019;
+    --border: #3a3229;
+    --border-suave: #2e2822;
+    --accent: #d4925f;
+    --accent-hover: #e0a877;
+    --accent-texto: #1a1a1a;
+    --accent-bg: rgba(212, 146, 95, 0.14);
+    --accent-border: rgba(212, 146, 95, 0.3);
+    --sombra-sm: 0 1px 3px rgba(0, 0, 0, 0.2);
+    --sombra-md: 0 4px 12px rgba(0, 0, 0, 0.3);
+    --sombra-accent: 0 2px 8px rgba(212, 146, 95, 0.25);
   }
 }
 
@@ -65,11 +82,19 @@ button,
   background: var(--accent);
   color: var(--accent-texto);
   font-weight: 600;
+  box-shadow: var(--sombra-accent);
+  transition: background 0.15s;
+}
+
+button:hover:not(:disabled):not(.boton-secundario):not(.boton-peligro):not(.boton-enlace):not(.boton-icono-usuario),
+.boton:hover {
+  background: var(--accent-hover);
 }
 
 button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+  box-shadow: none;
 }
 
 .boton-secundario {
@@ -112,6 +137,7 @@ button:disabled {
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 20px;
+  box-shadow: var(--sombra-sm);
 }
 
 .formulario-login {
