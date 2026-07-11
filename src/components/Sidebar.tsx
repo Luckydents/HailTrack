@@ -9,7 +9,10 @@ interface ItemNav {
 const SECCIONES: { titulo: string; items: ItemNav[] }[] = [
   {
     titulo: 'Operaciones',
-    items: [{ ruta: '/', etiqueta: 'Coches', fin: true }],
+    items: [
+      { ruta: '/', etiqueta: 'Reparaciones', fin: true },
+      { ruta: '/presupuestos', etiqueta: 'Presupuestos' },
+    ],
   },
   {
     titulo: 'Negocio',

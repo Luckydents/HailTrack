@@ -553,6 +553,16 @@ select {
   gap: 10px;
 }
 
+a.tarjeta-presupuesto {
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.15s;
+}
+
+a.tarjeta-presupuesto:hover {
+  border-color: var(--accent);
+}
+
 .cabecera-presupuesto {
   display: flex;
   align-items: center;

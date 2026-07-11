@@ -9,6 +9,7 @@ import { GestionClientes } from './pages/GestionClientes'
 import { Estadisticas } from './pages/Estadisticas'
 import { Perfil } from './pages/Perfil'
 import { PresupuestoForm } from './pages/PresupuestoForm'
+import { Presupuestos } from './pages/Presupuestos'
 
 function App() {
   return (
@@ -37,6 +38,14 @@ function App() {
             element={
               <RutaProtegida>
                 <FichaCoche />
+              </RutaProtegida>
+            }
+          />
+          <Route
+            path="/presupuestos"
+            element={
+              <RutaProtegida>
+                <Presupuestos />
               </RutaProtegida>
             }
           />

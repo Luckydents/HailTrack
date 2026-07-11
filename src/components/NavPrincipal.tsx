@@ -6,7 +6,10 @@ export function NavPrincipal() {
     <nav className="nav-principal">
       <div className="nav-principal-links">
         <NavLink to="/" end className={({ isActive }) => (isActive ? 'activo' : '')}>
-          Coches
+          Reparaciones
+        </NavLink>
+        <NavLink to="/presupuestos" className={({ isActive }) => (isActive ? 'activo' : '')}>
+          Presupuestos
         </NavLink>
         <NavLink to="/estadisticas" className={({ isActive }) => (isActive ? 'activo' : '')}>
           Estadísticas
