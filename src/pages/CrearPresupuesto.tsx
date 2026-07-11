@@ -6,6 +6,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { CamposDatosCoche } from '../components/CamposDatosCoche'
 import { ModalDanosPanel, type DanosPanel } from '../components/ModalDanosPanel'
 import { exportarPresupuestoPdf } from '../lib/exportarPresupuestoPdf'
+import { extraerDatosCoche } from '../lib/extraerDatosCoche'
 import { cocheVacio, type CocheFormulario, type Entidad, type Presupuesto } from '../lib/tipos'
 import {
   calcularSubtotalPanel,
@@ -43,6 +44,8 @@ export function CrearPresupuesto() {
   const [campanasPrevias, setCampanasPrevias] = useState<string[]>([])
   const [porcentajeManual, setPorcentajeManual] = useState(false)
   const [clienteEntidad, setClienteEntidad] = useState<Entidad | null>(null)
+  const [extrayendoIA, setExtrayendoIA] = useState(false)
+  const [errorIA, setErrorIA] = useState<string | null>(null)
 
   const [matriz, setMatriz] = useState<FilaMatriz[]>([])
   const [danos, setDanos] = useState<Record<string, DanosPanel>>({})
@@ -87,6 +90,32 @@ export function CrearPresupuesto() {
 
   function actualizar<K extends keyof CocheFormulario>(campo: K, valor: CocheFormulario[K]) {
     setDatos((prev) => ({ ...prev, [campo]: valor }))
+  }
+
+  const hayFotos = !!(datos.foto_frontal_url || datos.foto_trasera_url || datos.foto_bastidor_url)
+
+  async function handleExtraerIA() {
+    setExtrayendoIA(true)
+    setErrorIA(null)
+    try {
+      const extraidos = await extraerDatosCoche([
+        datos.foto_frontal_url,
+        datos.foto_trasera_url,
+        datos.foto_bastidor_url,
+      ])
+      setDatos((prev) => ({
+        ...prev,
+        marca: extraidos.marca || prev.marca,
+        modelo: extraidos.modelo || prev.modelo,
+        color: extraidos.color || prev.color,
+        matricula: extraidos.matricula || prev.matricula,
+        bastidor: extraidos.bastidor || prev.bastidor,
+      }))
+    } catch (e) {
+      setErrorIA(e instanceof Error ? e.message : 'No se pudieron extraer los datos.')
+    } finally {
+      setExtrayendoIA(false)
+    }
   }
 
   const tarifaHora = profile?.tarifa_hora ?? 80
@@ -228,6 +257,17 @@ export function CrearPresupuesto() {
             porcentajeManual={porcentajeManual}
             setPorcentajeManual={setPorcentajeManual}
           />
+          <div className="acciones-lista">
+            <button
+              type="button"
+              className="boton-secundario"
+              disabled={!hayFotos || extrayendoIA}
+              onClick={handleExtraerIA}
+            >
+              {extrayendoIA ? 'Extrayendo...' : 'Extraer datos con IA'}
+            </button>
+          </div>
+          {errorIA && <p className="mensaje-error">{errorIA}</p>}
           {faltanEmpresaOCliente && <p className="mensaje-error">Empresa y cliente son obligatorios</p>}
           <button type="button" disabled={faltanEmpresaOCliente} onClick={() => setPaso(2)}>
             Continuar →
