@@ -1,6 +1,6 @@
 # Continuar HailTrack Go-Live en otra sesión
 
-**Última actualización:** 11 julio 2026 (PDF + lista de presupuestos añadidos).
+**Última actualización:** 11 julio 2026 (sidebar + topbar de escritorio añadidos).
 
 **Nota:** Claude Code tiene memoria automática de esta sesión guardada aparte (se carga sola en la
 siguiente, no hace falta pegar nada). Este archivo es el respaldo humano-legible por si acaso.
@@ -16,7 +16,7 @@ la migración; hace falta en cuanto haya un segundo usuario real (los 5 técnico
 ## Último commit
 
 ```
-759248a Renombra el titulo y el nombre del paquete a HailTrack
+1c138c1 Sidebar + Topbar de escritorio (SISTEMA-DISEÑO-REACT-COMPLETO.md)
 ```
 
 Repo: `github.com/Luckydents/HailTrack` (remote ya actualizado, antes era `gestion-de-temporada`).
@@ -35,7 +35,7 @@ registros sin esperar correos). Decide si la vuelves a activar antes de dar acce
 
 ### 2. Go-Live (`HAILTRACK-GO-LIVE.md`) — plan en `C:\Users\paume\.claude\plans\refactored-mixing-lantern.md`
 
-Pasos 1-8 de 8 completados y verificados en vivo:
+Pasos 1-9 de 10 completados y verificados en vivo:
 
 1. ✅ `talleres` → `clientes` (tabla + `coches.taller_id`→`cliente_id` + toda la UI)
 2. ✅ `profiles` ampliado: `datos_fiscales`, `logo_url`, `tarifa_hora` (80€/h default), `factor_aluminum/push_to_paint/pegamento` (1.25/0.85/1.15), roles nuevos permitidos: `comercial`, `perito`, `taller` (sin RLS/pantallas propias todavía)
@@ -53,14 +53,19 @@ Pasos 1-8 de 8 completados y verificados en vivo:
    confirmación. Verificado en vivo: crear, cambiar estado (persiste tras recargar), ambos PDF, y
    borrar, todo sin errores de consola.
 
-### Pendiente
+9. ✅ **Layout sidebar + topbar** (`SISTEMA-DISEÑO-REACT-COMPLETO.md`) — `Sidebar.tsx` + `Topbar.tsx`,
+   montados una sola vez vía `AppShell.tsx` desde `RutaProtegida.tsx` (antes cada página de nivel
+   superior montaba su propio `NavPrincipal`; ahora centralizado, así `FichaCoche`/`PresupuestoForm`
+   ganan navegación de escritorio que antes no tenían). El sidebar/topbar solo se muestra a partir de
+   1024px — por debajo se sigue mostrando el `NavPrincipal` horizontal de siempre, intacto, porque los
+   técnicos usan la app sobre todo desde el móvil en el taller. `MenuUsuario` ahora muestra un avatar
+   con la inicial del usuario en degradado cobre. El documento adaptado a clases CSS, no al `style={}`
+   inline con errores de sintaxis que traía literalmente. **No incluido a propósito:** el
+   Dashboard/StatsGrid/Card-con-header de ejemplo del documento — asumen páginas y datos
+   ("presupuestos recientes", "en reparación") que hoy no existen como tales; se hará cuando haya una
+   página real que lo pida, no como maqueta vacía.
 
-9. **Layout sidebar + topbar** (`SISTEMA-DISEÑO-REACT-COMPLETO.md`) — deliberadamente NO empezado.
-   Es un cambio estructural que toca el wrapper de todas las páginas (sustituye
-   `NavPrincipal.tsx`). El documento da componentes React de ejemplo con `style={}` inline y
-   `var(--...)` directamente en objetos JS (**tiene errores de sintaxis reales, no copiar
-   literal** — hay que adaptarlo a clases CSS en `index.css`, como el resto de la app, no a
-   CSS-in-JS). Hazlo como una pieza aparte y completa, no a medias.
+### Pendiente
 
 10. **5 cuentas de técnico** — bloqueado en que Pau pase 5 emails reales (los `.test` del
     documento no sirven, Supabase los rechaza). Mapeo ya decidido: Pau sigue admin; técnico 1/2 →
