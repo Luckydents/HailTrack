@@ -1,22 +1,27 @@
 # Continuar HailTrack Go-Live en otra sesión
 
-**Última actualización:** 11 julio 2026 (sidebar + topbar de escritorio añadidos).
+**Última actualización:** 11 julio 2026 (cuentas de técnico creadas, falta vincular rol/empresa).
 
 **Nota:** Claude Code tiene memoria automática de esta sesión guardada aparte (se carga sola en la
 siguiente, no hace falta pegar nada). Este archivo es el respaldo humano-legible por si acaso.
 
 ## ⚠️ ACCIÓN PENDIENTE DE PAU
 
-Pegar la migración `supabase/migrations/0018_profiles_select_mismo_empresa.sql` en el SQL Editor de
-Supabase. Sin ella, el PDF de un presupuesto creado por otro usuario de tu misma empresa (o visto
-por un admin) sale sin datos del técnico (nombre/tarifa/datos fiscales) — no rompe nada, solo sale
-incompleto. Con tu única cuenta real (admin) generando sus propios presupuestos ya funciona sin
-la migración; hace falta en cuanto haya un segundo usuario real (los 5 técnicos del paso 10).
+1. Pegar `supabase/migrations/0018_profiles_select_mismo_empresa.sql` en el SQL Editor. Sin ella, el
+   PDF de un presupuesto creado por otro usuario de tu misma empresa (o visto por un admin) sale sin
+   datos del técnico — no rompe nada, solo sale incompleto.
+2. Pegar `supabase/migrations/0019_cuentas_go_live.sql` en el SQL Editor. Vincula rol/empresa_id de
+   las 3 cuentas de técnico/comercial nuevas (ver credenciales abajo) — sin esto existen como
+   usuarios de Auth pero con rol `tecnico` por defecto y sin empresa, no ven nada de Andanar.
+3. **`paumestres98@gmail.com` ya existía de antes** (no la creé yo, Pau/Tony dijo "algunos ya están
+   creados") y no sé su contraseña — nadie puede verla, ni con acceso admin, Supabase la guarda
+   hasheada. Si no la recordáis, hay que resetearla desde el Dashboard de Supabase
+   (Authentication → Users → buscar el email → "Send password recovery" o similar).
 
 ## Último commit
 
 ```
-1c138c1 Sidebar + Topbar de escritorio (SISTEMA-DISEÑO-REACT-COMPLETO.md)
+a127e14 Go-live paso 10/10: migracion para vincular las cuentas de tecnico/comercial
 ```
 
 Repo: `github.com/Luckydents/HailTrack` (remote ya actualizado, antes era `gestion-de-temporada`).
@@ -26,9 +31,9 @@ Deploy: `hailtrack.vercel.app`, auto-deploy conectado — cada push a `master` d
 
 ### 1. FASE 0 (multi-usuario) — ✅ completa
 `profiles` con roles, RLS por rol en `coches`/`adjuntos`/`empresas`(ahora `clientes`), auditoría.
-Cuenta admin: tú (`info@luckydents.com`). Cuenta de prueba: `pau.mestres.job@gmail.com` /
-`TestEmpresaFase0`, rol `empresa`, vinculada a la fila "TEST empresa" (no a Andanar — a propósito,
-para no mezclar pruebas con datos reales).
+Cuenta admin: tú (`info@luckydents.com`). Cuenta de prueba: `pau.mestres.job@gmail.com` (contraseña
+en la sección de credenciales, compartida por chat), rol `empresa`, vinculada a la fila
+"TEST empresa" (no a Andanar — a propósito, para no mezclar pruebas con datos reales).
 
 ⚠️ **La confirmación por email está DESACTIVADA en Supabase Auth** (se apagó para poder probar
 registros sin esperar correos). Decide si la vuelves a activar antes de dar acceso público de verdad.
@@ -65,13 +70,20 @@ Pasos 1-9 de 10 completados y verificados en vivo:
    ("presupuestos recientes", "en reparación") que hoy no existen como tales; se hará cuando haya una
    página real que lo pida, no como maqueta vacía.
 
-### Pendiente
+10. 🔶 **Cuentas de técnico** — Tony pasó 4 emails: `pau.mestres.job@gmail.com` (ya era TEST
+    empresa — decisión de Pau: **no** se repurpose como "Admin Andanar", se deja tal cual, misma
+    cuenta sirve para ambos propósitos), `paumestres98@gmail.com`, `luxorpdr@gmail.com`,
+    `paumestres17@gmail.com`. Probé el registro de los 3 últimos vía la API (anon key):
+    - `paumestres98@gmail.com` → ya existía (creada por Pau/Tony antes de esta sesión, contraseña
+      desconocida, ver aviso arriba).
+    - `luxorpdr@gmail.com` → creada nueva, contraseña compartida por chat (no se guarda en el repo).
+    - `paumestres17@gmail.com` → creada nueva, contraseña compartida por chat (no se guarda en el repo).
 
-10. **5 cuentas de técnico** — bloqueado en que Pau pase 5 emails reales (los `.test` del
-    documento no sirven, Supabase los rechaza). Mapeo ya decidido: Pau sigue admin; técnico 1/2 →
-    rol `tecnico` + `empresa_id`=Andanar; comercial → rol `comercial` + `empresa_id`=Andanar;
-    "Admin Andanar" → rol `empresa` (no nuestro `admin`, que es "ve todo, todas las empresas") —
-    mismo alcance que la cuenta TEST empresa. Confirmar con Pau si "Admin Andanar" debería ver más.
+    Migración `0019` (pendiente de pegar, ver aviso arriba) vincula: `paumestres98`→técnico +
+    Andanar, `luxorpdr`→técnico + Andanar, `paumestres17`→comercial + Andanar. Nombres puestos como
+    placeholder ("Técnico 1"/"Técnico 2"/"Comercial Andanar") — cada uno puede cambiarlo en
+    "Mi perfil" cuando entre por primera vez. No se creó ninguna cuenta "Admin Andanar" separada
+    (se usa TEST empresa para ese rol, por decisión de Pau).
 
 ## Método de trabajo (repetir en cada paso)
 
@@ -86,6 +98,12 @@ Pasos 1-9 de 10 completados y verificados en vivo:
 
 ## Credenciales
 
+⚠️ Las contraseñas reales NO se guardan en este archivo (ni en ningún archivo del repo) — se
+comparten solo por chat, para no dejar credenciales en texto plano en el control de versiones.
+
 - Supabase: `https://dacezxccribdhpemtefg.supabase.co` (anon key en `.env.local`, no se duplica aquí)
-- Admin: `info@luckydents.com` / `Granizo2026!`
-- Test empresa: `pau.mestres.job@gmail.com` / `TestEmpresaFase0`
+- Admin: `info@luckydents.com` (contraseña compartida por chat)
+- Test empresa (también hace de "Admin Andanar"): `pau.mestres.job@gmail.com` (contraseña compartida por chat)
+- Técnico 1 (Andanar): `paumestres98@gmail.com` — contraseña desconocida, ver aviso arriba
+- Técnico 2 (Andanar): `luxorpdr@gmail.com` (contraseña compartida por chat)
+- Comercial (Andanar): `paumestres17@gmail.com` (contraseña compartida por chat)
