@@ -1,20 +1,17 @@
 import type { ReactNode } from 'react'
 import { Sidebar } from './Sidebar'
-import { Topbar } from './Topbar'
-import { NavPrincipal } from './NavPrincipal'
+import { MenuLateralMovil } from './MenuLateralMovil'
 
-// La sidebar+topbar (SISTEMA-DISEÑO-REACT-COMPLETO.md) es un layout de
-// escritorio: por debajo de 1024px se ocultan por CSS y se muestra el
-// NavPrincipal horizontal de siempre, sin tocar su comportamiento — los
-// técnicos usan la app sobre todo desde el móvil en el taller.
+// Sidebar fijo en escritorio (≥1024px); por debajo, el mismo contenido
+// (SidebarContenido) se abre como cajón deslizante al tocar "HailTrack"
+// — los técnicos usan la app sobre todo desde el móvil en el taller.
 export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="app-shell">
       <Sidebar />
       <div className="app-shell-main">
-        <Topbar />
         <div className="app-shell-contenido">
-          <NavPrincipal />
+          <MenuLateralMovil />
           {children}
         </div>
       </div>

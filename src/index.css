@@ -731,79 +731,12 @@ a.tarjeta-presupuesto:hover {
   gap: 8px;
 }
 
-.nav-principal {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 16px;
-  border-bottom: 1px solid var(--border);
-  padding: 10px 0;
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  background: var(--bg);
-}
-
-.nav-principal-cabecera {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.nav-principal-botones {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  flex: 1;
-}
-
-.nav-principal-boton {
-  position: relative;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  background: var(--bg-terciario);
-  color: var(--text);
-  border-radius: 8px;
-  font-size: 13px;
-  font-weight: 600;
-  box-shadow: none;
-}
-
-.nav-principal-boton.activo {
-  background: var(--accent-bg);
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-/* Indica en qué sección está el usuario aunque el desplegable esté
-   cerrado — una franja fina, no un relleno, para que no compita con
-   el estilo de "abierto" de arriba. */
-.nav-principal-boton.aqui::after {
-  content: '';
-  position: absolute;
-  left: 10px;
-  right: 10px;
-  bottom: 0;
-  height: 3px;
-  border-radius: 3px 3px 0 0;
-  background: var(--accent);
-}
-
-.nav-principal-desplegable {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  background: var(--bg-terciario);
-  border: 1px solid var(--border-suave);
-  border-radius: 8px;
-  padding: 6px;
-}
-
-/* Layout premium (SISTEMA-DISEÑO-REACT-COMPLETO.md): sidebar + topbar de
-   escritorio a partir de 1024px. Por debajo se sigue mostrando el
-   nav-principal horizontal de siempre — los técnicos usan la app sobre
-   todo desde el móvil en el taller, y ese flujo no cambia. */
+/* Layout premium (SISTEMA-DISEÑO-REACT-COMPLETO.md): sidebar fijo de
+   escritorio a partir de 1024px. Por debajo, el mismo contenido del
+   sidebar (SidebarContenido) se muestra como un cajón deslizante que se
+   abre al tocar "HailTrack" — los técnicos usan la app sobre todo desde
+   el móvil en el taller, así que el contenido de navegación es idéntico
+   en ambos casos, solo cambia el envoltorio. */
 
 .app-shell-main {
   display: flex;
@@ -817,9 +750,112 @@ a.tarjeta-presupuesto:hover {
   flex: 1;
 }
 
-.sidebar,
-.topbar {
+.sidebar {
   display: none;
+}
+
+.sidebar-logo {
+  padding: 0 24px;
+  margin-bottom: 24px;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  color: var(--text);
+}
+
+.sidebar-seccion {
+  margin-bottom: 20px;
+}
+
+.sidebar-etiqueta-seccion {
+  padding: 0 24px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  margin-bottom: 8px;
+}
+
+.sidebar-item {
+  display: block;
+  padding: 8px 24px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-suave);
+  text-decoration: none;
+  border-left: 2px solid transparent;
+}
+
+.sidebar-item:hover {
+  background: var(--bg-terciario);
+}
+
+.sidebar-item.activo {
+  color: var(--accent);
+  background: var(--accent-bg);
+  border-left-color: var(--accent);
+  font-weight: 600;
+}
+
+.sidebar-perfil {
+  margin-top: auto;
+  padding: 16px 24px 0;
+  border-top: 1px solid var(--border-suave);
+}
+
+.menu-lateral-movil {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.menu-lateral-movil-disparador {
+  width: 100%;
+  text-align: left;
+  padding: 12px 0;
+  background: none;
+  border: none;
+  box-shadow: none;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.menu-lateral-fondo {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 90;
+}
+
+.menu-lateral-panel {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 260px;
+  max-width: 82vw;
+  background: var(--tarjeta-bg);
+  z-index: 91;
+  display: flex;
+  flex-direction: column;
+  padding: 24px 0;
+  overflow-y: auto;
+  box-shadow: 0 0 24px rgba(0, 0, 0, 0.25);
+  animation: menu-lateral-deslizar 0.2s ease-out;
+}
+
+@keyframes menu-lateral-deslizar {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
 }
 
 @media (min-width: 1024px) {
@@ -832,7 +868,7 @@ a.tarjeta-presupuesto:hover {
     padding: 40px;
   }
 
-  .app-shell-contenido .nav-principal {
+  .menu-lateral-movil {
     display: none;
   }
 
@@ -846,62 +882,6 @@ a.tarjeta-presupuesto:hover {
     top: 0;
     height: 100vh;
     overflow-y: auto;
-  }
-
-  .sidebar-logo {
-    padding: 0 24px;
-    margin-bottom: 24px;
-    font-size: 20px;
-    font-weight: 700;
-    letter-spacing: -0.5px;
-    color: var(--text);
-  }
-
-  .sidebar-seccion {
-    margin-bottom: 20px;
-  }
-
-  .sidebar-etiqueta-seccion {
-    padding: 0 24px;
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--text-muted);
-    text-transform: uppercase;
-    letter-spacing: 0.8px;
-    margin-bottom: 8px;
-  }
-
-  .sidebar-item {
-    display: block;
-    padding: 8px 24px;
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--text-suave);
-    text-decoration: none;
-    border-left: 2px solid transparent;
-  }
-
-  .sidebar-item:hover {
-    background: var(--bg-terciario);
-  }
-
-  .sidebar-item.activo {
-    color: var(--accent);
-    background: var(--accent-bg);
-    border-left-color: var(--accent);
-    font-weight: 600;
-  }
-
-  .topbar {
-    display: flex;
-    justify-content: flex-end;
-    align-items: center;
-    background: var(--tarjeta-bg);
-    border-bottom: 1px solid var(--border-suave);
-    padding: 12px 40px;
-    position: sticky;
-    top: 0;
-    z-index: 10;
   }
 }
 
@@ -924,8 +904,8 @@ a.tarjeta-presupuesto:hover {
 
 .menu-usuario-desplegable {
   position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
+  bottom: calc(100% + 6px);
+  left: 0;
   z-index: 50;
   display: flex;
   flex-direction: column;
@@ -956,24 +936,6 @@ a.tarjeta-presupuesto:hover {
 .formulario-login .boton-enlace {
   align-self: center;
   font-size: 13px;
-}
-
-.nav-principal-desplegable a {
-  color: var(--text);
-  text-decoration: none;
-  font-size: 14px;
-  font-weight: 600;
-  padding: 10px 12px;
-  border-radius: 6px;
-}
-
-.nav-principal-desplegable a:hover:not(.activo) {
-  background: var(--bg);
-}
-
-.nav-principal-desplegable a.activo {
-  color: var(--accent-texto);
-  background: var(--accent);
 }
 
 .lista-entidades {
