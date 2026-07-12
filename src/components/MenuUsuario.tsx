@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
+import { urlFirmada } from '../lib/storage'
 import { useAuth } from '../contexts/AuthContext'
 
 function inicialDe(nombre: string | null | undefined, email: string | undefined): string {
@@ -10,10 +11,21 @@ function inicialDe(nombre: string | null | undefined, email: string | undefined)
 
 export function MenuUsuario({ onAccion }: { onAccion?: () => void } = {}) {
   const [abierto, setAbierto] = useState(false)
+  const [logoVista, setLogoVista] = useState<string | null>(null)
   const contenedorRef = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
   const { session, profile } = useAuth()
   const inicial = inicialDe(profile?.nombre ?? (session?.user.user_metadata?.nombre as string), session?.user.email)
+
+  useEffect(() => {
+    let activo = true
+    urlFirmada(profile?.logo_url ?? null).then((url) => {
+      if (activo) setLogoVista(url)
+    })
+    return () => {
+      activo = false
+    }
+  }, [profile?.logo_url])
 
   useEffect(() => {
     function handleClickFuera(e: MouseEvent) {
@@ -46,7 +58,7 @@ export function MenuUsuario({ onAccion }: { onAccion?: () => void } = {}) {
         aria-label="Menú de usuario"
         aria-expanded={abierto}
       >
-        {inicial}
+        {logoVista ? <img src={logoVista} alt="" className="logo-usuario-avatar" /> : inicial}
       </button>
 
       {abierto && (

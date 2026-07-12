@@ -38,6 +38,18 @@ function factoresAbreviados(l: PresupuestoLinea): string {
   return partes.join(' ')
 }
 
+function lineasDireccion(datosFiscales: Profile['datos_fiscales']): string[] {
+  if (!datosFiscales) return []
+  const { calle, codigo_postal, ciudad, provincia, pais } = datosFiscales
+  const lineas: string[] = []
+  if (calle) lineas.push(calle)
+  const cpCiudad = [codigo_postal, ciudad].filter(Boolean).join(' ')
+  if (cpCiudad) lineas.push(cpCiudad)
+  const provinciaPais = [provincia, pais].filter(Boolean).join(', ')
+  if (provinciaPais) lineas.push(provinciaPais)
+  return lineas
+}
+
 async function dataUrlDeRuta(ruta: string | null): Promise<string | null> {
   const url = await urlFirmada(ruta)
   if (!url) return null
@@ -101,11 +113,11 @@ export async function exportarPresupuestoPdf(
     doc.setFontSize(11)
   }
 
-  if (!vistaCliente && perfilCreador?.datos_fiscales && Object.keys(perfilCreador.datos_fiscales).length > 0) {
+  const direccionCreador = lineasDireccion(perfilCreador?.datos_fiscales ?? null)
+  if (!vistaCliente && direccionCreador.length > 0) {
     seccion('Datos fiscales')
-    for (const [, valor] of Object.entries(perfilCreador.datos_fiscales)) {
-      if (!valor) continue
-      doc.text(String(valor), margen, y)
+    for (const linea of direccionCreador) {
+      doc.text(linea, margen, y)
       y += 5
     }
     y += 3
@@ -169,6 +181,19 @@ export async function exportarPresupuestoPdf(
     y += 7
   }
 
+  const impuestosPct = perfilCreador?.impuestos_pct ?? 0
+  const importeImpuestos = presupuesto.total_facturar * (impuestosPct / 100)
+  const totalConImpuestos = presupuesto.total_facturar + importeImpuestos
+
+  if (impuestosPct > 0) {
+    doc.setFontSize(10)
+    doc.setTextColor(90, 90, 90)
+    doc.text(`Subtotal: ${formatearEuros(presupuesto.total_facturar)}`, margen, y)
+    y += 6
+    doc.text(`Impuestos (${impuestosPct}%): ${formatearEuros(importeImpuestos)}`, margen, y)
+    y += 7
+  }
+
   doc.setDrawColor(...BORDE)
   doc.line(margen, y, 210 - margen, y)
   y += 8
@@ -179,7 +204,7 @@ export async function exportarPresupuestoPdf(
   doc.text('TOTAL A FACTURAR', margen, y)
   doc.setFontSize(18)
   doc.setTextColor(...COBRE)
-  doc.text(formatearEuros(presupuesto.total_facturar), margen, y + 8)
+  doc.text(formatearEuros(totalConImpuestos), margen, y + 8)
   y += 18
 
   doc.setFont('helvetica', 'normal')

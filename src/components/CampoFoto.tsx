@@ -11,6 +11,7 @@ interface Props {
   accept?: string
   soloLectura?: boolean
   onSubido: (ruta: string) => void
+  carpetaBase?: string
 }
 
 export function CampoFoto({
@@ -21,6 +22,7 @@ export function CampoFoto({
   accept = 'image/*',
   soloLectura = false,
   onSubido,
+  carpetaBase = 'coches',
 }: Props) {
   const [urlVista, setUrlVista] = useState<string | null>(null)
   const [subiendo, setSubiendo] = useState(false)
@@ -40,7 +42,7 @@ export function CampoFoto({
     setError(null)
     setSubiendo(true)
     try {
-      const rutaDestino = `coches/${cocheId}/${nombreArchivo}.${extensionDe(archivo.name)}`
+      const rutaDestino = `${carpetaBase}/${cocheId}/${nombreArchivo}.${extensionDe(archivo.name)}`
       await subirArchivo(rutaDestino, archivo)
       onSubido(rutaDestino)
     } catch {

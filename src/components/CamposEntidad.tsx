@@ -1,5 +1,5 @@
 import { capitalizarPalabras } from '../lib/texto'
-import type { EntidadFormulario } from '../lib/tipos'
+import type { DatosFiscales, EntidadFormulario } from '../lib/tipos'
 
 interface Props {
   datos: EntidadFormulario
@@ -7,6 +7,10 @@ interface Props {
 }
 
 export function CamposEntidad({ datos, actualizar }: Props) {
+  function actualizarDatoFiscal(campo: keyof DatosFiscales, valor: string) {
+    actualizar('datos_fiscales', { ...datos.datos_fiscales, [campo]: valor })
+  }
+
   return (
     <>
       <label>
@@ -46,6 +50,45 @@ export function CamposEntidad({ datos, actualizar }: Props) {
           onChange={(e) => actualizar('direccion_fiscal', e.target.value)}
         />
       </label>
+
+      <div className="grid-campos">
+        <label>
+          Calle
+          <input
+            value={datos.datos_fiscales?.calle ?? ''}
+            onChange={(e) => actualizarDatoFiscal('calle', e.target.value)}
+          />
+        </label>
+        <label>
+          Ciudad
+          <input
+            value={datos.datos_fiscales?.ciudad ?? ''}
+            onChange={(e) => actualizarDatoFiscal('ciudad', e.target.value)}
+          />
+        </label>
+        <label>
+          Código postal
+          <input
+            value={datos.datos_fiscales?.codigo_postal ?? ''}
+            onChange={(e) => actualizarDatoFiscal('codigo_postal', e.target.value)}
+          />
+        </label>
+        <label>
+          Provincia
+          <input
+            value={datos.datos_fiscales?.provincia ?? ''}
+            onChange={(e) => actualizarDatoFiscal('provincia', e.target.value)}
+          />
+        </label>
+        <label>
+          País
+          <input
+            value={datos.datos_fiscales?.pais ?? ''}
+            onChange={(e) => actualizarDatoFiscal('pais', e.target.value)}
+          />
+        </label>
+      </div>
+
       <label>
         Teléfono
         <input value={datos.telefono ?? ''} onChange={(e) => actualizar('telefono', e.target.value)} />
