@@ -11,6 +11,7 @@ import { Perfil } from './pages/Perfil'
 import { PresupuestoForm } from './pages/PresupuestoForm'
 import { Presupuestos } from './pages/Presupuestos'
 import { CrearPresupuesto } from './pages/CrearPresupuesto'
+import { GestionCampanas } from './pages/GestionCampanas'
 
 function App() {
   return (
@@ -79,6 +80,14 @@ function App() {
             element={
               <RutaProtegida>
                 <GestionClientes />
+              </RutaProtegida>
+            }
+          />
+          <Route
+            path="/campanas"
+            element={
+              <RutaProtegida>
+                <GestionCampanas />
               </RutaProtegida>
             }
           />

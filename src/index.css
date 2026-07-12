@@ -955,6 +955,10 @@ a.tarjeta-presupuesto:hover {
   gap: 10px;
 }
 
+.buscador-entidades {
+  margin-bottom: 12px;
+}
+
 .fila-entidad {
   display: flex;
   align-items: center;

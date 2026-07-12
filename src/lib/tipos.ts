@@ -71,6 +71,12 @@ export interface Coche {
 // Campos que rellena Pau al crear o editar un coche a mano (sin id/created_at, que son automáticos)
 export type CocheFormulario = Omit<Coche, 'id' | 'created_at'>
 
+export interface Campana {
+  id: string
+  nombre: string
+  created_at: string
+}
+
 export interface Adjunto {
   id: string
   coche_id: string

@@ -21,6 +21,7 @@ const SECCIONES: { titulo: string; items: ItemNav[] }[] = [
       { ruta: '/estadisticas', etiqueta: 'Estadísticas' },
       { ruta: '/empresas', etiqueta: 'Empresas' },
       { ruta: '/clientes', etiqueta: 'Clientes' },
+      { ruta: '/campanas', etiqueta: 'Campañas' },
     ],
   },
 ]

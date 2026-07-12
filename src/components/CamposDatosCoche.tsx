@@ -1,8 +1,8 @@
-import { capitalizarPalabras } from '../lib/texto'
 import { aInputDatetime, deInputDatetime } from '../lib/fechas'
 import { type CocheFormulario, type TipoTrabajo } from '../lib/tipos'
 import { CampoFoto } from './CampoFoto'
 import { SelectorEntidad } from './SelectorEntidad'
+import { SelectorCampana } from './SelectorCampana'
 
 const TIPOS_TRABAJO: TipoTrabajo[] = ['Granizo', 'Golpe de parking', 'Colisión']
 
@@ -10,7 +10,6 @@ interface Props {
   datos: CocheFormulario
   actualizar: <K extends keyof CocheFormulario>(campo: K, valor: CocheFormulario[K]) => void
   cocheId: string
-  campanasPrevias: string[]
   soloLectura?: boolean
   porcentajeManual: boolean
   setPorcentajeManual: (v: boolean) => void
@@ -20,7 +19,6 @@ export function CamposDatosCoche({
   datos,
   actualizar,
   cocheId,
-  campanasPrevias,
   soloLectura = false,
   porcentajeManual,
   setPorcentajeManual,
@@ -31,21 +29,7 @@ export function CamposDatosCoche({
         <legend>Datos generales</legend>
 
         <div className="grid-campos grid-cabecera">
-          <label>
-            Campaña
-            <input
-              name="campana"
-              list="campanas-previas"
-              value={datos.campana ?? ''}
-              onChange={(e) => actualizar('campana', capitalizarPalabras(e.target.value))}
-              placeholder="ej. Bélgica 2026"
-            />
-            <datalist id="campanas-previas">
-              {campanasPrevias.map((c) => (
-                <option key={c} value={c} />
-              ))}
-            </datalist>
-          </label>
+          <SelectorCampana valor={datos.campana} onCambiar={(nombre) => actualizar('campana', nombre)} />
 
           <label>
             Tipo de trabajo

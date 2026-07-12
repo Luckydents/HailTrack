@@ -23,7 +23,6 @@ export function FichaCoche() {
 
   const [cocheId] = useState(() => id ?? crypto.randomUUID())
   const [datos, setDatos] = useState<CocheFormulario>(cocheVacio())
-  const [campanasPrevias, setCampanasPrevias] = useState<string[]>([])
   const [cargando, setCargando] = useState(!esNuevo)
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -48,18 +47,6 @@ export function FichaCoche() {
       return prev.filter((a) => a.id !== id)
     })
   }
-
-  useEffect(() => {
-    supabase
-      .from('coches')
-      .select('campana')
-      .not('campana', 'is', null)
-      .then(({ data }) => {
-        if (!data) return
-        const unicas = Array.from(new Set(data.map((c) => c.campana).filter(Boolean))) as string[]
-        setCampanasPrevias(unicas)
-      })
-  }, [])
 
   useEffect(() => {
     if (esNuevo) return
@@ -276,7 +263,6 @@ export function FichaCoche() {
           datos={datos}
           actualizar={actualizar}
           cocheId={cocheId}
-          campanasPrevias={campanasPrevias}
           soloLectura={esEmpresa}
           porcentajeManual={porcentajeManual}
           setPorcentajeManual={setPorcentajeManual}

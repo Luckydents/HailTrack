@@ -41,7 +41,6 @@ export function CrearPresupuesto() {
   const [paso, setPaso] = useState<Paso>(1)
 
   const [datos, setDatos] = useState<CocheFormulario>(cocheVacio())
-  const [campanasPrevias, setCampanasPrevias] = useState<string[]>([])
   const [porcentajeManual, setPorcentajeManual] = useState(false)
   const [clienteEntidad, setClienteEntidad] = useState<Entidad | null>(null)
   const [extrayendoIA, setExtrayendoIA] = useState(false)
@@ -56,17 +55,6 @@ export function CrearPresupuesto() {
   const [error, setError] = useState<string | null>(null)
   const [presupuestoGuardado, setPresupuestoGuardado] = useState<Presupuesto | null>(null)
   const [exportando, setExportando] = useState(false)
-
-  useEffect(() => {
-    supabase
-      .from('coches')
-      .select('campana')
-      .not('campana', 'is', null)
-      .then(({ data }) => {
-        if (!data) return
-        setCampanasPrevias(Array.from(new Set(data.map((c) => c.campana).filter(Boolean))) as string[])
-      })
-  }, [])
 
   useEffect(() => {
     supabase
@@ -253,7 +241,6 @@ export function CrearPresupuesto() {
             datos={datos}
             actualizar={actualizar}
             cocheId={cocheId}
-            campanasPrevias={campanasPrevias}
             porcentajeManual={porcentajeManual}
             setPorcentajeManual={setPorcentajeManual}
           />

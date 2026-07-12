@@ -19,6 +19,7 @@ export function GestionEntidades({ tabla, columnaFk, etiqueta, etiquetaPlural }:
   const [entidades, setEntidades] = useState<Entidad[]>([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [busqueda, setBusqueda] = useState('')
 
   const [editandoId, setEditandoId] = useState<string | null>(null)
   const [formularioAbierto, setFormularioAbierto] = useState(false)
@@ -67,6 +68,10 @@ export function GestionEntidades({ tabla, columnaFk, etiqueta, etiquetaPlural }:
   }
 
   const entidadConfirmando = entidades.find((e) => e.id === confirmandoId) ?? null
+
+  const entidadesFiltradas = busqueda.trim()
+    ? entidades.filter((e) => e.nombre_comercial.toLowerCase().includes(busqueda.trim().toLowerCase()))
+    : entidades
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
@@ -153,13 +158,26 @@ export function GestionEntidades({ tabla, columnaFk, etiqueta, etiquetaPlural }:
         </form>
       )}
 
+      {!formularioAbierto && entidades.length > 0 && (
+        <input
+          type="search"
+          value={busqueda}
+          onChange={(e) => setBusqueda(e.target.value)}
+          placeholder={`Buscar ${etiquetaPlural.toLowerCase()} por nombre...`}
+          className="buscador-entidades"
+        />
+      )}
+
       {!formularioAbierto && (
         <>
           {cargando && <p className="mensaje-carga">Cargando...</p>}
           {!cargando && entidades.length === 0 && <p>Todavía no hay {etiquetaPlural.toLowerCase()}.</p>}
+          {!cargando && entidades.length > 0 && entidadesFiltradas.length === 0 && (
+            <p className="nota-campo">Ninguna coincide con "{busqueda}".</p>
+          )}
 
           <ul className="lista-entidades">
-            {entidades.map((entidad) => (
+            {entidadesFiltradas.map((entidad) => (
               <li key={entidad.id} className="tarjeta fila-entidad">
                 <div className="fila-entidad-info">
                   <strong>{entidad.nombre_comercial}</strong>
