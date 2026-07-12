@@ -51,7 +51,7 @@ export function SidebarContenido({ onNavegar }: { onNavegar?: () => void }) {
       ))}
 
       <div className="sidebar-perfil">
-        <MenuUsuario />
+        <MenuUsuario onAccion={onNavegar} />
       </div>
     </>
   )

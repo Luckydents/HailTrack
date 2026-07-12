@@ -8,7 +8,7 @@ function inicialDe(nombre: string | null | undefined, email: string | undefined)
   return fuente ? fuente[0].toUpperCase() : '?'
 }
 
-export function MenuUsuario() {
+export function MenuUsuario({ onAccion }: { onAccion?: () => void } = {}) {
   const [abierto, setAbierto] = useState(false)
   const contenedorRef = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
@@ -27,11 +27,13 @@ export function MenuUsuario() {
 
   function ir(ruta: string) {
     setAbierto(false)
+    onAccion?.()
     navigate(ruta)
   }
 
   async function cerrarSesion() {
     setAbierto(false)
+    onAccion?.()
     await supabase.auth.signOut()
   }
 
