@@ -12,6 +12,8 @@ import { PresupuestoForm } from './pages/PresupuestoForm'
 import { Presupuestos } from './pages/Presupuestos'
 import { CrearPresupuesto } from './pages/CrearPresupuesto'
 import { GestionCampanas } from './pages/GestionCampanas'
+import { Colaboradores } from './pages/Colaboradores'
+import { EmpresasColaboradoras } from './pages/EmpresasColaboradoras'
 
 function App() {
   return (
@@ -88,6 +90,22 @@ function App() {
             element={
               <RutaProtegida>
                 <GestionCampanas />
+              </RutaProtegida>
+            }
+          />
+          <Route
+            path="/colaboradores"
+            element={
+              <RutaProtegida>
+                <Colaboradores />
+              </RutaProtegida>
+            }
+          />
+          <Route
+            path="/empresas-colaboradoras"
+            element={
+              <RutaProtegida>
+                <EmpresasColaboradoras />
               </RutaProtegida>
             }
           />

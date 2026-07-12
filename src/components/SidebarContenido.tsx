@@ -1,4 +1,5 @@
 import { NavLink } from 'react-router-dom'
+import { useAuth } from '../contexts/AuthContext'
 import { MenuUsuario } from './MenuUsuario'
 
 interface ItemNav {
@@ -7,34 +8,38 @@ interface ItemNav {
   fin?: boolean
 }
 
-const SECCIONES: { titulo: string; items: ItemNav[] }[] = [
-  {
-    titulo: 'Operaciones',
-    items: [
-      { ruta: '/', etiqueta: 'Reparaciones', fin: true },
-      { ruta: '/presupuestos', etiqueta: 'Presupuestos' },
-    ],
-  },
-  {
-    titulo: 'Negocio',
-    items: [
-      { ruta: '/estadisticas', etiqueta: 'Estadísticas' },
-      { ruta: '/empresas', etiqueta: 'Empresas' },
-      { ruta: '/clientes', etiqueta: 'Clientes' },
-      { ruta: '/campanas', etiqueta: 'Campañas' },
-    ],
-  },
+const SECCION_OPERACIONES: ItemNav[] = [
+  { ruta: '/', etiqueta: 'Reparaciones', fin: true },
+  { ruta: '/presupuestos', etiqueta: 'Presupuestos' },
 ]
 
 // Contenido compartido entre el sidebar fijo de escritorio y el cajón
 // deslizante de móvil — mismo marcado, mismas clases, para que ambos se
 // vean y se comporten exactamente igual.
 export function SidebarContenido({ onNavegar }: { onNavegar?: () => void }) {
+  const { profile } = useAuth()
+  const esEmpresa = profile?.rol === 'empresa'
+
+  const seccionNegocio: ItemNav[] = [
+    { ruta: '/estadisticas', etiqueta: 'Estadísticas' },
+    { ruta: '/empresas', etiqueta: 'Empresas' },
+    { ruta: '/clientes', etiqueta: 'Clientes' },
+    { ruta: '/campanas', etiqueta: 'Campañas' },
+    esEmpresa
+      ? { ruta: '/colaboradores', etiqueta: 'Colaboradores' }
+      : { ruta: '/empresas-colaboradoras', etiqueta: 'Empresas colaboradoras' },
+  ]
+
+  const secciones = [
+    { titulo: 'Operaciones', items: SECCION_OPERACIONES },
+    { titulo: 'Negocio', items: seccionNegocio },
+  ]
+
   return (
     <>
       <div className="sidebar-logo">HailTrack</div>
 
-      {SECCIONES.map((seccion) => (
+      {secciones.map((seccion) => (
         <div key={seccion.titulo} className="sidebar-seccion">
           <div className="sidebar-etiqueta-seccion">{seccion.titulo}</div>
           {seccion.items.map((item) => (

@@ -81,6 +81,25 @@ export interface Campana {
   created_at: string
 }
 
+export type EstadoColaboracion = 'pendiente' | 'confirmada' | 'rechazada'
+
+export interface Colaboracion {
+  id: string
+  tecnico_id: string
+  empresa_id: string
+  estado: EstadoColaboracion
+  created_at: string
+}
+
+export interface ColaboracionConContraparte {
+  id: string
+  estado: EstadoColaboracion
+  created_at: string
+  contraparte_id: string
+  contraparte_nombre: string | null
+  contraparte_email: string
+}
+
 export interface Adjunto {
   id: string
   coche_id: string
