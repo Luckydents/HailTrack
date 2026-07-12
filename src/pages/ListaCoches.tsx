@@ -33,7 +33,6 @@ export function ListaCoches() {
   const [empresaSeleccionada, setEmpresaSeleccionada] = useState('Todas')
   const [clienteSeleccionado, setClienteSeleccionado] = useState('Todos')
   const [busqueda, setBusqueda] = useState('')
-  const [busquedaFactura, setBusquedaFactura] = useState('')
   const [soloSinPresupuesto, setSoloSinPresupuesto] = useState(false)
 
   const [seleccionados, setSeleccionados] = useState<Set<string>>(new Set())
@@ -89,17 +88,18 @@ export function ListaCoches() {
 
   const cochesVisibles = useMemo(() => {
     const texto = busqueda.trim().toLowerCase()
-    const textoFactura = busquedaFactura.trim().toLowerCase()
     return cochesFiltrados.filter((c) => {
       if (soloSinPresupuesto && c.precio_total != null) return false
-      if (textoFactura && !(c.num_factura ?? '').toLowerCase().includes(textoFactura)) return false
       if (!texto) return true
       return (
         (c.matricula ?? '').toLowerCase().includes(texto) ||
-        (c.marca ?? '').toLowerCase().includes(texto)
+        (c.marca ?? '').toLowerCase().includes(texto) ||
+        (c.modelo ?? '').toLowerCase().includes(texto) ||
+        (c.num_factura ?? '').toLowerCase().includes(texto) ||
+        (c.num_presupuesto ?? '').toLowerCase().includes(texto)
       )
     })
-  }, [cochesFiltrados, soloSinPresupuesto, busqueda, busquedaFactura])
+  }, [cochesFiltrados, soloSinPresupuesto, busqueda])
 
   const cochesSeleccionados = useMemo(
     () => coches.filter((c) => seleccionados.has(c.id)),
@@ -302,15 +302,9 @@ export function ListaCoches() {
         </div>
         <input
           type="search"
-          placeholder="Buscar por matrícula o marca"
+          placeholder="Matrícula, marca, modelo, factura o presupuesto..."
           value={busqueda}
           onChange={(e) => setBusqueda(e.target.value)}
-        />
-        <input
-          type="search"
-          placeholder="Buscar por nº de factura"
-          value={busquedaFactura}
-          onChange={(e) => setBusquedaFactura(e.target.value)}
         />
       </div>
 

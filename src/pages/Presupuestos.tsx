@@ -1,11 +1,16 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { formatearEuros } from '../lib/calculo'
 import type { EstadoPresupuesto, EstadoTrabajo, Presupuesto } from '../lib/tipos'
 
 interface PresupuestoConCoche extends Presupuesto {
-  coches: { matricula: string | null; marca: string | null; modelo: string | null } | null
+  coches: {
+    matricula: string | null
+    marca: string | null
+    modelo: string | null
+    bastidor: string | null
+  } | null
 }
 
 const ETIQUETAS_ESTADO: Record<EstadoPresupuesto, string> = {
@@ -34,11 +39,12 @@ export function Presupuestos() {
   const [presupuestos, setPresupuestos] = useState<PresupuestoConCoche[]>([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [busqueda, setBusqueda] = useState('')
 
   useEffect(() => {
     supabase
       .from('presupuestos')
-      .select('*, coches(matricula, marca, modelo)')
+      .select('*, coches(matricula, marca, modelo, bastidor)')
       .order('created_at', { ascending: false })
       .then(({ data, error }) => {
         if (error) setError('No se pudieron cargar los presupuestos.')
@@ -46,6 +52,21 @@ export function Presupuestos() {
         setCargando(false)
       })
   }, [])
+
+  const presupuestosVisibles = useMemo(() => {
+    const texto = busqueda.trim().toLowerCase()
+    if (!texto) return presupuestos
+    return presupuestos.filter((p) => {
+      const c = p.coches
+      return (
+        (c?.matricula ?? '').toLowerCase().includes(texto) ||
+        (c?.marca ?? '').toLowerCase().includes(texto) ||
+        (c?.modelo ?? '').toLowerCase().includes(texto) ||
+        (c?.bastidor ?? '').toLowerCase().includes(texto) ||
+        p.num_presupuesto.toLowerCase().includes(texto)
+      )
+    })
+  }, [presupuestos, busqueda])
 
   return (
     <div className="pantalla">
@@ -56,15 +77,27 @@ export function Presupuestos() {
         </Link>
       </header>
 
+      {presupuestos.length > 0 && (
+        <input
+          type="search"
+          placeholder="Matrícula, marca, modelo, VIN o presupuesto..."
+          value={busqueda}
+          onChange={(e) => setBusqueda(e.target.value)}
+        />
+      )}
+
       {cargando && <p className="mensaje-carga">Cargando...</p>}
       {error && <p className="mensaje-error">{error}</p>}
       {!cargando && !error && presupuestos.length === 0 && (
         <p className="nota-campo">Todavía no hay presupuestos.</p>
       )}
+      {!cargando && !error && presupuestos.length > 0 && presupuestosVisibles.length === 0 && (
+        <p className="nota-campo">Ningún presupuesto coincide con la búsqueda.</p>
+      )}
 
-      {presupuestos.length > 0 && (
+      {presupuestosVisibles.length > 0 && (
         <div className="lista-presupuestos">
-          {presupuestos.map((p) => (
+          {presupuestosVisibles.map((p) => (
             <Link key={p.id} to={`/coches/${p.coche_id}`} className="tarjeta-presupuesto">
               <div className="cabecera-presupuesto">
                 <strong>{p.num_presupuesto}</strong>
