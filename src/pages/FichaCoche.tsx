@@ -143,7 +143,25 @@ export function FichaCoche() {
 
   const precioAFacturar = calcularPrecioAFacturar(datos)
   const tienePresupuesto = datos.precio_total != null
-  const faltanEmpresaOCliente = !datos.empresa_id || !datos.cliente_id
+  const esReparacionActiva = datos.es_reparacion_activa
+  // La empresa solo es obligatoria para una reparación de verdad. Un coche
+  // que viene de un presupuesto (todavía sin promocionar) legítimamente no
+  // tiene empresa del catálogo — exigirla aquí bloqueaba el guardado entero.
+  const faltanEmpresaOCliente = (esReparacionActiva && !datos.empresa_id) || !datos.cliente_id
+
+  async function crearFichaReparacion() {
+    setGuardando(true)
+    const { error: errorPromocion } = await supabase
+      .from('coches')
+      .update({ es_reparacion_activa: true })
+      .eq('id', cocheId)
+    setGuardando(false)
+    if (errorPromocion) {
+      setError('No se pudo crear la ficha de reparación: ' + errorPromocion.message)
+      return
+    }
+    setDatos((prev) => ({ ...prev, es_reparacion_activa: true }))
+  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
@@ -221,6 +239,11 @@ export function FichaCoche() {
         <h1>{esNuevo ? 'Nuevo coche' : 'Ficha del coche'}</h1>
         {!esNuevo && (
           <div className="acciones-lista">
+            {!esReparacionActiva && !esEmpresa && (
+              <button type="button" disabled={guardando} onClick={crearFichaReparacion}>
+                {guardando ? 'Creando...' : 'Crear ficha de reparación'}
+              </button>
+            )}
             <Link to={`/coches/${cocheId}/presupuesto/nuevo`} className="boton-secundario">
               + Nuevo presupuesto
             </Link>
@@ -253,6 +276,13 @@ export function FichaCoche() {
       )}
 
       <form className="tarjeta formulario-ficha" onSubmit={handleSubmit}>
+        {!esNuevo && !esReparacionActiva && (
+          <p className="nota-campo">
+            Este vehículo todavía no tiene ficha de reparación — solo existe el presupuesto. Pulsa
+            "Crear ficha de reparación" arriba cuando quieras empezarla.
+          </p>
+        )}
+
         <div className="precio-destacado">
           <span>Precio a facturar</span>
           <strong>{formatearEuros(precioAFacturar)}</strong>
@@ -266,6 +296,7 @@ export function FichaCoche() {
           soloLectura={esEmpresa}
           porcentajeManual={porcentajeManual}
           setPorcentajeManual={setPorcentajeManual}
+          contexto={esReparacionActiva ? 'reparacion' : 'presupuesto'}
         />
 
         <fieldset disabled={esEmpresa}>
@@ -330,29 +361,31 @@ export function FichaCoche() {
           </fieldset>
         )}
 
-        <fieldset disabled={esEmpresa}>
-          <legend>Desmontaje</legend>
-          <label className="etiqueta-checkbox">
-            <input
-              name="desmontaje_propio"
-              type="checkbox"
-              checked={datos.desmontaje_propio ?? true}
-              onChange={(e) => actualizar('desmontaje_propio', e.target.checked)}
-            />
-            Desmontaje hecho por mí
-          </label>
-
-          {!datos.desmontaje_propio && (
-            <label>
-              Técnico de desmontaje
+        {esReparacionActiva && (
+          <fieldset disabled={esEmpresa}>
+            <legend>Desmontaje</legend>
+            <label className="etiqueta-checkbox">
               <input
-                name="desmontado_por"
-                value={datos.desmontado_por ?? ''}
-                onChange={(e) => actualizar('desmontado_por', capitalizarPalabras(e.target.value))}
+                name="desmontaje_propio"
+                type="checkbox"
+                checked={datos.desmontaje_propio ?? true}
+                onChange={(e) => actualizar('desmontaje_propio', e.target.checked)}
               />
+              Desmontaje hecho por mí
             </label>
-          )}
-        </fieldset>
+
+            {!datos.desmontaje_propio && (
+              <label>
+                Técnico de desmontaje
+                <input
+                  name="desmontado_por"
+                  value={datos.desmontado_por ?? ''}
+                  onChange={(e) => actualizar('desmontado_por', capitalizarPalabras(e.target.value))}
+                />
+              </label>
+            )}
+          </fieldset>
+        )}
 
         <fieldset disabled={esEmpresa}>
           <legend>Observaciones y adjuntos</legend>
@@ -377,84 +410,88 @@ export function FichaCoche() {
           )}
         </fieldset>
 
-        <fieldset disabled={esEmpresa}>
-          <legend>Facturación y cobro</legend>
-          <div className="checks-fila">
-            <label className="etiqueta-checkbox">
-              <input
-                name="facturado"
-                type="checkbox"
-                checked={datos.facturado}
-                disabled={!tienePresupuesto}
-                onChange={(e) => actualizar('facturado', e.target.checked)}
-              />
-              Facturado
-            </label>
-
-            <label className="etiqueta-checkbox">
-              <input
-                name="enviado"
-                type="checkbox"
-                checked={datos.enviado}
-                onChange={(e) => marcarEnviado(e.target.checked)}
-              />
-              Enviado
-            </label>
-
-            <label className="etiqueta-checkbox">
-              <input
-                name="pagado"
-                type="checkbox"
-                checked={datos.pagado}
-                onChange={(e) => marcarPagado(e.target.checked)}
-              />
-              Pagado
-            </label>
-          </div>
-
-          {!tienePresupuesto && (
-            <p className="nota-campo">No se puede facturar un coche sin presupuesto.</p>
-          )}
-
-          <div className="grid-campos">
-            {datos.enviado && (
-              <label>
-                Fecha de envío
+        {esReparacionActiva && (
+          <fieldset disabled={esEmpresa}>
+            <legend>Facturación y cobro</legend>
+            <div className="checks-fila">
+              <label className="etiqueta-checkbox">
                 <input
-                  name="fecha_enviado"
-                  type="date"
-                  value={aInputDate(datos.fecha_enviado)}
-                  onChange={(e) => actualizar('fecha_enviado', deInputDate(e.target.value))}
+                  name="facturado"
+                  type="checkbox"
+                  checked={datos.facturado}
+                  disabled={!tienePresupuesto}
+                  onChange={(e) => actualizar('facturado', e.target.checked)}
+                />
+                Facturado
+              </label>
+
+              <label className="etiqueta-checkbox">
+                <input
+                  name="enviado"
+                  type="checkbox"
+                  checked={datos.enviado}
+                  onChange={(e) => marcarEnviado(e.target.checked)}
+                />
+                Enviado
+              </label>
+
+              <label className="etiqueta-checkbox">
+                <input
+                  name="pagado"
+                  type="checkbox"
+                  checked={datos.pagado}
+                  onChange={(e) => marcarPagado(e.target.checked)}
+                />
+                Pagado
+              </label>
+            </div>
+
+            {!tienePresupuesto && (
+              <p className="nota-campo">No se puede facturar un coche sin presupuesto.</p>
+            )}
+
+            <div className="grid-campos">
+              {datos.enviado && (
+                <label>
+                  Fecha de envío
+                  <input
+                    name="fecha_enviado"
+                    type="date"
+                    value={aInputDate(datos.fecha_enviado)}
+                    onChange={(e) => actualizar('fecha_enviado', deInputDate(e.target.value))}
+                  />
+                </label>
+              )}
+              {datos.pagado && (
+                <label>
+                  Fecha de cobro
+                  <input
+                    name="fecha_pagado"
+                    type="date"
+                    value={aInputDate(datos.fecha_pagado)}
+                    onChange={(e) => actualizar('fecha_pagado', deInputDate(e.target.value))}
+                  />
+                </label>
+              )}
+            </div>
+
+            {datos.facturado && (
+              <label>
+                Nº factura
+                <input
+                  name="num_factura"
+                  value={datos.num_factura ?? ''}
+                  onChange={(e) => actualizar('num_factura', e.target.value)}
                 />
               </label>
             )}
-            {datos.pagado && (
-              <label>
-                Fecha de cobro
-                <input
-                  name="fecha_pagado"
-                  type="date"
-                  value={aInputDate(datos.fecha_pagado)}
-                  onChange={(e) => actualizar('fecha_pagado', deInputDate(e.target.value))}
-                />
-              </label>
-            )}
-          </div>
-
-          {datos.facturado && (
-            <label>
-              Nº factura
-              <input
-                name="num_factura"
-                value={datos.num_factura ?? ''}
-                onChange={(e) => actualizar('num_factura', e.target.value)}
-              />
-            </label>
-          )}
-        </fieldset>
+          </fieldset>
+        )}
 
         {!esEmpresa && faltanEmpresaOCliente && (
-          <p className="mensaje-error">Empresa y cliente son obligatorios</p>
+          <p className="mensaje-error">
+            {esReparacionActiva ? 'Empresa y cliente son obligatorios' : 'El cliente es obligatorio'}
+          </p>
         )}
         {error && <p className="mensaje-error">{error}</p>}
 
