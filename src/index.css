@@ -611,6 +611,29 @@ a.tarjeta-presupuesto:hover {
   gap: 10px;
 }
 
+.grupos-paneles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .grupos-paneles {
+    grid-template-columns: 1fr;
+  }
+}
+
+.grupo-paneles h3 {
+  font-size: 14px;
+  color: var(--accent);
+  margin: 0 0 10px;
+}
+
+.grupo-paneles .grid-paneles {
+  grid-template-columns: 1fr;
+}
+
 .panel-boton {
   display: flex;
   flex-direction: column;

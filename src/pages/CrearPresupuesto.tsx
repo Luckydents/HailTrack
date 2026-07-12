@@ -14,17 +14,7 @@ import {
   type FactoresValor,
   type FilaMatriz,
 } from '../lib/precioMatriz'
-
-const PANELES = [
-  'Capó',
-  'Techo',
-  'Maletero',
-  'Aleta delantera izquierda',
-  'Aleta delantera derecha',
-  'Puerta trasera izquierda',
-  'Puerta trasera derecha',
-  'Montantes',
-]
+import { GRUPOS_PANELES, PANELES_CON_ID } from '../lib/paneles'
 
 type Paso = 1 | 2 | 3 | 4
 
@@ -141,7 +131,7 @@ export function CrearPresupuesto() {
   const faltanEmpresaOCliente = !datos.empresa_id || !datos.cliente_id
 
   function guardarDano(datosDano: DanosPanel) {
-    setDanos((prev) => ({ ...prev, [datosDano.panel]: datosDano }))
+    if (panelAbierto) setDanos((prev) => ({ ...prev, [panelAbierto]: datosDano }))
     setPanelAbierto(null)
   }
 
@@ -270,34 +260,42 @@ export function CrearPresupuesto() {
       {paso === 2 && (
         <div className="tarjeta formulario-ficha">
           <p className="nota-campo">Paso 2 de 3 · Daños por panel</p>
-          <div className="grid-paneles">
-            {PANELES.map((panel) => {
-              const d = danos[panel]
-              return (
-                <button
-                  key={panel}
-                  type="button"
-                  className={d ? 'panel-boton activo' : 'panel-boton'}
-                  onClick={() => setPanelAbierto(panel)}
-                >
-                  <span>{panel}</span>
-                  {d && (
-                    <span className="nota-campo">
-                      {totalGolpes(d)} golpes ·{' '}
-                      {formatearEuros(
-                        calcularSubtotalPanel(
-                          matriz,
-                          { s: d.golpesS, m: d.golpesM, l: d.golpesL, xl: d.golpesXl },
-                          { aluminum: d.aluminum, pushToPaint: d.pushToPaint, pegamento: d.pegamento },
-                          factoresValor,
-                          tarifaHora
-                        )
-                      )}
-                    </span>
-                  )}
-                </button>
-              )
-            })}
+          <div className="grupos-paneles">
+            {GRUPOS_PANELES.map((grupo) => (
+              <div key={grupo.vista} className="grupo-paneles">
+                <h3>{grupo.vista}</h3>
+                <div className="grid-paneles">
+                  {grupo.paneles.map((nombre) => {
+                    const id = `${grupo.vista}::${nombre}`
+                    const d = danos[id]
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        className={d ? 'panel-boton activo' : 'panel-boton'}
+                        onClick={() => setPanelAbierto(id)}
+                      >
+                        <span>{nombre}</span>
+                        {d && (
+                          <span className="nota-campo">
+                            {totalGolpes(d)} golpes ·{' '}
+                            {formatearEuros(
+                              calcularSubtotalPanel(
+                                matriz,
+                                { s: d.golpesS, m: d.golpesM, l: d.golpesL, xl: d.golpesXl },
+                                { aluminum: d.aluminum, pushToPaint: d.pushToPaint, pegamento: d.pegamento },
+                                factoresValor,
+                                tarifaHora
+                              )
+                            )}
+                          </span>
+                        )}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            ))}
           </div>
 
           <p className="nota-campo">
@@ -315,7 +313,7 @@ export function CrearPresupuesto() {
 
           {panelAbierto && (
             <ModalDanosPanel
-              panel={panelAbierto}
+              panel={PANELES_CON_ID.find((p) => p.id === panelAbierto)?.nombre ?? ''}
               matriz={matriz}
               factoresValor={factoresValor}
               tarifaHora={tarifaHora}

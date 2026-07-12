@@ -9,17 +9,7 @@ import {
   type FactoresValor,
   type FilaMatriz,
 } from '../lib/precioMatriz'
-
-const PANELES = [
-  'Capó',
-  'Techo',
-  'Maletero',
-  'Aleta delantera izquierda',
-  'Aleta delantera derecha',
-  'Puerta trasera izquierda',
-  'Puerta trasera derecha',
-  'Montantes',
-]
+import { GRUPOS_PANELES, PANELES } from '../lib/paneles'
 
 interface LineaPanel {
   panel: string
@@ -98,6 +88,13 @@ export function PresupuestoForm() {
   const importeDescuento = totalBruto * (descuentoPct / 100)
   const totalFacturar = totalBruto - importeDescuento
 
+  let acumulado = 0
+  const gruposConRango = GRUPOS_PANELES.map((grupo) => {
+    const inicio = acumulado
+    acumulado += grupo.paneles.length
+    return { ...grupo, inicio }
+  })
+
   const totalHoras = lineas.reduce(
     (acc, l) =>
       acc +
@@ -174,80 +171,91 @@ export function PresupuestoForm() {
           <strong>{formatearEuros(totalFacturar)}</strong>
         </div>
 
-        {lineas.map((linea, i) => (
-          <fieldset key={linea.panel}>
-            <legend>{linea.panel}</legend>
-            <div className="grid-campos">
-              <label>
-                S
-                <input
-                  type="number"
-                  min={0}
-                  value={linea.golpesS}
-                  onChange={(e) => actualizarLinea(i, { golpesS: Number(e.target.value) })}
-                  onFocus={seleccionarAlEnfocar}
-                />
-              </label>
-              <label>
-                M
-                <input
-                  type="number"
-                  min={0}
-                  value={linea.golpesM}
-                  onChange={(e) => actualizarLinea(i, { golpesM: Number(e.target.value) })}
-                  onFocus={seleccionarAlEnfocar}
-                />
-              </label>
-              <label>
-                L
-                <input
-                  type="number"
-                  min={0}
-                  value={linea.golpesL}
-                  onChange={(e) => actualizarLinea(i, { golpesL: Number(e.target.value) })}
-                  onFocus={seleccionarAlEnfocar}
-                />
-              </label>
-              <label>
-                XL
-                <input
-                  type="number"
-                  min={0}
-                  value={linea.golpesXl}
-                  onChange={(e) => actualizarLinea(i, { golpesXl: Number(e.target.value) })}
-                  onFocus={seleccionarAlEnfocar}
-                />
-              </label>
+        <div className="grupos-paneles">
+          {gruposConRango.map((grupo) => (
+            <div key={grupo.vista} className="grupo-paneles">
+              <h3>{grupo.vista}</h3>
+              {grupo.paneles.map((_, j) => {
+                const i = grupo.inicio + j
+                const linea = lineas[i]
+                return (
+                  <fieldset key={i}>
+                    <legend>{linea.panel}</legend>
+                    <div className="grid-campos">
+                      <label>
+                        S
+                        <input
+                          type="number"
+                          min={0}
+                          value={linea.golpesS}
+                          onChange={(e) => actualizarLinea(i, { golpesS: Number(e.target.value) })}
+                          onFocus={seleccionarAlEnfocar}
+                        />
+                      </label>
+                      <label>
+                        M
+                        <input
+                          type="number"
+                          min={0}
+                          value={linea.golpesM}
+                          onChange={(e) => actualizarLinea(i, { golpesM: Number(e.target.value) })}
+                          onFocus={seleccionarAlEnfocar}
+                        />
+                      </label>
+                      <label>
+                        L
+                        <input
+                          type="number"
+                          min={0}
+                          value={linea.golpesL}
+                          onChange={(e) => actualizarLinea(i, { golpesL: Number(e.target.value) })}
+                          onFocus={seleccionarAlEnfocar}
+                        />
+                      </label>
+                      <label>
+                        XL
+                        <input
+                          type="number"
+                          min={0}
+                          value={linea.golpesXl}
+                          onChange={(e) => actualizarLinea(i, { golpesXl: Number(e.target.value) })}
+                          onFocus={seleccionarAlEnfocar}
+                        />
+                      </label>
+                    </div>
+                    <div className="checks-fila">
+                      <label className="etiqueta-checkbox">
+                        <input
+                          type="checkbox"
+                          checked={linea.aluminum}
+                          onChange={(e) => actualizarLinea(i, { aluminum: e.target.checked })}
+                        />
+                        Aluminio
+                      </label>
+                      <label className="etiqueta-checkbox">
+                        <input
+                          type="checkbox"
+                          checked={linea.pushToPaint}
+                          onChange={(e) => actualizarLinea(i, { pushToPaint: e.target.checked })}
+                        />
+                        Push to paint
+                      </label>
+                      <label className="etiqueta-checkbox">
+                        <input
+                          type="checkbox"
+                          checked={linea.pegamento}
+                          onChange={(e) => actualizarLinea(i, { pegamento: e.target.checked })}
+                        />
+                        Pegamento
+                      </label>
+                    </div>
+                    <p className="nota-campo">Subtotal: {formatearEuros(subtotales[i])}</p>
+                  </fieldset>
+                )
+              })}
             </div>
-            <div className="checks-fila">
-              <label className="etiqueta-checkbox">
-                <input
-                  type="checkbox"
-                  checked={linea.aluminum}
-                  onChange={(e) => actualizarLinea(i, { aluminum: e.target.checked })}
-                />
-                Aluminio
-              </label>
-              <label className="etiqueta-checkbox">
-                <input
-                  type="checkbox"
-                  checked={linea.pushToPaint}
-                  onChange={(e) => actualizarLinea(i, { pushToPaint: e.target.checked })}
-                />
-                Push to paint
-              </label>
-              <label className="etiqueta-checkbox">
-                <input
-                  type="checkbox"
-                  checked={linea.pegamento}
-                  onChange={(e) => actualizarLinea(i, { pegamento: e.target.checked })}
-                />
-                Pegamento
-              </label>
-            </div>
-            <p className="nota-campo">Subtotal: {formatearEuros(subtotales[i])}</p>
-          </fieldset>
-        ))}
+          ))}
+        </div>
 
         <fieldset>
           <legend>Desmontaje</legend>
