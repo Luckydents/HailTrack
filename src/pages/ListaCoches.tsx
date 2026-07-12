@@ -97,6 +97,7 @@ export function ListaCoches() {
         (c.matricula ?? '').toLowerCase().includes(texto) ||
         (c.marca ?? '').toLowerCase().includes(texto) ||
         (c.modelo ?? '').toLowerCase().includes(texto) ||
+        (c.bastidor ?? '').toLowerCase().includes(texto) ||
         (c.num_factura ?? '').toLowerCase().includes(texto) ||
         (c.num_presupuesto ?? '').toLowerCase().includes(texto)
       )
@@ -314,7 +315,7 @@ export function ListaCoches() {
         </div>
         <input
           type="search"
-          placeholder="Matrícula, marca, modelo, factura o presupuesto..."
+          placeholder="Matrícula, marca, modelo, VIN, factura o presupuesto..."
           value={busqueda}
           onChange={(e) => setBusqueda(e.target.value)}
         />
