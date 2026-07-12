@@ -17,6 +17,7 @@ export function Perfil() {
 
   const [email, setEmail] = useState(session?.user.email ?? '')
   const [nombre, setNombre] = useState((session?.user.user_metadata?.nombre as string) ?? '')
+  const [nombreFiscal, setNombreFiscal] = useState('')
   const [password, setPassword] = useState('')
   const [confirmarPassword, setConfirmarPassword] = useState('')
   const [guardando, setGuardando] = useState(false)
@@ -45,6 +46,7 @@ export function Perfil() {
     setLogoUrl(profile.logo_url)
     setDatosFiscales({ ...datosFiscalesVacios(), ...(profile.datos_fiscales ?? {}) })
     setImpuestosPct(profile.impuestos_pct ?? 0)
+    setNombreFiscal(profile.nombre_fiscal ?? '')
     setPerfilCargado(true)
   }, [profile, perfilCargado])
 
@@ -79,7 +81,12 @@ export function Perfil() {
     if (session) {
       const { error: errorPerfil } = await supabase
         .from('profiles')
-        .update({ logo_url: logoUrl, datos_fiscales: datosFiscales, impuestos_pct: impuestosPct })
+        .update({
+          logo_url: logoUrl,
+          datos_fiscales: datosFiscales,
+          impuestos_pct: impuestosPct,
+          nombre_fiscal: nombreFiscal || null,
+        })
         .eq('id', session.user.id)
 
       if (errorPerfil) {
@@ -155,6 +162,17 @@ export function Perfil() {
 
         <fieldset>
           <legend>Datos fiscales</legend>
+          <label>
+            Nombre fiscal / legal
+            <input
+              value={nombreFiscal}
+              onChange={(e) => setNombreFiscal(e.target.value)}
+              placeholder="Ej. Lucky Life Capital SLU"
+            />
+          </label>
+          <p className="nota-campo">
+            Sus 2 primeras letras se usan para numerar tus presupuestos (ej. "LU-P26-0000001").
+          </p>
           <div className="grid-campos">
             <label>
               Calle

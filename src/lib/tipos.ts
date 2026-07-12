@@ -18,6 +18,7 @@ export interface Profile {
   id: string
   rol: Rol
   nombre: string | null
+  nombre_fiscal: string | null
   empresa_id: string | null
   datos_fiscales: DatosFiscales | null
   logo_url: string | null
