@@ -56,16 +56,18 @@ export function CamposDatosCoche({
             </label>
           )}
 
-          <SelectorEntidad
-            tabla="empresas"
-            etiqueta="Empresa"
-            valor={datos.empresa_id}
-            onCambiar={(id, entidad) => {
-              actualizar('empresa_id', id)
-              if (!porcentajeManual && entidad) actualizar('porcentaje', entidad.porcentaje)
-            }}
-            requerido
-          />
+          {!esPresupuesto && (
+            <SelectorEntidad
+              tabla="empresas"
+              etiqueta="Empresa"
+              valor={datos.empresa_id}
+              onCambiar={(id, entidad) => {
+                actualizar('empresa_id', id)
+                if (!porcentajeManual && entidad) actualizar('porcentaje', entidad.porcentaje)
+              }}
+              requerido
+            />
+          )}
 
           <SelectorEntidad
             tabla="clientes"

@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useMemo, useState, type MouseEvent } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { formatearEuros } from '../lib/calculo'
 import type { EstadoPresupuesto, EstadoTrabajo, Presupuesto } from '../lib/tipos'
@@ -10,6 +10,7 @@ interface PresupuestoConCoche extends Presupuesto {
     marca: string | null
     modelo: string | null
     bastidor: string | null
+    es_reparacion_activa: boolean
   } | null
 }
 
@@ -36,22 +37,37 @@ function formatearFecha(iso: string): string {
 }
 
 export function Presupuestos() {
+  const navigate = useNavigate()
   const [presupuestos, setPresupuestos] = useState<PresupuestoConCoche[]>([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [busqueda, setBusqueda] = useState('')
+  const [creandoId, setCreandoId] = useState<string | null>(null)
 
   useEffect(() => {
+    cargar()
+  }, [])
+
+  function cargar() {
     supabase
       .from('presupuestos')
-      .select('*, coches(matricula, marca, modelo, bastidor)')
+      .select('*, coches(matricula, marca, modelo, bastidor, es_reparacion_activa)')
       .order('created_at', { ascending: false })
       .then(({ data, error }) => {
         if (error) setError('No se pudieron cargar los presupuestos.')
         else setPresupuestos((data ?? []) as PresupuestoConCoche[])
         setCargando(false)
       })
-  }, [])
+  }
+
+  async function crearFichaReparacion(e: MouseEvent, p: PresupuestoConCoche) {
+    e.preventDefault()
+    e.stopPropagation()
+    setCreandoId(p.id)
+    await supabase.from('coches').update({ es_reparacion_activa: true }).eq('id', p.coche_id)
+    setCreandoId(null)
+    navigate(`/coches/${p.coche_id}`)
+  }
 
   const presupuestosVisibles = useMemo(() => {
     const texto = busqueda.trim().toLowerCase()
@@ -112,6 +128,16 @@ export function Presupuestos() {
               <p className="nota-campo">
                 {formatearFecha(p.created_at)} · Total: <strong>{formatearEuros(p.total_facturar)}</strong>
               </p>
+              {p.coches && !p.coches.es_reparacion_activa && (
+                <button
+                  type="button"
+                  className="boton-secundario boton-pequeno"
+                  disabled={creandoId === p.id}
+                  onClick={(e) => crearFichaReparacion(e, p)}
+                >
+                  {creandoId === p.id ? 'Creando...' : 'Crear ficha de reparación'}
+                </button>
+              )}
             </Link>
           ))}
         </div>

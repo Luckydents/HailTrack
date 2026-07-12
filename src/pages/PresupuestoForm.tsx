@@ -10,6 +10,7 @@ import {
   type FilaMatriz,
 } from '../lib/precioMatriz'
 import { GRUPOS_PANELES, PANELES } from '../lib/paneles'
+import { SelectorColaboradora } from '../components/SelectorColaboradora'
 
 interface LineaPanel {
   panel: string
@@ -48,6 +49,7 @@ export function PresupuestoForm() {
   const [lineas, setLineas] = useState<LineaPanel[]>(() => PANELES.map(lineaVacia))
   const [desmontaje, setDesmontaje] = useState(0)
   const [descuentoPct, setDescuentoPct] = useState(0)
+  const [colaboradoraId, setColaboradoraId] = useState<string | null>(null)
   const [cargando, setCargando] = useState(true)
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -119,6 +121,7 @@ export function PresupuestoForm() {
         total_presupuesto: totalPresupuesto,
         descuento_pct: descuentoPct,
         total_facturar: totalFacturar,
+        empresa_colaboradora_id: colaboradoraId,
       })
       .select('id')
       .single()
@@ -256,6 +259,11 @@ export function PresupuestoForm() {
             </div>
           ))}
         </div>
+
+        <fieldset>
+          <legend>Empresa colaboradora</legend>
+          <SelectorColaboradora valor={colaboradoraId} onCambiar={setColaboradoraId} />
+        </fieldset>
 
         <fieldset>
           <legend>Desmontaje</legend>

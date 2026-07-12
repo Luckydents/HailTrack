@@ -70,6 +70,8 @@ export interface Coche {
   foto_trasera_url: string | null
   foto_bastidor_url: string | null
   presupuesto_url: string | null
+
+  es_reparacion_activa: boolean
 }
 
 // Campos que rellena Pau al crear o editar un coche a mano (sin id/created_at, que son automáticos)
@@ -142,6 +144,7 @@ export interface Presupuesto {
   total_presupuesto: number
   descuento_pct: number
   total_facturar: number
+  empresa_colaboradora_id: string | null
   creado_por: string
   created_at: string
 }
@@ -204,5 +207,6 @@ export function cocheVacio(): CocheFormulario {
     foto_trasera_url: null,
     foto_bastidor_url: null,
     presupuesto_url: null,
+    es_reparacion_activa: true,
   }
 }

@@ -57,6 +57,7 @@ export function ListaCoches() {
     const { data, error } = await supabase
       .from('coches')
       .select('*')
+      .eq('es_reparacion_activa', true)
       .order('created_at', { ascending: false })
 
     if (error) setError('No se pudieron cargar los coches.')

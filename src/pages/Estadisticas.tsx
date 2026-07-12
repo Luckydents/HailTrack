@@ -22,7 +22,7 @@ export function Estadisticas() {
 
   useEffect(() => {
     Promise.all([
-      supabase.from('coches').select('*'),
+      supabase.from('coches').select('*').eq('es_reparacion_activa', true),
       supabase.from('empresas').select('*'),
     ]).then(([respCoches, respEmpresas]) => {
       if (respCoches.error || respEmpresas.error) {

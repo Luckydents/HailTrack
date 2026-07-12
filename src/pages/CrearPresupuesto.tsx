@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabaseClient'
 import { formatearEuros } from '../lib/calculo'
 import { useAuth } from '../contexts/AuthContext'
 import { CamposDatosCoche } from '../components/CamposDatosCoche'
+import { SelectorColaboradora } from '../components/SelectorColaboradora'
 import { ModalDanosPanel, type DanosPanel } from '../components/ModalDanosPanel'
 import { exportarPresupuestoPdf } from '../lib/exportarPresupuestoPdf'
 import { extraerDatosCoche } from '../lib/extraerDatosCoche'
@@ -41,6 +42,7 @@ export function CrearPresupuesto() {
   const [panelAbierto, setPanelAbierto] = useState<string | null>(null)
   const [desmontaje, setDesmontaje] = useState(0)
   const [descuentoPct, setDescuentoPct] = useState(0)
+  const [colaboradoraId, setColaboradoraId] = useState<string | null>(null)
 
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -128,7 +130,7 @@ export function CrearPresupuesto() {
     0
   )
 
-  const faltanEmpresaOCliente = !datos.empresa_id || !datos.cliente_id
+  const faltaCliente = !datos.cliente_id
 
   function guardarDano(datosDano: DanosPanel) {
     if (panelAbierto) setDanos((prev) => ({ ...prev, [panelAbierto]: datosDano }))
@@ -139,7 +141,11 @@ export function CrearPresupuesto() {
     setGuardando(true)
     setError(null)
 
-    const payload = { ...datos, desmontado_por: datos.desmontaje_propio ? '' : datos.desmontado_por }
+    const payload = {
+      ...datos,
+      desmontado_por: datos.desmontaje_propio ? '' : datos.desmontado_por,
+      es_reparacion_activa: false,
+    }
     const { error: errorCoche } = await supabase.from('coches').insert({ id: cocheId, ...payload })
 
     if (errorCoche) {
@@ -158,6 +164,7 @@ export function CrearPresupuesto() {
         total_presupuesto: totalPresupuesto,
         descuento_pct: descuentoPct,
         total_facturar: totalFacturar,
+        empresa_colaboradora_id: colaboradoraId,
       })
       .select('*')
       .single()
@@ -239,6 +246,10 @@ export function CrearPresupuesto() {
             setPorcentajeManual={setPorcentajeManual}
             contexto="presupuesto"
           />
+          <fieldset>
+            <legend>Empresa colaboradora</legend>
+            <SelectorColaboradora valor={colaboradoraId} onCambiar={setColaboradoraId} />
+          </fieldset>
           <div className="acciones-lista">
             <button
               type="button"
@@ -250,8 +261,8 @@ export function CrearPresupuesto() {
             </button>
           </div>
           {errorIA && <p className="mensaje-error">{errorIA}</p>}
-          {faltanEmpresaOCliente && <p className="mensaje-error">Empresa y cliente son obligatorios</p>}
-          <button type="button" disabled={faltanEmpresaOCliente} onClick={() => setPaso(2)}>
+          {faltaCliente && <p className="mensaje-error">El cliente es obligatorio</p>}
+          <button type="button" disabled={faltaCliente} onClick={() => setPaso(2)}>
             Continuar →
           </button>
         </div>
@@ -438,7 +449,7 @@ export function CrearPresupuesto() {
               {exportando ? 'Generando...' : 'Descargar PDF'}
             </button>
             <button type="button" onClick={() => navigate(`/coches/${cocheId}`)}>
-              Ir a la reparación →
+              Ver ficha del vehículo →
             </button>
           </div>
         </div>
