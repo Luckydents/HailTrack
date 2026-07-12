@@ -733,12 +733,52 @@ a.tarjeta-presupuesto:hover {
 
 .nav-principal {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
+  flex-direction: column;
+  gap: 8px;
   margin-bottom: 16px;
   border-bottom: 1px solid var(--border);
   padding-bottom: 10px;
+}
+
+.nav-principal-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.nav-principal-botones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  flex: 1;
+}
+
+.nav-principal-boton {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-terciario);
+  color: var(--text);
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.nav-principal-boton.activo {
+  background: var(--accent-bg);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.nav-principal-desplegable {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--bg-terciario);
+  border: 1px solid var(--border-suave);
+  border-radius: 8px;
+  padding: 6px;
 }
 
 /* Layout premium (SISTEMA-DISEÑO-REACT-COMPLETO.md): sidebar + topbar de
@@ -846,12 +886,6 @@ a.tarjeta-presupuesto:hover {
   }
 }
 
-.nav-principal-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
 .menu-usuario {
   position: relative;
 }
@@ -905,16 +939,20 @@ a.tarjeta-presupuesto:hover {
   font-size: 13px;
 }
 
-.nav-principal a {
-  color: var(--text-suave);
+.nav-principal-desplegable a {
+  color: var(--text);
   text-decoration: none;
   font-size: 14px;
   font-weight: 600;
-  padding: 6px 12px;
-  border-radius: 999px;
+  padding: 10px 12px;
+  border-radius: 6px;
 }
 
-.nav-principal a.activo {
+.nav-principal-desplegable a:hover:not(.activo) {
+  background: var(--bg);
+}
+
+.nav-principal-desplegable a.activo {
   color: var(--accent-texto);
   background: var(--accent);
 }
