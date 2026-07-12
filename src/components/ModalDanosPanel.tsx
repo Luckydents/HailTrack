@@ -1,7 +1,13 @@
-import { useState } from 'react'
+import { useState, type FocusEvent } from 'react'
 import { formatearEuros } from '../lib/calculo'
 import { calcularSubtotalPanel, type FactoresValor, type FilaMatriz } from '../lib/precioMatriz'
 import { Modal } from './Modal'
+
+// Selecciona todo el contenido al enfocar: así escribir un dígito
+// reemplaza el "0" en vez de anteponerse ("02" en vez de "2").
+function seleccionarAlEnfocar(e: FocusEvent<HTMLInputElement>) {
+  e.target.select()
+}
 
 export interface DanosPanel {
   panel: string
@@ -71,6 +77,7 @@ export function ModalDanosPanel({
               min={0}
               value={datos.golpesS}
               onChange={(e) => actualizar('golpesS', Number(e.target.value))}
+              onFocus={seleccionarAlEnfocar}
             />
           </label>
           <label>
@@ -80,6 +87,7 @@ export function ModalDanosPanel({
               min={0}
               value={datos.golpesM}
               onChange={(e) => actualizar('golpesM', Number(e.target.value))}
+              onFocus={seleccionarAlEnfocar}
             />
           </label>
           <label>
@@ -89,6 +97,7 @@ export function ModalDanosPanel({
               min={0}
               value={datos.golpesL}
               onChange={(e) => actualizar('golpesL', Number(e.target.value))}
+              onFocus={seleccionarAlEnfocar}
             />
           </label>
           <label>
@@ -98,6 +107,7 @@ export function ModalDanosPanel({
               min={0}
               value={datos.golpesXl}
               onChange={(e) => actualizar('golpesXl', Number(e.target.value))}
+              onFocus={seleccionarAlEnfocar}
             />
           </label>
         </div>

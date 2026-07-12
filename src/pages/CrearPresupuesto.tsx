@@ -50,6 +50,7 @@ export function CrearPresupuesto() {
   const [danos, setDanos] = useState<Record<string, DanosPanel>>({})
   const [panelAbierto, setPanelAbierto] = useState<string | null>(null)
   const [desmontaje, setDesmontaje] = useState(0)
+  const [descuentoPct, setDescuentoPct] = useState(0)
 
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -124,7 +125,9 @@ export function CrearPresupuesto() {
     )
   )
   const totalPresupuesto = subtotales.reduce((a, b) => a + b, 0)
-  const totalFacturar = totalPresupuesto + desmontaje
+  const totalBruto = totalPresupuesto + desmontaje
+  const importeDescuento = totalBruto * (descuentoPct / 100)
+  const totalFacturar = totalBruto - importeDescuento
   const totalHoras = lineas.reduce(
     (acc, l) =>
       acc +
@@ -163,6 +166,7 @@ export function CrearPresupuesto() {
         total_horas: totalHoras,
         total_desmontaje: desmontaje,
         total_presupuesto: totalPresupuesto,
+        descuento_pct: descuentoPct,
         total_facturar: totalFacturar,
       })
       .select('*')
@@ -243,6 +247,7 @@ export function CrearPresupuesto() {
             cocheId={cocheId}
             porcentajeManual={porcentajeManual}
             setPorcentajeManual={setPorcentajeManual}
+            contexto="presupuesto"
           />
           <div className="acciones-lista">
             <button
@@ -390,6 +395,25 @@ export function CrearPresupuesto() {
                 onChange={(e) => setDesmontaje(Number(e.target.value))}
               />
             </label>
+          </fieldset>
+
+          <fieldset>
+            <legend>Descuento</legend>
+            <label>
+              Porcentaje (%)
+              <input
+                type="number"
+                step="1"
+                min={0}
+                max={100}
+                value={descuentoPct}
+                onChange={(e) => setDescuentoPct(Number(e.target.value))}
+                onFocus={(e) => e.target.select()}
+              />
+            </label>
+            {descuentoPct > 0 && (
+              <p className="nota-campo">Descuento: -{formatearEuros(importeDescuento)}</p>
+            )}
           </fieldset>
 
           {error && <p className="mensaje-error">{error}</p>}

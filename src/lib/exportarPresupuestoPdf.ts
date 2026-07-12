@@ -174,6 +174,19 @@ export async function exportarPresupuestoPdf(
     y += 7
   }
 
+  if (presupuesto.descuento_pct > 0) {
+    const bruto = presupuesto.total_presupuesto + presupuesto.total_desmontaje
+    const importeDescuento = bruto * (presupuesto.descuento_pct / 100)
+    doc.setFontSize(10)
+    doc.setTextColor(90, 90, 90)
+    doc.text(
+      `Descuento (${presupuesto.descuento_pct}%): -${formatearEuros(importeDescuento)}`,
+      margen,
+      y
+    )
+    y += 7
+  }
+
   if (!vistaCliente) {
     doc.setFontSize(10)
     doc.setTextColor(90, 90, 90)

@@ -117,6 +117,7 @@ export interface Presupuesto {
   total_horas: number
   total_desmontaje: number
   total_presupuesto: number
+  descuento_pct: number
   total_facturar: number
   creado_por: string
   created_at: string

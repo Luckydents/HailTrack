@@ -13,6 +13,11 @@ interface Props {
   soloLectura?: boolean
   porcentajeManual: boolean
   setPorcentajeManual: (v: boolean) => void
+  // "presupuesto": paso 1 del asistente de crear presupuesto — oculta campos
+  // que solo tienen sentido una vez la reparación está en marcha (tipo de
+  // trabajo, porcentaje de reparto, horas de inicio/fin). La ficha de
+  // reparación (FichaCoche) sigue mostrándolos todos como siempre.
+  contexto?: 'reparacion' | 'presupuesto'
 }
 
 export function CamposDatosCoche({
@@ -22,7 +27,10 @@ export function CamposDatosCoche({
   soloLectura = false,
   porcentajeManual,
   setPorcentajeManual,
+  contexto = 'reparacion',
 }: Props) {
+  const esPresupuesto = contexto === 'presupuesto'
+
   return (
     <>
       <fieldset disabled={soloLectura}>
@@ -31,20 +39,22 @@ export function CamposDatosCoche({
         <div className="grid-campos grid-cabecera">
           <SelectorCampana valor={datos.campana} onCambiar={(nombre) => actualizar('campana', nombre)} />
 
-          <label>
-            Tipo de trabajo
-            <select
-              name="tipo_trabajo"
-              value={datos.tipo_trabajo}
-              onChange={(e) => actualizar('tipo_trabajo', e.target.value as TipoTrabajo)}
-            >
-              {TIPOS_TRABAJO.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
-          </label>
+          {!esPresupuesto && (
+            <label>
+              Tipo de trabajo
+              <select
+                name="tipo_trabajo"
+                value={datos.tipo_trabajo}
+                onChange={(e) => actualizar('tipo_trabajo', e.target.value as TipoTrabajo)}
+              >
+                {TIPOS_TRABAJO.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
 
           <SelectorEntidad
             tabla="empresas"
@@ -68,19 +78,21 @@ export function CamposDatosCoche({
             requerido
           />
 
-          <label>
-            Porcentaje (%)
-            <input
-              name="porcentaje"
-              type="number"
-              step="1"
-              value={datos.porcentaje}
-              onChange={(e) => {
-                setPorcentajeManual(true)
-                actualizar('porcentaje', Number(e.target.value))
-              }}
-            />
-          </label>
+          {!esPresupuesto && (
+            <label>
+              Porcentaje (%)
+              <input
+                name="porcentaje"
+                type="number"
+                step="1"
+                value={datos.porcentaje}
+                onChange={(e) => {
+                  setPorcentajeManual(true)
+                  actualizar('porcentaje', Number(e.target.value))
+                }}
+              />
+            </label>
+          )}
         </div>
       </fieldset>
 
@@ -130,26 +142,28 @@ export function CamposDatosCoche({
           </label>
         </div>
 
-        <div className="grid-campos">
-          <label>
-            Hora inicio
-            <input
-              name="hora_inicio"
-              type="datetime-local"
-              value={aInputDatetime(datos.hora_inicio)}
-              onChange={(e) => actualizar('hora_inicio', deInputDatetime(e.target.value))}
-            />
-          </label>
-          <label>
-            Hora fin
-            <input
-              name="hora_fin"
-              type="datetime-local"
-              value={aInputDatetime(datos.hora_fin)}
-              onChange={(e) => actualizar('hora_fin', deInputDatetime(e.target.value))}
-            />
-          </label>
-        </div>
+        {!esPresupuesto && (
+          <div className="grid-campos">
+            <label>
+              Hora inicio
+              <input
+                name="hora_inicio"
+                type="datetime-local"
+                value={aInputDatetime(datos.hora_inicio)}
+                onChange={(e) => actualizar('hora_inicio', deInputDatetime(e.target.value))}
+              />
+            </label>
+            <label>
+              Hora fin
+              <input
+                name="hora_fin"
+                type="datetime-local"
+                value={aInputDatetime(datos.hora_fin)}
+                onChange={(e) => actualizar('hora_fin', deInputDatetime(e.target.value))}
+              />
+            </label>
+          </div>
+        )}
 
         <div className="fotos-coche">
           <CampoFoto

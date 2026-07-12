@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FocusEvent } from 'react'
 import { useNavigate, useParams, Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { formatearEuros } from '../lib/calculo'
@@ -32,6 +32,10 @@ interface LineaPanel {
   pegamento: boolean
 }
 
+function seleccionarAlEnfocar(e: FocusEvent<HTMLInputElement>) {
+  e.target.select()
+}
+
 function lineaVacia(panel: string): LineaPanel {
   return {
     panel,
@@ -53,6 +57,7 @@ export function PresupuestoForm() {
   const [matriz, setMatriz] = useState<FilaMatriz[]>([])
   const [lineas, setLineas] = useState<LineaPanel[]>(() => PANELES.map(lineaVacia))
   const [desmontaje, setDesmontaje] = useState(0)
+  const [descuentoPct, setDescuentoPct] = useState(0)
   const [cargando, setCargando] = useState(true)
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -89,7 +94,9 @@ export function PresupuestoForm() {
   )
 
   const totalPresupuesto = subtotales.reduce((acc, s) => acc + s, 0)
-  const totalFacturar = totalPresupuesto + desmontaje
+  const totalBruto = totalPresupuesto + desmontaje
+  const importeDescuento = totalBruto * (descuentoPct / 100)
+  const totalFacturar = totalBruto - importeDescuento
 
   const totalHoras = lineas.reduce(
     (acc, l) =>
@@ -113,6 +120,7 @@ export function PresupuestoForm() {
         total_horas: totalHoras,
         total_desmontaje: desmontaje,
         total_presupuesto: totalPresupuesto,
+        descuento_pct: descuentoPct,
         total_facturar: totalFacturar,
       })
       .select('id')
@@ -177,6 +185,7 @@ export function PresupuestoForm() {
                   min={0}
                   value={linea.golpesS}
                   onChange={(e) => actualizarLinea(i, { golpesS: Number(e.target.value) })}
+                  onFocus={seleccionarAlEnfocar}
                 />
               </label>
               <label>
@@ -186,6 +195,7 @@ export function PresupuestoForm() {
                   min={0}
                   value={linea.golpesM}
                   onChange={(e) => actualizarLinea(i, { golpesM: Number(e.target.value) })}
+                  onFocus={seleccionarAlEnfocar}
                 />
               </label>
               <label>
@@ -195,6 +205,7 @@ export function PresupuestoForm() {
                   min={0}
                   value={linea.golpesL}
                   onChange={(e) => actualizarLinea(i, { golpesL: Number(e.target.value) })}
+                  onFocus={seleccionarAlEnfocar}
                 />
               </label>
               <label>
@@ -204,6 +215,7 @@ export function PresupuestoForm() {
                   min={0}
                   value={linea.golpesXl}
                   onChange={(e) => actualizarLinea(i, { golpesXl: Number(e.target.value) })}
+                  onFocus={seleccionarAlEnfocar}
                 />
               </label>
             </div>
@@ -249,6 +261,23 @@ export function PresupuestoForm() {
               onChange={(e) => setDesmontaje(Number(e.target.value))}
             />
           </label>
+        </fieldset>
+
+        <fieldset>
+          <legend>Descuento</legend>
+          <label>
+            Porcentaje (%)
+            <input
+              type="number"
+              step="1"
+              min={0}
+              max={100}
+              value={descuentoPct}
+              onChange={(e) => setDescuentoPct(Number(e.target.value))}
+              onFocus={seleccionarAlEnfocar}
+            />
+          </label>
+          {descuentoPct > 0 && <p className="nota-campo">Descuento: -{formatearEuros(importeDescuento)}</p>}
         </fieldset>
 
         {error && <p className="mensaje-error">{error}</p>}
