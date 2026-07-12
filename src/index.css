@@ -529,6 +529,34 @@ select {
   border-radius: 999px;
 }
 
+.orden-columnas {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.orden-boton {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--text-suave);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 5px 12px;
+  border-radius: 999px;
+}
+
+.orden-boton:hover:not(:disabled) {
+  background: var(--bg-terciario);
+}
+
+.orden-boton.activo {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+
 .fila-coche-estados {
   display: flex;
   gap: 10px;

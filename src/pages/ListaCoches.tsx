@@ -35,6 +35,8 @@ export function ListaCoches() {
   const [busqueda, setBusqueda] = useState('')
   const [soloSinPresupuesto, setSoloSinPresupuesto] = useState(false)
   const [filtroTotal, setFiltroTotal] = useState<string | null>(null)
+  const [ordenColumna, setOrdenColumna] = useState<'matricula' | 'coche' | 'total' | null>(null)
+  const [ordenAsc, setOrdenAsc] = useState(true)
 
   const [seleccionados, setSeleccionados] = useState<Set<string>>(new Set())
   const [accionPendiente, setAccionPendiente] = useState<AccionLote>(null)
@@ -106,6 +108,38 @@ export function ListaCoches() {
 
   function alternarFiltroTotal(valorFormateado: string) {
     setFiltroTotal((actual) => (actual === valorFormateado ? null : valorFormateado))
+  }
+
+  function alternarOrden(columna: 'matricula' | 'coche' | 'total') {
+    if (ordenColumna === columna) {
+      setOrdenAsc((v) => !v)
+    } else {
+      setOrdenColumna(columna)
+      setOrdenAsc(true)
+    }
+  }
+
+  const cochesOrdenados = useMemo(() => {
+    if (!ordenColumna) return cochesVisibles
+    const factor = ordenAsc ? 1 : -1
+    return [...cochesVisibles].sort((a, b) => {
+      if (ordenColumna === 'matricula') {
+        return (a.matricula ?? '').localeCompare(b.matricula ?? '') * factor
+      }
+      if (ordenColumna === 'coche') {
+        const nombreA = `${a.marca ?? ''} ${a.modelo ?? ''}`.trim()
+        const nombreB = `${b.marca ?? ''} ${b.modelo ?? ''}`.trim()
+        return nombreA.localeCompare(nombreB) * factor
+      }
+      const totalA = calcularPrecioAFacturar(a) ?? -1
+      const totalB = calcularPrecioAFacturar(b) ?? -1
+      return (totalA - totalB) * factor
+    })
+  }, [cochesVisibles, ordenColumna, ordenAsc])
+
+  function indicadorOrden(columna: 'matricula' | 'coche' | 'total') {
+    if (ordenColumna !== columna) return null
+    return ordenAsc ? ' ↑' : ' ↓'
   }
 
   const cochesSeleccionados = useMemo(
@@ -407,6 +441,33 @@ export function ListaCoches() {
         </label>
       )}
 
+      {!cargando && cochesVisibles.length > 0 && (
+        <div className="orden-columnas">
+          <span className="nota-campo">Ordenar por:</span>
+          <button
+            type="button"
+            className={ordenColumna === 'matricula' ? 'orden-boton activo' : 'orden-boton'}
+            onClick={() => alternarOrden('matricula')}
+          >
+            Matrícula{indicadorOrden('matricula')}
+          </button>
+          <button
+            type="button"
+            className={ordenColumna === 'coche' ? 'orden-boton activo' : 'orden-boton'}
+            onClick={() => alternarOrden('coche')}
+          >
+            Coche{indicadorOrden('coche')}
+          </button>
+          <button
+            type="button"
+            className={ordenColumna === 'total' ? 'orden-boton activo' : 'orden-boton'}
+            onClick={() => alternarOrden('total')}
+          >
+            Total{indicadorOrden('total')}
+          </button>
+        </div>
+      )}
+
       {seleccionados.size > 0 && !esEmpresa && (
         <div className="barra-acciones-lote">
           <span className="nota-campo">{seleccionados.size} seleccionados</span>
@@ -501,7 +562,7 @@ export function ListaCoches() {
       )}
 
       <ul className="lista-coches">
-        {cochesVisibles.map((coche) => {
+        {cochesOrdenados.map((coche) => {
           const precio = calcularPrecioAFacturar(coche)
           return (
             <li key={coche.id} className="fila-coche-contenedor">
