@@ -34,6 +34,7 @@ export function ListaCoches() {
   const [clienteSeleccionado, setClienteSeleccionado] = useState('Todos')
   const [busqueda, setBusqueda] = useState('')
   const [soloSinPresupuesto, setSoloSinPresupuesto] = useState(false)
+  const [filtroTotal, setFiltroTotal] = useState<string | null>(null)
 
   const [seleccionados, setSeleccionados] = useState<Set<string>>(new Set())
   const [accionPendiente, setAccionPendiente] = useState<AccionLote>(null)
@@ -90,6 +91,7 @@ export function ListaCoches() {
     const texto = busqueda.trim().toLowerCase()
     return cochesFiltrados.filter((c) => {
       if (soloSinPresupuesto && c.precio_total != null) return false
+      if (filtroTotal != null && formatearEuros(calcularPrecioAFacturar(c)) !== filtroTotal) return false
       if (!texto) return true
       return (
         (c.matricula ?? '').toLowerCase().includes(texto) ||
@@ -99,7 +101,11 @@ export function ListaCoches() {
         (c.num_presupuesto ?? '').toLowerCase().includes(texto)
       )
     })
-  }, [cochesFiltrados, soloSinPresupuesto, busqueda])
+  }, [cochesFiltrados, soloSinPresupuesto, filtroTotal, busqueda])
+
+  function alternarFiltroTotal(valorFormateado: string) {
+    setFiltroTotal((actual) => (actual === valorFormateado ? null : valorFormateado))
+  }
 
   const cochesSeleccionados = useMemo(
     () => coches.filter((c) => seleccionados.has(c.id)),
@@ -263,6 +269,12 @@ export function ListaCoches() {
         {totales.sinPresupuesto} {totales.sinPresupuesto === 1 ? 'coche' : 'coches'} sin
         presupuesto
       </button>
+
+      {filtroTotal != null && (
+        <button type="button" className="badge-filtro-total" onClick={() => setFiltroTotal(null)}>
+          Filtrado por {filtroTotal} ✕
+        </button>
+      )}
 
       <div className="filtros-lista">
         <div className="filtros-dropdowns">
@@ -508,7 +520,16 @@ export function ListaCoches() {
                   {precio == null ? (
                     <span className="etiqueta-pendiente">Sin presupuesto</span>
                   ) : (
-                    <strong>{formatearEuros(precio)}</strong>
+                    <strong
+                      className="total-clickeable"
+                      onClick={(e) => {
+                        e.preventDefault()
+                        e.stopPropagation()
+                        alternarFiltroTotal(formatearEuros(precio))
+                      }}
+                    >
+                      {formatearEuros(precio)}
+                    </strong>
                   )}
                 </div>
                 <div className="fila-coche-estados">
