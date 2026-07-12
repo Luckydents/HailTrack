@@ -29,8 +29,29 @@
   -webkit-font-smoothing: antialiased;
 }
 
+/* Tema oscuro explícito (elegido en el menú de perfil, guardado en profiles.tema) */
+:root[data-tema='oscuro'] {
+  --text: #f3f4f6;
+  --text-suave: #9ca3af;
+  --text-muted: #71717a;
+  --bg: #1c1917;
+  --bg-terciario: #201c19;
+  --tarjeta-bg: #242019;
+  --border: #3a3229;
+  --border-suave: #2e2822;
+  --accent: #d4925f;
+  --accent-hover: #e0a877;
+  --accent-texto: #1a1a1a;
+  --accent-bg: rgba(212, 146, 95, 0.14);
+  --accent-border: rgba(212, 146, 95, 0.3);
+  --sombra-sm: 0 1px 3px rgba(0, 0, 0, 0.2);
+  --sombra-md: 0 4px 12px rgba(0, 0, 0, 0.3);
+  --sombra-accent: 0 2px 8px rgba(212, 146, 95, 0.25);
+}
+
+/* Sin elección explícita todavía (p.ej. pantalla de login): respeta el SO */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-tema='claro']) {
     --text: #f3f4f6;
     --text-suave: #9ca3af;
     --text-muted: #71717a;
@@ -939,6 +960,35 @@ a.tarjeta-presupuesto:hover {
 
 .menu-usuario-desplegable button:hover {
   background: var(--accent-bg);
+}
+
+.menu-usuario-tema {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.toggle-tema {
+  display: flex;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.toggle-tema button {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--text-suave);
+}
+
+.toggle-tema button.activo {
+  background: var(--accent);
+  color: var(--accent-texto);
 }
 
 .formulario-login .boton-enlace {

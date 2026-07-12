@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabaseClient'
 import type { Profile } from '../lib/tipos'
+import { aplicarTema, guardarTemaLocal } from '../lib/tema'
 
 interface AuthContextValue {
   session: Session | null
@@ -30,6 +31,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (activo) {
         setProfile(perfil)
         setCargando(false)
+        if (perfil?.tema) {
+          aplicarTema(perfil.tema)
+          guardarTemaLocal(perfil.tema)
+        }
       }
     }
 

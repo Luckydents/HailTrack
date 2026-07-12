@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { urlFirmada } from '../lib/storage'
 import { useAuth } from '../contexts/AuthContext'
+import { aplicarTema, guardarTemaLocal, temaGuardado } from '../lib/tema'
+import type { Tema } from '../lib/tipos'
 
 function inicialDe(nombre: string | null | undefined, email: string | undefined): string {
   const fuente = nombre?.trim() || email
@@ -12,10 +14,24 @@ function inicialDe(nombre: string | null | undefined, email: string | undefined)
 export function MenuUsuario({ onAccion }: { onAccion?: () => void } = {}) {
   const [abierto, setAbierto] = useState(false)
   const [logoVista, setLogoVista] = useState<string | null>(null)
+  const [tema, setTema] = useState<Tema>(() => temaGuardado() ?? 'claro')
   const contenedorRef = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
   const { session, profile } = useAuth()
   const inicial = inicialDe(profile?.nombre ?? (session?.user.user_metadata?.nombre as string), session?.user.email)
+
+  useEffect(() => {
+    if (profile?.tema) setTema(profile.tema)
+  }, [profile?.tema])
+
+  async function cambiarTema(nuevo: Tema) {
+    setTema(nuevo)
+    aplicarTema(nuevo)
+    guardarTemaLocal(nuevo)
+    if (session) {
+      await supabase.from('profiles').update({ tema: nuevo }).eq('id', session.user.id)
+    }
+  }
 
   useEffect(() => {
     let activo = true
@@ -63,6 +79,25 @@ export function MenuUsuario({ onAccion }: { onAccion?: () => void } = {}) {
 
       {abierto && (
         <div className="menu-usuario-desplegable" role="menu">
+          <div className="menu-usuario-tema" role="menuitem">
+            <span>Tema</span>
+            <div className="toggle-tema">
+              <button
+                type="button"
+                className={tema === 'claro' ? 'activo' : ''}
+                onClick={() => cambiarTema('claro')}
+              >
+                Claro
+              </button>
+              <button
+                type="button"
+                className={tema === 'oscuro' ? 'activo' : ''}
+                onClick={() => cambiarTema('oscuro')}
+              >
+                Oscuro
+              </button>
+            </div>
+          </div>
           <button type="button" role="menuitem" onClick={() => ir('/perfil')}>
             Mi perfil
           </button>

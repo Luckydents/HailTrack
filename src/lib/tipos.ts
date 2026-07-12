@@ -4,6 +4,8 @@ export type TipoTrabajo = 'Granizo' | 'Golpe de parking' | 'Colisión'
 
 export type Rol = 'tecnico' | 'empresa' | 'admin' | 'comercial' | 'perito' | 'taller'
 
+export type Tema = 'claro' | 'oscuro'
+
 export interface DatosFiscales {
   calle?: string
   ciudad?: string
@@ -24,6 +26,7 @@ export interface Profile {
   factor_push_to_paint: number
   factor_pegamento: number
   impuestos_pct: number
+  tema: Tema
   created_at: string
 }
 
