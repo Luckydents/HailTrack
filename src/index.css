@@ -267,10 +267,11 @@ select {
 }
 
 .grid-cabecera {
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, 1fr);
 }
 
-.campo-num-presupuesto {
+.campo-num-presupuesto,
+.campo-colaboradora {
   grid-column: span 2;
 }
 
@@ -786,6 +787,16 @@ a.tarjeta-presupuesto:hover {
   object-fit: cover;
 }
 
+.dropzone-preview-boton,
+.boton-miniatura {
+  background: none;
+  border: none;
+  padding: 0;
+  box-shadow: none;
+  cursor: pointer;
+  display: block;
+}
+
 .dropzone-preview-pdf {
   font-size: 13px;
   font-weight: 600;
@@ -1194,6 +1205,30 @@ a.tarjeta-presupuesto:hover {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+.modal-imagen-caja {
+  max-width: 90vw;
+  padding: 0;
+  position: relative;
+  background: transparent;
+  box-shadow: none;
+}
+
+.modal-imagen-cerrar {
+  position: absolute;
+  top: -36px;
+  right: 0;
+  color: #fff;
+  font-size: 28px;
+}
+
+.visor-imagen {
+  display: block;
+  max-width: 90vw;
+  max-height: 85vh;
+  border-radius: 8px;
+  box-shadow: var(--sombra-md);
 }
 
 .pdf-preview-paginas {

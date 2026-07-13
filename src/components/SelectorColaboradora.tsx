@@ -20,7 +20,7 @@ export function SelectorColaboradora({ valor, onCambiar }: Props) {
   }, [])
 
   return (
-    <label>
+    <label className="campo-colaboradora">
       Empresa colaboradora (opcional)
       <select value={valor ?? ''} onChange={(e) => onCambiar(e.target.value || null)}>
         <option value="">Sin empresa colaboradora</option>

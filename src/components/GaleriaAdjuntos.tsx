@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { subirArchivo, urlFirmada, borrarArchivo, extensionDe } from '../lib/storage'
 import { CampoArchivo } from './CampoArchivo'
+import { VisorImagenModal } from './VisorImagenModal'
 import type { Adjunto, CategoriaAdjunto } from '../lib/tipos'
 
 function formatearFecha(iso: string): string {
@@ -31,6 +32,7 @@ export function GaleriaAdjuntos({
   const [descripcion, setDescripcion] = useState('')
   const [subiendo, setSubiendo] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [verImagenUrl, setVerImagenUrl] = useState<string | null>(null)
 
   const cargar = useCallback(async () => {
     let consulta = supabase
@@ -100,9 +102,13 @@ export function GaleriaAdjuntos({
                     📄 Ver PDF
                   </a>
                 ) : (
-                  <a href={urls[a.id]} target="_blank" rel="noreferrer">
+                  <button
+                    type="button"
+                    className="boton-miniatura"
+                    onClick={() => setVerImagenUrl(urls[a.id])}
+                  >
                     <img src={urls[a.id]} alt="" className="miniatura-foto-pequena" />
-                  </a>
+                  </button>
                 ))}
               <div className="adjunto-info">
                 {a.descripcion && <span>{a.descripcion}</span>}
@@ -141,6 +147,8 @@ export function GaleriaAdjuntos({
       )}
       {subiendo && <span className="nota-campo">Subiendo...</span>}
       {error && <p className="mensaje-error">{error}</p>}
+
+      {verImagenUrl && <VisorImagenModal url={verImagenUrl} onCerrar={() => setVerImagenUrl(null)} />}
     </div>
   )
 }
