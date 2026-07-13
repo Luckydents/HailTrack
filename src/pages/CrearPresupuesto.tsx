@@ -238,20 +238,6 @@ export function CrearPresupuesto() {
     setPdfUrl(null)
   }
 
-  if (esEmpresa) {
-    return (
-      <div className="pantalla">
-        <header className="cabecera-pagina">
-          <Link to="/presupuestos" className="enlace-volver">
-            ← Volver
-          </Link>
-          <h1>Nuevo presupuesto</h1>
-        </header>
-        <p className="mensaje-error">No tienes permiso para crear presupuestos nuevos.</p>
-      </div>
-    )
-  }
-
   return (
     <div className="pantalla">
       <header className="cabecera-pagina">
@@ -272,10 +258,12 @@ export function CrearPresupuesto() {
             setPorcentajeManual={setPorcentajeManual}
             contexto="presupuesto"
           />
-          <fieldset>
-            <legend>Empresa colaboradora</legend>
-            <SelectorColaboradora valor={colaboradoraId} onCambiar={setColaboradoraId} />
-          </fieldset>
+          {!esEmpresa && (
+            <fieldset>
+              <legend>Empresa colaboradora</legend>
+              <SelectorColaboradora valor={colaboradoraId} onCambiar={setColaboradoraId} />
+            </fieldset>
+          )}
           <div className="acciones-lista">
             <button
               type="button"

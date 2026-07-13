@@ -44,6 +44,7 @@ export function PresupuestoForm() {
   const { cocheId } = useParams()
   const navigate = useNavigate()
   const { profile } = useAuth()
+  const esEmpresa = profile?.rol === 'empresa'
 
   const [matriz, setMatriz] = useState<FilaMatriz[]>([])
   const [lineas, setLineas] = useState<LineaPanel[]>(() => PANELES.map(lineaVacia))
@@ -260,10 +261,12 @@ export function PresupuestoForm() {
           ))}
         </div>
 
-        <fieldset>
-          <legend>Empresa colaboradora</legend>
-          <SelectorColaboradora valor={colaboradoraId} onCambiar={setColaboradoraId} />
-        </fieldset>
+        {!esEmpresa && (
+          <fieldset>
+            <legend>Empresa colaboradora</legend>
+            <SelectorColaboradora valor={colaboradoraId} onCambiar={setColaboradoraId} />
+          </fieldset>
+        )}
 
         <fieldset>
           <legend>Desmontaje</legend>

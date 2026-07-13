@@ -16,6 +16,7 @@ export function FichaPresupuesto() {
   const { id } = useParams()
   const navigate = useNavigate()
   const { profile } = useAuth()
+  const esEmpresa = profile?.rol === 'empresa'
 
   const [presupuesto, setPresupuesto] = useState<Presupuesto | null>(null)
   const [lineas, setLineas] = useState<PresupuestoLinea[]>([])
@@ -227,12 +228,14 @@ export function FichaPresupuesto() {
             Nº presupuesto
             <input value={presupuesto.num_presupuesto} disabled />
           </label>
-          <SelectorColaboradora
-            valor={presupuesto.empresa_colaboradora_id}
-            onCambiar={(colabId) =>
-              setPresupuesto((prev) => (prev ? { ...prev, empresa_colaboradora_id: colabId } : prev))
-            }
-          />
+          {!esEmpresa && (
+            <SelectorColaboradora
+              valor={presupuesto.empresa_colaboradora_id}
+              onCambiar={(colabId) =>
+                setPresupuesto((prev) => (prev ? { ...prev, empresa_colaboradora_id: colabId } : prev))
+              }
+            />
+          )}
         </fieldset>
 
         <CamposDatosCoche
