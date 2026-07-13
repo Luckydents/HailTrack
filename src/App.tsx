@@ -14,6 +14,7 @@ import { CrearPresupuesto } from './pages/CrearPresupuesto'
 import { GestionCampanas } from './pages/GestionCampanas'
 import { Colaboradores } from './pages/Colaboradores'
 import { EmpresasColaboradoras } from './pages/EmpresasColaboradoras'
+import { FichaPresupuesto } from './pages/FichaPresupuesto'
 
 function App() {
   return (
@@ -58,6 +59,14 @@ function App() {
             element={
               <RutaProtegida>
                 <CrearPresupuesto />
+              </RutaProtegida>
+            }
+          />
+          <Route
+            path="/presupuestos/:id"
+            element={
+              <RutaProtegida>
+                <FichaPresupuesto />
               </RutaProtegida>
             }
           />

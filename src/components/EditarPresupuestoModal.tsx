@@ -1,0 +1,260 @@
+import { useEffect, useState } from 'react'
+import { supabase } from '../lib/supabaseClient'
+import { useAuth } from '../contexts/AuthContext'
+import { formatearEuros } from '../lib/calculo'
+import { GRUPOS_PANELES, PANELES_CON_ID } from '../lib/paneles'
+import { ModalDanosPanel, type DanosPanel } from './ModalDanosPanel'
+import { Modal } from './Modal'
+import {
+  calcularSubtotalPanel,
+  horasPorPanel,
+  type FactoresValor,
+  type FilaMatriz,
+} from '../lib/precioMatriz'
+import type { Presupuesto, PresupuestoLinea } from '../lib/tipos'
+
+// Reconstruye el id único (vista::nombre) de cada línea guardada a partir de
+// su nombre de panel. "Tapa de combustible o carga" existe en los 2
+// laterales con el mismo nombre; ante esa ambigüedad se usa la primera
+// coincidencia (lateral izquierdo) — no afecta a los datos ya guardados,
+// solo a en qué botón del grid aparece al reabrir para editar.
+function idDePanel(nombre: string): string {
+  return PANELES_CON_ID.find((p) => p.nombre === nombre)?.id ?? nombre
+}
+
+function lineaADano(l: PresupuestoLinea): DanosPanel {
+  return {
+    panel: l.panel,
+    golpesS: l.golpes_s,
+    golpesM: l.golpes_m,
+    golpesL: l.golpes_l,
+    golpesXl: l.golpes_xl,
+    aluminum: l.factor_aluminum,
+    pushToPaint: l.factor_push_to_paint,
+    pegamento: l.factor_pegamento,
+  }
+}
+
+interface Props {
+  presupuesto: Presupuesto
+  lineasIniciales: PresupuestoLinea[]
+  onGuardado: (presupuesto: Presupuesto) => void
+  onCerrar: () => void
+}
+
+export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardado, onCerrar }: Props) {
+  const { profile } = useAuth()
+  const [matriz, setMatriz] = useState<FilaMatriz[]>([])
+  const [danos, setDanos] = useState<Record<string, DanosPanel>>(() => {
+    const inicial: Record<string, DanosPanel> = {}
+    for (const l of lineasIniciales) inicial[idDePanel(l.panel)] = lineaADano(l)
+    return inicial
+  })
+  const [panelAbierto, setPanelAbierto] = useState<string | null>(null)
+  const [desmontaje, setDesmontaje] = useState(presupuesto.total_desmontaje)
+  const [descuentoPct, setDescuentoPct] = useState(presupuesto.descuento_pct)
+  const [guardando, setGuardando] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    supabase
+      .from('precio_matriz')
+      .select('*')
+      .then(({ data }) => setMatriz((data ?? []) as FilaMatriz[]))
+  }, [])
+
+  const tarifaHora = profile?.tarifa_hora ?? 80
+  const factoresValor: FactoresValor = {
+    aluminum: profile?.factor_aluminum ?? 1.25,
+    pushToPaint: profile?.factor_push_to_paint ?? 0.85,
+    pegamento: profile?.factor_pegamento ?? 1.15,
+  }
+
+  const lineas = Object.values(danos)
+  const subtotales = lineas.map((l) =>
+    calcularSubtotalPanel(
+      matriz,
+      { s: l.golpesS, m: l.golpesM, l: l.golpesL, xl: l.golpesXl },
+      { aluminum: l.aluminum, pushToPaint: l.pushToPaint, pegamento: l.pegamento },
+      factoresValor,
+      tarifaHora
+    )
+  )
+  const totalPresupuesto = subtotales.reduce((a, b) => a + b, 0)
+  const totalBruto = totalPresupuesto + desmontaje
+  const importeDescuento = totalBruto * (descuentoPct / 100)
+  const totalFacturar = totalBruto - importeDescuento
+  const totalHoras = lineas.reduce(
+    (acc, l) =>
+      acc +
+      horasPorPanel(matriz, 'S', l.golpesS) +
+      horasPorPanel(matriz, 'M', l.golpesM) +
+      horasPorPanel(matriz, 'L', l.golpesL) +
+      horasPorPanel(matriz, 'XL', l.golpesXl),
+    0
+  )
+
+  function guardarDano(datosDano: DanosPanel) {
+    if (panelAbierto) setDanos((prev) => ({ ...prev, [panelAbierto]: datosDano }))
+    setPanelAbierto(null)
+  }
+
+  async function handleGuardar() {
+    setGuardando(true)
+    setError(null)
+
+    const { error: errorUpdate } = await supabase
+      .from('presupuestos')
+      .update({
+        total_horas: totalHoras,
+        total_desmontaje: desmontaje,
+        total_presupuesto: totalPresupuesto,
+        descuento_pct: descuentoPct,
+        total_facturar: totalFacturar,
+      })
+      .eq('id', presupuesto.id)
+
+    if (errorUpdate) {
+      setGuardando(false)
+      setError('No se pudo guardar: ' + errorUpdate.message)
+      return
+    }
+
+    await supabase.from('presupuesto_lineas').delete().eq('presupuesto_id', presupuesto.id)
+
+    const filas = lineas.map((l, i) => ({
+      presupuesto_id: presupuesto.id,
+      panel: l.panel,
+      golpes_s: l.golpesS,
+      golpes_m: l.golpesM,
+      golpes_l: l.golpesL,
+      golpes_xl: l.golpesXl,
+      factor_aluminum: l.aluminum,
+      factor_push_to_paint: l.pushToPaint,
+      factor_pegamento: l.pegamento,
+      subtotal_panel: subtotales[i],
+    }))
+
+    const { error: errorLineas } = await supabase.from('presupuesto_lineas').insert(filas)
+
+    setGuardando(false)
+
+    if (errorLineas) {
+      setError('Se guardó el total pero hubo un error con los paneles: ' + errorLineas.message)
+      return
+    }
+
+    onGuardado({
+      ...presupuesto,
+      total_horas: totalHoras,
+      total_desmontaje: desmontaje,
+      total_presupuesto: totalPresupuesto,
+      descuento_pct: descuentoPct,
+      total_facturar: totalFacturar,
+    })
+  }
+
+  return (
+    <Modal titulo="Editar presupuesto" onCerrar={onCerrar}>
+      <div className="formulario-ficha">
+        <div className="precio-destacado">
+          <span>Total a facturar</span>
+          <strong>{formatearEuros(totalFacturar)}</strong>
+        </div>
+
+        <div className="grupos-paneles">
+          {GRUPOS_PANELES.map((grupo) => (
+            <div key={grupo.vista} className="grupo-paneles">
+              <h3>{grupo.vista}</h3>
+              <div className="grid-paneles">
+                {grupo.paneles.map((nombre) => {
+                  const id = `${grupo.vista}::${nombre}`
+                  const d = danos[id]
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      className={d ? 'panel-boton activo' : 'panel-boton'}
+                      onClick={() => setPanelAbierto(id)}
+                    >
+                      <span>{nombre}</span>
+                      {d && (
+                        <span className="nota-campo">
+                          {formatearEuros(
+                            calcularSubtotalPanel(
+                              matriz,
+                              { s: d.golpesS, m: d.golpesM, l: d.golpesL, xl: d.golpesXl },
+                              { aluminum: d.aluminum, pushToPaint: d.pushToPaint, pegamento: d.pegamento },
+                              factoresValor,
+                              tarifaHora
+                            )
+                          )}
+                        </span>
+                      )}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <fieldset>
+          <legend>Desmontaje</legend>
+          <label>
+            Importe (€)
+            <input
+              type="number"
+              step="0.01"
+              min={0}
+              value={desmontaje}
+              onChange={(e) => setDesmontaje(Number(e.target.value))}
+            />
+          </label>
+        </fieldset>
+
+        <fieldset>
+          <legend>Descuento</legend>
+          <label>
+            Porcentaje (%)
+            <input
+              type="number"
+              step="1"
+              min={0}
+              max={100}
+              value={descuentoPct}
+              onChange={(e) => setDescuentoPct(Number(e.target.value))}
+              onFocus={(e) => e.target.select()}
+            />
+          </label>
+          {descuentoPct > 0 && (
+            <p className="nota-campo">Descuento: -{formatearEuros(importeDescuento)}</p>
+          )}
+        </fieldset>
+
+        {error && <p className="mensaje-error">{error}</p>}
+
+        <div className="acciones-lista">
+          <button type="button" disabled={guardando} onClick={handleGuardar}>
+            {guardando ? 'Guardando...' : 'Guardar cambios'}
+          </button>
+          <button type="button" className="boton-secundario" onClick={onCerrar}>
+            Cancelar
+          </button>
+        </div>
+      </div>
+
+      {panelAbierto && (
+        <ModalDanosPanel
+          panel={PANELES_CON_ID.find((p) => p.id === panelAbierto)?.nombre ?? ''}
+          matriz={matriz}
+          factoresValor={factoresValor}
+          tarifaHora={tarifaHora}
+          valorInicial={danos[panelAbierto] ?? null}
+          onGuardar={guardarDano}
+          onCerrar={() => setPanelAbierto(null)}
+        />
+      )}
+    </Modal>
+  )
+}

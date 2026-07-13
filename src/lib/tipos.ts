@@ -104,7 +104,8 @@ export interface ColaboracionConContraparte {
 
 export interface Adjunto {
   id: string
-  coche_id: string
+  coche_id: string | null
+  presupuesto_id: string | null
   archivo_url: string
   descripcion: string | null
   created_at: string
@@ -145,6 +146,7 @@ export interface Presupuesto {
   descuento_pct: number
   total_facturar: number
   empresa_colaboradora_id: string | null
+  observaciones: string | null
   creado_por: string
   created_at: string
 }

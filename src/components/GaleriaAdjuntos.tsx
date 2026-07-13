@@ -14,11 +14,16 @@ function formatearFecha(iso: string): string {
 
 export function GaleriaAdjuntos({
   cocheId,
+  presupuestoId,
   soloLectura = false,
 }: {
-  cocheId: string
+  cocheId?: string
+  presupuestoId?: string
   soloLectura?: boolean
 }) {
+  const columna = presupuestoId ? 'presupuesto_id' : 'coche_id'
+  const valor = presupuestoId ?? cocheId ?? ''
+
   const [adjuntos, setAdjuntos] = useState<Adjunto[]>([])
   const [urls, setUrls] = useState<Record<string, string>>({})
   const [descripcion, setDescripcion] = useState('')
@@ -29,7 +34,7 @@ export function GaleriaAdjuntos({
     const { data, error } = await supabase
       .from('adjuntos')
       .select('*')
-      .eq('coche_id', cocheId)
+      .eq(columna, valor)
       .order('created_at', { ascending: false })
 
     if (error) return
@@ -39,7 +44,7 @@ export function GaleriaAdjuntos({
       (data ?? []).map(async (a) => [a.id, await urlFirmada(a.archivo_url)] as const)
     )
     setUrls(Object.fromEntries(entradas.filter((e): e is [string, string] => e[1] != null)))
-  }, [cocheId])
+  }, [columna, valor])
 
   useEffect(() => {
     cargar()
@@ -50,12 +55,13 @@ export function GaleriaAdjuntos({
     setSubiendo(true)
     try {
       const id = crypto.randomUUID()
-      const ruta = `adjuntos/${cocheId}/${id}.${extensionDe(archivo.name)}`
+      const carpeta = presupuestoId ? 'presupuestos' : 'adjuntos'
+      const ruta = `${carpeta}/${valor}/${id}.${extensionDe(archivo.name)}`
       await subirArchivo(ruta, archivo)
 
       const { error } = await supabase.from('adjuntos').insert({
         id,
-        coche_id: cocheId,
+        [columna]: valor,
         archivo_url: ruta,
         descripcion: descripcion || null,
       })

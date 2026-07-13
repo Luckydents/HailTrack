@@ -6,7 +6,8 @@ import { useAuth } from '../contexts/AuthContext'
 import { CamposDatosCoche } from '../components/CamposDatosCoche'
 import { SelectorColaboradora } from '../components/SelectorColaboradora'
 import { ModalDanosPanel, type DanosPanel } from '../components/ModalDanosPanel'
-import { exportarPresupuestoPdf } from '../lib/exportarPresupuestoPdf'
+import { exportarPresupuestoPdf, previsualizarPresupuestoPdf } from '../lib/exportarPresupuestoPdf'
+import { PdfPreviewModal } from '../components/PdfPreviewModal'
 import { extraerDatosCoche } from '../lib/extraerDatosCoche'
 import { cocheVacio, type CocheFormulario, type Entidad, type Presupuesto } from '../lib/tipos'
 import {
@@ -48,6 +49,7 @@ export function CrearPresupuesto() {
   const [error, setError] = useState<string | null>(null)
   const [presupuestoGuardado, setPresupuestoGuardado] = useState<Presupuesto | null>(null)
   const [exportando, setExportando] = useState(false)
+  const [pdfUrl, setPdfUrl] = useState<string | null>(null)
 
   useEffect(() => {
     supabase
@@ -210,6 +212,30 @@ export function CrearPresupuesto() {
       .eq('presupuesto_id', presupuestoGuardado.id)
     await exportarPresupuestoPdf(presupuestoGuardado, lineasGuardadas ?? [], datos, clienteEntidad, profile, false)
     setExportando(false)
+  }
+
+  async function handlePrevisualizarPdf() {
+    if (!presupuestoGuardado) return
+    setExportando(true)
+    const { data: lineasGuardadas } = await supabase
+      .from('presupuesto_lineas')
+      .select('*')
+      .eq('presupuesto_id', presupuestoGuardado.id)
+    const url = await previsualizarPresupuestoPdf(
+      presupuestoGuardado,
+      lineasGuardadas ?? [],
+      datos,
+      clienteEntidad,
+      profile,
+      false
+    )
+    setExportando(false)
+    setPdfUrl(url)
+  }
+
+  function cerrarPreview() {
+    if (pdfUrl) URL.revokeObjectURL(pdfUrl)
+    setPdfUrl(null)
   }
 
   if (esEmpresa) {
@@ -448,11 +474,18 @@ export function CrearPresupuesto() {
             <button type="button" className="boton-secundario" disabled={exportando} onClick={handleExportarPdf}>
               {exportando ? 'Generando...' : 'Descargar PDF'}
             </button>
-            <button type="button" onClick={() => navigate(`/coches/${cocheId}`)}>
-              Ver ficha del vehículo →
+            <button type="button" className="boton-secundario" disabled={exportando} onClick={handlePrevisualizarPdf}>
+              {exportando ? 'Generando...' : 'Ver PDF'}
+            </button>
+            <button type="button" onClick={() => navigate(`/presupuestos/${presupuestoGuardado.id}`)}>
+              Ver ficha del presupuesto →
             </button>
           </div>
         </div>
+      )}
+
+      {pdfUrl && (
+        <PdfPreviewModal url={pdfUrl} onCerrar={cerrarPreview} onDescargar={handleExportarPdf} />
       )}
     </div>
   )

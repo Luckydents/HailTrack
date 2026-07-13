@@ -69,14 +69,14 @@ async function dataUrlDeRuta(ruta: string | null): Promise<string | null> {
 
 type DatosVehiculo = Pick<Coche, 'marca' | 'modelo' | 'matricula' | 'color'>
 
-export async function exportarPresupuestoPdf(
+async function construirPresupuestoPdf(
   presupuesto: Presupuesto,
   lineas: PresupuestoLinea[],
   coche: DatosVehiculo,
   cliente: Entidad | null,
   perfilCreador: Profile | null,
   vistaCliente: boolean
-) {
+): Promise<jsPDF> {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' })
   const margen = 16
   let y = 16
@@ -234,6 +234,32 @@ export async function exportarPresupuestoPdf(
   doc.setTextColor(150, 150, 150)
   doc.text('HailTrack © 2026', margen, 287)
 
+  return doc
+}
+
+export async function exportarPresupuestoPdf(
+  presupuesto: Presupuesto,
+  lineas: PresupuestoLinea[],
+  coche: DatosVehiculo,
+  cliente: Entidad | null,
+  perfilCreador: Profile | null,
+  vistaCliente: boolean
+) {
+  const doc = await construirPresupuestoPdf(presupuesto, lineas, coche, cliente, perfilCreador, vistaCliente)
   const fecha = presupuesto.created_at.slice(0, 10)
   doc.save(`${presupuesto.num_presupuesto}-${fecha}${vistaCliente ? '-cliente' : ''}.pdf`)
+}
+
+// Para previsualizar en un <iframe> sin descargar: devuelve una blob URL.
+// El llamador debe revocarla (URL.revokeObjectURL) al cerrar la vista previa.
+export async function previsualizarPresupuestoPdf(
+  presupuesto: Presupuesto,
+  lineas: PresupuestoLinea[],
+  coche: DatosVehiculo,
+  cliente: Entidad | null,
+  perfilCreador: Profile | null,
+  vistaCliente: boolean
+): Promise<string> {
+  const doc = await construirPresupuestoPdf(presupuesto, lineas, coche, cliente, perfilCreador, vistaCliente)
+  return doc.output('bloburl') as unknown as string
 }

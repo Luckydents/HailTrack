@@ -1,0 +1,347 @@
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useNavigate, useParams, Link } from 'react-router-dom'
+import { supabase } from '../lib/supabaseClient'
+import { useAuth } from '../contexts/AuthContext'
+import { formatearEuros } from '../lib/calculo'
+import { exportarPresupuestoPdf, previsualizarPresupuestoPdf } from '../lib/exportarPresupuestoPdf'
+import { CamposDatosCoche } from '../components/CamposDatosCoche'
+import { SelectorColaboradora } from '../components/SelectorColaboradora'
+import { EditarPresupuestoModal } from '../components/EditarPresupuestoModal'
+import { PdfPreviewModal } from '../components/PdfPreviewModal'
+import { GaleriaAdjuntos } from '../components/GaleriaAdjuntos'
+import { Modal } from '../components/Modal'
+import { cocheVacio, type CocheFormulario, type Entidad, type Presupuesto, type PresupuestoLinea } from '../lib/tipos'
+
+export function FichaPresupuesto() {
+  const { id } = useParams()
+  const navigate = useNavigate()
+  const { profile } = useAuth()
+
+  const [presupuesto, setPresupuesto] = useState<Presupuesto | null>(null)
+  const [lineas, setLineas] = useState<PresupuestoLinea[]>([])
+  const [datos, setDatos] = useState<CocheFormulario>(cocheVacio())
+  const [clienteEntidad, setClienteEntidad] = useState<Entidad | null>(null)
+  const [porcentajeManual, setPorcentajeManual] = useState(false)
+  const [observaciones, setObservaciones] = useState('')
+
+  const [cargando, setCargando] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [guardando, setGuardando] = useState(false)
+
+  const [editarAbierto, setEditarAbierto] = useState(false)
+  const [pdfUrl, setPdfUrl] = useState<string | null>(null)
+  const [exportando, setExportando] = useState(false)
+  const [creandoReparacion, setCreandoReparacion] = useState(false)
+  const [confirmandoEliminar, setConfirmandoEliminar] = useState(false)
+  const [eliminando, setEliminando] = useState(false)
+
+  const cargar = useCallback(async () => {
+    setCargando(true)
+    const { data, error } = await supabase
+      .from('presupuestos')
+      .select('*, coches(*)')
+      .eq('id', id)
+      .single()
+
+    if (error || !data) {
+      setError('No se pudo cargar el presupuesto.')
+      setCargando(false)
+      return
+    }
+
+    const { coches: coche, ...pres } = data as Presupuesto & { coches: CocheFormulario & { id: string } }
+    setPresupuesto(pres as Presupuesto)
+    setObservaciones(pres.observaciones ?? '')
+    setDatos(coche)
+
+    const { data: lineasData } = await supabase
+      .from('presupuesto_lineas')
+      .select('*')
+      .eq('presupuesto_id', id)
+    setLineas((lineasData ?? []) as PresupuestoLinea[])
+    setCargando(false)
+  }, [id])
+
+  useEffect(() => {
+    cargar()
+  }, [cargar])
+
+  useEffect(() => {
+    if (!datos.cliente_id) {
+      setClienteEntidad(null)
+      return
+    }
+    supabase
+      .from('clientes')
+      .select('*')
+      .eq('id', datos.cliente_id)
+      .single()
+      .then(({ data }) => setClienteEntidad(data ?? null))
+  }, [datos.cliente_id])
+
+  function actualizar<K extends keyof CocheFormulario>(campo: K, valor: CocheFormulario[K]) {
+    setDatos((prev) => ({ ...prev, [campo]: valor }))
+  }
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault()
+    if (!presupuesto) return
+    setError(null)
+    setGuardando(true)
+
+    const { error: errorCoche } = await supabase
+      .from('coches')
+      .update(datos)
+      .eq('id', presupuesto.coche_id)
+
+    const { error: errorPresupuesto } = await supabase
+      .from('presupuestos')
+      .update({
+        empresa_colaboradora_id: presupuesto.empresa_colaboradora_id,
+        observaciones: observaciones || null,
+      })
+      .eq('id', presupuesto.id)
+
+    setGuardando(false)
+
+    if (errorCoche || errorPresupuesto) {
+      setError('No se pudo guardar: ' + (errorCoche?.message ?? errorPresupuesto?.message))
+      return
+    }
+  }
+
+  async function handleExportarPdf() {
+    if (!presupuesto) return
+    setExportando(true)
+    await exportarPresupuestoPdf(presupuesto, lineas, datos, clienteEntidad, profile, false)
+    setExportando(false)
+  }
+
+  async function handlePrevisualizar() {
+    if (!presupuesto) return
+    setExportando(true)
+    const url = await previsualizarPresupuestoPdf(presupuesto, lineas, datos, clienteEntidad, profile, false)
+    setExportando(false)
+    setPdfUrl(url)
+  }
+
+  function cerrarPreview() {
+    if (pdfUrl) URL.revokeObjectURL(pdfUrl)
+    setPdfUrl(null)
+  }
+
+  async function crearFichaReparacion() {
+    if (!presupuesto) return
+    setCreandoReparacion(true)
+    const { error } = await supabase
+      .from('coches')
+      .update({ es_reparacion_activa: true })
+      .eq('id', presupuesto.coche_id)
+    setCreandoReparacion(false)
+    if (error) {
+      setError('No se pudo crear la ficha de reparación: ' + error.message)
+      return
+    }
+    navigate(`/coches/${presupuesto.coche_id}`)
+  }
+
+  async function handleEliminar() {
+    if (!presupuesto) return
+    setEliminando(true)
+    await supabase.from('presupuesto_lineas').delete().eq('presupuesto_id', presupuesto.id)
+    await supabase.from('presupuestos').delete().eq('id', presupuesto.id)
+    await supabase.from('coches').delete().eq('id', presupuesto.coche_id)
+    setEliminando(false)
+    navigate('/presupuestos')
+  }
+
+  if (cargando) return <p className="mensaje-carga">Cargando...</p>
+  if (!presupuesto) {
+    return (
+      <div className="pantalla">
+        <header className="cabecera-pagina">
+          <Link to="/presupuestos" className="enlace-volver">
+            ← Volver
+          </Link>
+          <h1>Ficha de presupuesto</h1>
+        </header>
+        <p className="mensaje-error">{error ?? 'No se encontró el presupuesto.'}</p>
+      </div>
+    )
+  }
+
+  const impuestosPct = profile?.impuestos_pct ?? 0
+  const importeImpuestos = presupuesto.total_facturar * (impuestosPct / 100)
+  const totalConImpuestos = presupuesto.total_facturar + importeImpuestos
+
+  return (
+    <div className="pantalla">
+      <header className="cabecera-pagina">
+        <Link to="/presupuestos" className="enlace-volver">
+          ← Volver
+        </Link>
+        <h1>Ficha de presupuesto</h1>
+        <div className="acciones-lista">
+          {datos.es_reparacion_activa ? (
+            <Link to={`/coches/${presupuesto.coche_id}`} className="boton-secundario">
+              Ver ficha de reparación →
+            </Link>
+          ) : (
+            <button type="button" disabled={creandoReparacion} onClick={crearFichaReparacion}>
+              {creandoReparacion ? 'Creando...' : 'Crear ficha de reparación'}
+            </button>
+          )}
+          <button
+            type="button"
+            className="boton-peligro"
+            disabled={eliminando}
+            onClick={() => setConfirmandoEliminar(true)}
+          >
+            {eliminando ? 'Eliminando...' : 'Eliminar ficha de presupuesto'}
+          </button>
+        </div>
+      </header>
+
+      {confirmandoEliminar && (
+        <Modal titulo="Eliminar ficha de presupuesto" onCerrar={() => setConfirmandoEliminar(false)}>
+          <p>¿Eliminar ficha y presupuesto? Esta acción no se puede deshacer.</p>
+          <div className="acciones-lista">
+            <button type="button" className="boton-peligro" disabled={eliminando} onClick={handleEliminar}>
+              {eliminando ? 'Eliminando...' : 'Sí, eliminar'}
+            </button>
+            <button
+              type="button"
+              className="boton-secundario"
+              onClick={() => setConfirmandoEliminar(false)}
+            >
+              Cancelar
+            </button>
+          </div>
+        </Modal>
+      )}
+
+      <form className="tarjeta formulario-ficha" onSubmit={handleSubmit}>
+        <fieldset>
+          <legend>Datos del presupuesto</legend>
+          <label>
+            Nº presupuesto
+            <input value={presupuesto.num_presupuesto} disabled />
+          </label>
+          <SelectorColaboradora
+            valor={presupuesto.empresa_colaboradora_id}
+            onCambiar={(colabId) =>
+              setPresupuesto((prev) => (prev ? { ...prev, empresa_colaboradora_id: colabId } : prev))
+            }
+          />
+        </fieldset>
+
+        <CamposDatosCoche
+          datos={datos}
+          actualizar={actualizar}
+          cocheId={presupuesto.coche_id}
+          porcentajeManual={porcentajeManual}
+          setPorcentajeManual={setPorcentajeManual}
+          contexto="presupuesto"
+        />
+
+        <fieldset>
+          <legend>Presupuesto</legend>
+          {lineas.length === 0 ? (
+            <p className="nota-campo">No se ha añadido ningún daño.</p>
+          ) : (
+            <div className="tabla-scroll">
+              <table className="tabla-empresas">
+                <thead>
+                  <tr>
+                    <th>Panel</th>
+                    <th>S</th>
+                    <th>M</th>
+                    <th>L</th>
+                    <th>XL</th>
+                    <th>Factor</th>
+                    <th>Subtotal</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {lineas.map((l) => (
+                    <tr key={l.id}>
+                      <td>{l.panel}</td>
+                      <td>{l.golpes_s || ''}</td>
+                      <td>{l.golpes_m || ''}</td>
+                      <td>{l.golpes_l || ''}</td>
+                      <td>{l.golpes_xl || ''}</td>
+                      <td>
+                        {[l.factor_aluminum && 'ALU', l.factor_push_to_paint && 'PTP', l.factor_pegamento && 'GPR']
+                          .filter(Boolean)
+                          .join(' ')}
+                      </td>
+                      <td>{formatearEuros(l.subtotal_panel)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          <p className="nota-campo">Descuento: {presupuesto.descuento_pct}%</p>
+          {impuestosPct > 0 && <p className="nota-campo">Impuestos: {impuestosPct}%</p>}
+
+          <div className="precio-destacado">
+            <span>Total a facturar</span>
+            <strong>{formatearEuros(totalConImpuestos)}</strong>
+          </div>
+
+          <div className="acciones-lista">
+            <button type="button" className="boton-secundario" onClick={() => setEditarAbierto(true)}>
+              Editar presupuesto
+            </button>
+            <button type="button" className="boton-secundario" disabled={exportando} onClick={handlePrevisualizar}>
+              {exportando ? 'Generando...' : 'Previsualizar PDF'}
+            </button>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Observaciones y adjuntos</legend>
+          <label>
+            <textarea
+              rows={3}
+              value={observaciones}
+              onChange={(e) => setObservaciones(e.target.value)}
+              placeholder="Notas exclusivas de este presupuesto..."
+            />
+          </label>
+          <GaleriaAdjuntos presupuestoId={presupuesto.id} />
+        </fieldset>
+
+        {error && <p className="mensaje-error">{error}</p>}
+
+        <div className="acciones-lista">
+          <button type="submit" disabled={guardando}>
+            {guardando ? 'Guardando...' : 'Guardar'}
+          </button>
+          <button type="button" className="boton-secundario" disabled={exportando} onClick={handleExportarPdf}>
+            {exportando ? 'Generando...' : 'Descargar PDF'}
+          </button>
+        </div>
+      </form>
+
+      {editarAbierto && (
+        <EditarPresupuestoModal
+          presupuesto={presupuesto}
+          lineasIniciales={lineas}
+          onCerrar={() => setEditarAbierto(false)}
+          onGuardado={(actualizado) => {
+            setPresupuesto(actualizado)
+            setEditarAbierto(false)
+            cargar()
+          }}
+        />
+      )}
+
+      {pdfUrl && (
+        <PdfPreviewModal url={pdfUrl} onCerrar={cerrarPreview} onDescargar={handleExportarPdf} />
+      )}
+    </div>
+  )
+}

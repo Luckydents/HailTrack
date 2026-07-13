@@ -2,13 +2,15 @@ import { useEffect, useMemo, useState, type MouseEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { formatearEuros } from '../lib/calculo'
-import type { EstadoPresupuesto, EstadoTrabajo, Presupuesto } from '../lib/tipos'
+import { exportarPresupuestoPdf } from '../lib/exportarPresupuestoPdf'
+import type { EstadoPresupuesto, EstadoTrabajo, Presupuesto, Profile } from '../lib/tipos'
 
 interface PresupuestoConCoche extends Presupuesto {
   coches: {
     matricula: string | null
     marca: string | null
     modelo: string | null
+    color: string | null
     bastidor: string | null
     es_reparacion_activa: boolean
   } | null
@@ -43,6 +45,7 @@ export function Presupuestos() {
   const [error, setError] = useState<string | null>(null)
   const [busqueda, setBusqueda] = useState('')
   const [creandoId, setCreandoId] = useState<string | null>(null)
+  const [exportandoId, setExportandoId] = useState<string | null>(null)
 
   useEffect(() => {
     cargar()
@@ -51,7 +54,7 @@ export function Presupuestos() {
   function cargar() {
     supabase
       .from('presupuestos')
-      .select('*, coches(matricula, marca, modelo, bastidor, es_reparacion_activa)')
+      .select('*, coches(matricula, marca, modelo, color, bastidor, es_reparacion_activa)')
       .order('created_at', { ascending: false })
       .then(({ data, error }) => {
         if (error) setError('No se pudieron cargar los presupuestos.')
@@ -67,6 +70,25 @@ export function Presupuestos() {
     await supabase.from('coches').update({ es_reparacion_activa: true }).eq('id', p.coche_id)
     setCreandoId(null)
     navigate(`/coches/${p.coche_id}`)
+  }
+
+  async function descargarPdf(e: MouseEvent, p: PresupuestoConCoche) {
+    e.preventDefault()
+    e.stopPropagation()
+    setExportandoId(p.id)
+    const [{ data: lineasGuardadas }, { data: perfilCreador }] = await Promise.all([
+      supabase.from('presupuesto_lineas').select('*').eq('presupuesto_id', p.id),
+      supabase.from('profiles').select('*').eq('id', p.creado_por).maybeSingle(),
+    ])
+    await exportarPresupuestoPdf(
+      p,
+      lineasGuardadas ?? [],
+      p.coches ?? { marca: null, modelo: null, matricula: null, color: null },
+      null,
+      (perfilCreador as Profile) ?? null,
+      false
+    )
+    setExportandoId(null)
   }
 
   const presupuestosVisibles = useMemo(() => {
@@ -114,7 +136,7 @@ export function Presupuestos() {
       {presupuestosVisibles.length > 0 && (
         <div className="lista-presupuestos">
           {presupuestosVisibles.map((p) => (
-            <Link key={p.id} to={`/coches/${p.coche_id}`} className="tarjeta-presupuesto">
+            <Link key={p.id} to={`/presupuestos/${p.id}`} className="tarjeta-presupuesto">
               <div className="cabecera-presupuesto">
                 <strong>{p.num_presupuesto}</strong>
                 <span className="nota-campo">
@@ -128,16 +150,26 @@ export function Presupuestos() {
               <p className="nota-campo">
                 {formatearFecha(p.created_at)} · Total: <strong>{formatearEuros(p.total_facturar)}</strong>
               </p>
-              {p.coches && !p.coches.es_reparacion_activa && (
+              <div className="acciones-lista">
                 <button
                   type="button"
                   className="boton-secundario boton-pequeno"
-                  disabled={creandoId === p.id}
-                  onClick={(e) => crearFichaReparacion(e, p)}
+                  disabled={exportandoId === p.id}
+                  onClick={(e) => descargarPdf(e, p)}
                 >
-                  {creandoId === p.id ? 'Creando...' : 'Crear ficha de reparación'}
+                  {exportandoId === p.id ? 'Generando...' : 'Descargar PDF'}
                 </button>
-              )}
+                {p.coches && !p.coches.es_reparacion_activa && (
+                  <button
+                    type="button"
+                    className="boton-secundario boton-pequeno"
+                    disabled={creandoId === p.id}
+                    onClick={(e) => crearFichaReparacion(e, p)}
+                  >
+                    {creandoId === p.id ? 'Creando...' : 'Crear ficha de reparación'}
+                  </button>
+                )}
+              </div>
             </Link>
           ))}
         </div>
