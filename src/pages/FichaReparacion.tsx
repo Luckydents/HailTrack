@@ -1,11 +1,11 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useNavigate, useParams, Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { calcularPrecioAFacturar, formatearEuros } from '../lib/calculo'
 import { subirArchivo, extensionDe, borrarArchivo } from '../lib/storage'
 import { capitalizarPalabras } from '../lib/texto'
 import { aInputDate, deInputDate, hoyInputDate } from '../lib/fechas'
-import { reparacionVacia, type ReparacionFormulario, type Entidad } from '../lib/tipos'
+import { reparacionVacia, type ReparacionFormulario, type Entidad, type Presupuesto } from '../lib/tipos'
 import { useAuth } from '../contexts/AuthContext'
 import { CampoFoto } from '../components/CampoFoto'
 import { GaleriaAdjuntos } from '../components/GaleriaAdjuntos'
@@ -32,6 +32,7 @@ export function FichaReparacion() {
   const [eliminando, setEliminando] = useState(false)
   const [confirmandoEliminar, setConfirmandoEliminar] = useState(false)
   const [clienteEntidad, setClienteEntidad] = useState<Entidad | null>(null)
+  const [presupuestosVinculados, setPresupuestosVinculados] = useState<Presupuesto[]>([])
 
   function agregarAdjuntoPendiente(archivo: File, descripcion: string) {
     const previewUrl = URL.createObjectURL(archivo)
@@ -83,6 +84,20 @@ export function FichaReparacion() {
       .single()
       .then(({ data }) => setClienteEntidad(data ?? null))
   }, [datos.cliente_id])
+
+  const cargarPresupuestos = useCallback(async () => {
+    if (esNuevo) return
+    const { data } = await supabase
+      .from('presupuestos')
+      .select('*')
+      .eq('coche_id', cocheId)
+      .order('created_at', { ascending: false })
+    setPresupuestosVinculados((data ?? []) as Presupuesto[])
+  }, [cocheId, esNuevo])
+
+  useEffect(() => {
+    cargarPresupuestos()
+  }, [cargarPresupuestos])
 
   function marcarEnviado(marcado: boolean) {
     if (marcado && !datos.facturado) {
@@ -142,8 +157,11 @@ export function FichaReparacion() {
     navigate('/')
   }
 
-  const precioAFacturar = calcularPrecioAFacturar(datos)
-  const tienePresupuesto = datos.precio_total != null
+  const presupuestoVinculado = presupuestosVinculados[0] ?? null
+  const precioAFacturar = presupuestoVinculado
+    ? presupuestoVinculado.total_facturar
+    : calcularPrecioAFacturar(datos)
+  const tienePresupuesto = presupuestoVinculado != null || datos.precio_total != null
   const esReparacionActiva = datos.es_reparacion_activa
   // La empresa (catálogo o colaboradora) es siempre opcional — solo el
   // cliente es obligatorio para guardar la ficha.
@@ -276,8 +294,6 @@ export function FichaReparacion() {
       )}
 
       <form className="tarjeta formulario-ficha" onSubmit={handleSubmit}>
-        {esNuevo && <BuscadorPresupuestos />}
-
         {!esNuevo && !esReparacionActiva && (
           <p className="nota-campo">
             Este vehículo todavía no tiene ficha de reparación — solo existe el presupuesto. Pulsa
@@ -303,11 +319,11 @@ export function FichaReparacion() {
             !esNuevo ? (
               <div className="fotos-coche">
                 <div>
-                  <span className="etiqueta-galeria">Fotos lateral izquierdo</span>
+                  <span className="etiqueta-galeria">Foto lateral izquierdo</span>
                   <GaleriaAdjuntos cocheId={cocheId} categoria="lateral_izquierdo" soloLectura={esEmpresa} />
                 </div>
                 <div>
-                  <span className="etiqueta-galeria">Fotos lateral derecho</span>
+                  <span className="etiqueta-galeria">Foto lateral derecho</span>
                   <GaleriaAdjuntos cocheId={cocheId} categoria="lateral_derecho" soloLectura={esEmpresa} />
                 </div>
               </div>
@@ -317,65 +333,92 @@ export function FichaReparacion() {
 
         <fieldset disabled={esEmpresa}>
           <legend>Presupuesto</legend>
-          <p className="nota-campo">
-            El presupuesto es opcional al crear la ficha de reparación. Puedes añadirlo o corregirlo aquí.
-          </p>
 
-          <CampoFoto
-            label="Foto o PDF del presupuesto"
-            ruta={datos.presupuesto_url}
-            cocheId={cocheId}
-            nombreArchivo="presupuesto"
-            accept="image/*,application/pdf"
-            soloLectura={esEmpresa}
-            onSubido={(ruta) => actualizar('presupuesto_url', ruta)}
-          />
+          {!presupuestoVinculado && <BuscadorPresupuestos />}
 
-          <div className="grid-campos">
-            <label>
-              Nº presupuesto
-              <input
-                name="num_presupuesto"
-                value={datos.num_presupuesto ?? ''}
-                onChange={(e) => actualizar('num_presupuesto', e.target.value || null)}
+          {presupuestoVinculado ? (
+            <>
+              <ListaPresupuestos
+                presupuestos={presupuestosVinculados}
+                coche={datos}
+                cliente={clienteEntidad}
+                onCambio={cargarPresupuestos}
               />
-            </label>
-            <label>
-              Precio total (€)
-              <input
-                name="precio_total"
-                type="number"
-                step="0.01"
-                value={datos.precio_total ?? ''}
-                onChange={(e) =>
-                  actualizar('precio_total', e.target.value === '' ? null : Number(e.target.value))
-                }
+              <div className="fotos-coche">
+                <div>
+                  <span className="etiqueta-galeria">Foto lateral izquierdo</span>
+                  <GaleriaAdjuntos
+                    presupuestoId={presupuestoVinculado.id}
+                    categoria="lateral_izquierdo"
+                    soloLectura={esEmpresa}
+                  />
+                </div>
+                <div>
+                  <span className="etiqueta-galeria">Foto lateral derecho</span>
+                  <GaleriaAdjuntos
+                    presupuestoId={presupuestoVinculado.id}
+                    categoria="lateral_derecho"
+                    soloLectura={esEmpresa}
+                  />
+                </div>
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="nota-campo">
+                El presupuesto es opcional al crear la ficha de reparación. Puedes añadirlo o corregirlo aquí.
+              </p>
+
+              <CampoFoto
+                label="Foto o PDF del presupuesto"
+                ruta={datos.presupuesto_url}
+                cocheId={cocheId}
+                nombreArchivo="presupuesto"
+                accept="image/*,application/pdf"
+                soloLectura={esEmpresa}
+                onSubido={(ruta) => actualizar('presupuesto_url', ruta)}
               />
-            </label>
-            <label>
-              Precio desmontaje (€)
-              <input
-                name="precio_desmontaje"
-                type="number"
-                step="0.01"
-                value={datos.precio_desmontaje ?? ''}
-                onChange={(e) =>
-                  actualizar(
-                    'precio_desmontaje',
-                    e.target.value === '' ? null : Number(e.target.value)
-                  )
-                }
-              />
-            </label>
-          </div>
+
+              <div className="grid-campos">
+                <label>
+                  Nº presupuesto
+                  <input
+                    name="num_presupuesto"
+                    value={datos.num_presupuesto ?? ''}
+                    onChange={(e) => actualizar('num_presupuesto', e.target.value || null)}
+                  />
+                </label>
+                <label>
+                  Precio total (€)
+                  <input
+                    name="precio_total"
+                    type="number"
+                    step="0.01"
+                    value={datos.precio_total ?? ''}
+                    onChange={(e) =>
+                      actualizar('precio_total', e.target.value === '' ? null : Number(e.target.value))
+                    }
+                  />
+                </label>
+                <label>
+                  Precio desmontaje (€)
+                  <input
+                    name="precio_desmontaje"
+                    type="number"
+                    step="0.01"
+                    value={datos.precio_desmontaje ?? ''}
+                    onChange={(e) =>
+                      actualizar(
+                        'precio_desmontaje',
+                        e.target.value === '' ? null : Number(e.target.value)
+                      )
+                    }
+                  />
+                </label>
+              </div>
+            </>
+          )}
         </fieldset>
-
-        {!esNuevo && (
-          <fieldset>
-            <legend>Presupuestos</legend>
-            <ListaPresupuestos cocheId={cocheId} coche={datos} cliente={clienteEntidad} />
-          </fieldset>
-        )}
 
         {esReparacionActiva && (
           <fieldset disabled={esEmpresa}>

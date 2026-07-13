@@ -26,7 +26,7 @@ export function SelectorColaboradora({ valor, onCambiar }: Props) {
         <option value="">Sin empresa colaboradora</option>
         {colaboradoras.map((c) => (
           <option key={c.contraparte_id} value={c.contraparte_id}>
-            {c.contraparte_email}
+            {c.contraparte_nombre || c.contraparte_email}
           </option>
         ))}
       </select>

@@ -67,8 +67,8 @@ export function SelectorCampana({ valor, onCambiar }: Props) {
         </select>
       </label>
 
-      <button type="button" className="boton-enlace" onClick={abrirModal}>
-        + Crear campaña nueva
+      <button type="button" className="boton-enlace" onClick={abrirModal} aria-label="Crear campaña nueva">
+        +
       </button>
 
       {modalAbierto && (

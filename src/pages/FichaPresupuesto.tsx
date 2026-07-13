@@ -250,11 +250,11 @@ export function FichaPresupuesto() {
           extraFotos={
             <div className="fotos-coche">
               <div>
-                <span className="etiqueta-galeria">Fotos lateral izquierdo</span>
+                <span className="etiqueta-galeria">Foto lateral izquierdo</span>
                 <GaleriaAdjuntos presupuestoId={presupuesto.id} categoria="lateral_izquierdo" />
               </div>
               <div>
-                <span className="etiqueta-galeria">Fotos lateral derecho</span>
+                <span className="etiqueta-galeria">Foto lateral derecho</span>
                 <GaleriaAdjuntos presupuestoId={presupuesto.id} categoria="lateral_derecho" />
               </div>
             </div>
@@ -340,7 +340,7 @@ export function FichaPresupuesto() {
               Editar presupuesto
             </button>
             <button type="button" className="boton-secundario" disabled={exportando} onClick={handlePrevisualizar}>
-              {exportando ? 'Generando...' : 'Previsualizar PDF'}
+              {exportando ? 'Generando...' : 'Ver presupuesto'}
             </button>
           </div>
         </fieldset>

@@ -10,6 +10,15 @@ import { Modal } from '../components/Modal'
 import type { Reparacion, Entidad } from '../lib/tipos'
 
 type AccionLote = 'facturado' | 'enviado' | 'pagado' | 'factura' | 'porcentaje' | null
+type CategoriaTotal = 'generado' | 'facturado' | 'cobrado' | 'porCobrar' | 'sinFacturar'
+
+const ETIQUETA_CATEGORIA_TOTAL: Record<CategoriaTotal, string> = {
+  generado: 'Total generado',
+  facturado: 'Total facturado',
+  cobrado: 'Total cobrado',
+  porCobrar: 'Total por cobrar',
+  sinFacturar: 'Total sin facturar',
+}
 
 const ETIQUETA_ACCION: Record<Exclude<AccionLote, null>, string> = {
   facturado: 'marcar como facturado',
@@ -35,6 +44,7 @@ export function ListaReparaciones() {
   const [busqueda, setBusqueda] = useState('')
   const [soloSinPresupuesto, setSoloSinPresupuesto] = useState(false)
   const [filtroTotal, setFiltroTotal] = useState<string | null>(null)
+  const [filtroCategoria, setFiltroCategoria] = useState<CategoriaTotal | null>(null)
   const [ordenColumna, setOrdenColumna] = useState<'matricula' | 'coche' | 'total' | null>(null)
   const [ordenAsc, setOrdenAsc] = useState(true)
 
@@ -95,6 +105,16 @@ export function ListaReparaciones() {
     return cochesFiltrados.filter((c) => {
       if (soloSinPresupuesto && c.precio_total != null) return false
       if (filtroTotal != null && formatearEuros(calcularPrecioAFacturar(c)) !== filtroTotal) return false
+
+      if (filtroCategoria) {
+        const precio = calcularPrecioAFacturar(c)
+        if (precio == null) return false
+        if (filtroCategoria === 'facturado' && !c.facturado) return false
+        if (filtroCategoria === 'cobrado' && !c.pagado) return false
+        if (filtroCategoria === 'porCobrar' && (!c.facturado || c.pagado)) return false
+        if (filtroCategoria === 'sinFacturar' && c.facturado) return false
+      }
+
       if (!texto) return true
       return (
         (c.matricula ?? '').toLowerCase().includes(texto) ||
@@ -105,10 +125,14 @@ export function ListaReparaciones() {
         (c.num_presupuesto ?? '').toLowerCase().includes(texto)
       )
     })
-  }, [cochesFiltrados, soloSinPresupuesto, filtroTotal, busqueda])
+  }, [cochesFiltrados, soloSinPresupuesto, filtroTotal, filtroCategoria, busqueda])
 
   function alternarFiltroTotal(valorFormateado: string) {
     setFiltroTotal((actual) => (actual === valorFormateado ? null : valorFormateado))
+  }
+
+  function alternarFiltroCategoria(categoria: CategoriaTotal) {
+    setFiltroCategoria((actual) => (actual === categoria ? null : categoria))
   }
 
   function alternarOrden(columna: 'matricula' | 'coche' | 'total') {
@@ -273,27 +297,65 @@ export function ListaReparaciones() {
       </header>
 
       <div className="barra-totales">
-        <div className="stat stat-generado">
+        <button
+          type="button"
+          className={
+            'stat stat-generado' + (filtroCategoria === 'generado' ? ' activo' : '')
+          }
+          onClick={() => alternarFiltroCategoria('generado')}
+        >
           <span>Total generado</span>
           <strong>{formatearEuros(totales.generado)}</strong>
-        </div>
-        <div className="stat stat-facturado">
+        </button>
+        <button
+          type="button"
+          className={
+            'stat stat-facturado' + (filtroCategoria === 'facturado' ? ' activo' : '')
+          }
+          onClick={() => alternarFiltroCategoria('facturado')}
+        >
           <span>Total facturado</span>
           <strong>{formatearEuros(totales.facturado)}</strong>
-        </div>
-        <div className="stat stat-cobrado">
+        </button>
+        <button
+          type="button"
+          className={'stat stat-cobrado' + (filtroCategoria === 'cobrado' ? ' activo' : '')}
+          onClick={() => alternarFiltroCategoria('cobrado')}
+        >
           <span>Total cobrado</span>
           <strong>{formatearEuros(totales.cobrado)}</strong>
-        </div>
-        <div className="stat stat-por-cobrar">
+        </button>
+        <button
+          type="button"
+          className={
+            'stat stat-por-cobrar' + (filtroCategoria === 'porCobrar' ? ' activo' : '')
+          }
+          onClick={() => alternarFiltroCategoria('porCobrar')}
+        >
           <span>Total por cobrar</span>
           <strong>{formatearEuros(totales.porCobrar)}</strong>
-        </div>
-        <div className="stat stat-sin-facturar">
+        </button>
+        <button
+          type="button"
+          className={
+            'stat stat-sin-facturar' + (filtroCategoria === 'sinFacturar' ? ' activo' : '')
+          }
+          onClick={() => alternarFiltroCategoria('sinFacturar')}
+        >
           <span>Total sin facturar</span>
           <strong>{formatearEuros(totales.noFacturado)}</strong>
-        </div>
+        </button>
       </div>
+
+      {filtroCategoria && (
+        <button
+          type="button"
+          className="badge-filtro-total"
+          onClick={() => setFiltroCategoria(null)}
+        >
+          Filtrado por {ETIQUETA_CATEGORIA_TOTAL[filtroCategoria]} ✕
+        </button>
+      )}
 
       <button
         type="button"

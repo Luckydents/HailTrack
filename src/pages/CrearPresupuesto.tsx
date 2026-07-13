@@ -279,13 +279,12 @@ export function CrearPresupuesto() {
             porcentajeManual={porcentajeManual}
             setPorcentajeManual={setPorcentajeManual}
             contexto="presupuesto"
+            extraDatosGenerales={
+              !esEmpresa ? (
+                <SelectorColaboradora valor={colaboradoraId} onCambiar={setColaboradoraId} />
+              ) : undefined
+            }
           />
-          {!esEmpresa && (
-            <fieldset>
-              <legend>Empresa colaboradora</legend>
-              <SelectorColaboradora valor={colaboradoraId} onCambiar={setColaboradoraId} />
-            </fieldset>
-          )}
           <div className="acciones-lista">
             <button
               type="button"

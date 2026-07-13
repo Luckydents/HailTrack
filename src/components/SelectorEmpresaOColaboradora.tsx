@@ -125,8 +125,8 @@ export function SelectorEmpresaOColaboradora({
         </select>
       </label>
 
-      <button type="button" className="boton-enlace" onClick={abrirModal}>
-        + Crear empresa nueva
+      <button type="button" className="boton-enlace" onClick={abrirModal} aria-label="Crear empresa nueva">
+        +
       </button>
 
       {modalAbierto && (

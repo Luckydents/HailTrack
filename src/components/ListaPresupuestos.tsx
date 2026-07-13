@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { formatearEuros } from '../lib/calculo'
 import { exportarPresupuestoPdf } from '../lib/exportarPresupuestoPdf'
@@ -37,34 +37,19 @@ function formatearFecha(iso: string): string {
 type DatosVehiculo = Pick<Reparacion, 'marca' | 'modelo' | 'matricula' | 'color'>
 
 export function ListaPresupuestos({
-  cocheId,
+  presupuestos,
   coche,
   cliente,
+  onCambio,
 }: {
-  cocheId: string
+  presupuestos: Presupuesto[]
   coche: DatosVehiculo
   cliente: Entidad | null
+  onCambio: () => void
 }) {
-  const [presupuestos, setPresupuestos] = useState<Presupuesto[]>([])
-  const [cargando, setCargando] = useState(true)
   const [exportandoId, setExportandoId] = useState<string | null>(null)
   const [borrando, setBorrando] = useState<Presupuesto | null>(null)
   const [error, setError] = useState<string | null>(null)
-
-  const cargar = useCallback(async () => {
-    const { data, error } = await supabase
-      .from('presupuestos')
-      .select('*')
-      .eq('coche_id', cocheId)
-      .order('created_at', { ascending: false })
-
-    if (!error) setPresupuestos(data ?? [])
-    setCargando(false)
-  }, [cocheId])
-
-  useEffect(() => {
-    cargar()
-  }, [cargar])
 
   async function actualizar(id: string, cambios: Partial<Presupuesto>) {
     setError(null)
@@ -73,7 +58,7 @@ export function ListaPresupuestos({
       setError('No se pudo actualizar: ' + error.message)
       return
     }
-    setPresupuestos((prev) => prev.map((p) => (p.id === id ? { ...p, ...cambios } : p)))
+    onCambio()
   }
 
   async function eliminar() {
@@ -81,7 +66,7 @@ export function ListaPresupuestos({
     await supabase.from('presupuesto_lineas').delete().eq('presupuesto_id', borrando.id)
     await supabase.from('presupuestos').delete().eq('id', borrando.id)
     setBorrando(null)
-    await cargar()
+    onCambio()
   }
 
   async function exportar(presupuesto: Presupuesto, vistaCliente: boolean) {
@@ -107,8 +92,6 @@ export function ListaPresupuestos({
       setExportandoId(null)
     }
   }
-
-  if (cargando) return null
 
   return (
     <div className="lista-presupuestos">
@@ -177,7 +160,7 @@ export function ListaPresupuestos({
             </label>
           </div>
 
-          <p className="nota-campo">Total a facturar: <strong>{formatearEuros(p.total_facturar)}</strong></p>
+          <p className="nota-campo">Total: <strong>{formatearEuros(p.total_facturar)}</strong></p>
 
           <div className="acciones-lista">
             <button

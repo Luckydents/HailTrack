@@ -94,8 +94,8 @@ export function SelectorEntidad({ tabla, etiqueta, valor, onCambiar, requerido =
         </select>
       </label>
 
-      <button type="button" className="boton-enlace" onClick={abrirModal}>
-        + Crear {etiqueta.toLowerCase()} {nuevaPalabra}
+      <button type="button" className="boton-enlace" onClick={abrirModal} aria-label={`Crear ${etiqueta.toLowerCase()} ${nuevaPalabra}`}>
+        +
       </button>
 
       {modalAbierto && (
