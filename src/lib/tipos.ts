@@ -102,12 +102,15 @@ export interface ColaboracionConContraparte {
   contraparte_email: string
 }
 
+export type CategoriaAdjunto = 'lateral_izquierdo' | 'lateral_derecho'
+
 export interface Adjunto {
   id: string
   coche_id: string | null
   presupuesto_id: string | null
   archivo_url: string
   descripcion: string | null
+  categoria: CategoriaAdjunto | null
   created_at: string
 }
 

@@ -4,10 +4,18 @@ import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../contexts/AuthContext'
 import { capitalizarPalabras } from '../lib/texto'
 import { CampoFoto } from '../components/CampoFoto'
+import { Modal } from '../components/Modal'
 import type { DatosFiscales } from '../lib/tipos'
 
 function datosFiscalesVacios(): DatosFiscales {
   return { calle: '', ciudad: '', codigo_postal: '', provincia: '', pais: '' }
+}
+
+// Mismo cálculo que el trigger generar_num_presupuesto() en Supabase: 2
+// primeras letras, mayúsculas, sin acentos ni símbolos, rellenado con X.
+function prefijoDe(nombreFiscal: string): string {
+  const letras = nombreFiscal.replace(/[^a-zA-Z]/g, '').toUpperCase()
+  return letras.slice(0, 2).padEnd(2, 'X')
 }
 
 export function Perfil() {
@@ -18,6 +26,10 @@ export function Perfil() {
   const [email, setEmail] = useState(session?.user.email ?? '')
   const [nombre, setNombre] = useState((session?.user.user_metadata?.nombre as string) ?? '')
   const [nombreFiscal, setNombreFiscal] = useState('')
+  const [nombreFiscalOriginal, setNombreFiscalOriginal] = useState('')
+  const [avisoCambioPrefijo, setAvisoCambioPrefijo] = useState<{ antes: string; despues: string } | null>(
+    null
+  )
   const [password, setPassword] = useState('')
   const [confirmarPassword, setConfirmarPassword] = useState('')
   const [guardando, setGuardando] = useState(false)
@@ -47,6 +59,7 @@ export function Perfil() {
     setDatosFiscales({ ...datosFiscalesVacios(), ...(profile.datos_fiscales ?? {}) })
     setImpuestosPct(profile.impuestos_pct ?? 0)
     setNombreFiscal(profile.nombre_fiscal ?? '')
+    setNombreFiscalOriginal(profile.nombre_fiscal ?? '')
     setPerfilCargado(true)
   }, [profile, perfilCargado])
 
@@ -68,6 +81,31 @@ export function Perfil() {
       return
     }
 
+    if (
+      nombreFiscalOriginal.trim() &&
+      nombreFiscal.trim() &&
+      prefijoDe(nombreFiscal) !== prefijoDe(nombreFiscalOriginal)
+    ) {
+      setAvisoCambioPrefijo({ antes: prefijoDe(nombreFiscalOriginal), despues: prefijoDe(nombreFiscal) })
+      return
+    }
+
+    await guardarCambios()
+  }
+
+  function confirmarCambioPrefijo() {
+    setAvisoCambioPrefijo(null)
+    guardarCambios()
+  }
+
+  function cancelarCambioPrefijo() {
+    setNombreFiscal(nombreFiscalOriginal)
+    setAvisoCambioPrefijo(null)
+  }
+
+  async function guardarCambios() {
+    setError(null)
+    setExito(null)
     setGuardando(true)
 
     // Importante: se guarda primero la tabla profiles y solo después se llama a
@@ -110,13 +148,18 @@ export function Perfil() {
       return
     }
 
+    const cambioNombreFiscal = nombreFiscal !== nombreFiscalOriginal
+
     setGuardando(false)
     setPassword('')
     setConfirmarPassword('')
+    setNombreFiscalOriginal(nombreFiscal)
     setExito(
       cambios.email
         ? 'Guardado. Revisa tu email para confirmar el cambio de dirección.'
-        : 'Cambios guardados.'
+        : cambioNombreFiscal
+          ? 'Nombre fiscal actualizado.'
+          : 'Cambios guardados.'
     )
   }
 
@@ -252,6 +295,29 @@ export function Perfil() {
           {guardando ? 'Guardando...' : 'Guardar cambios'}
         </button>
       </form>
+
+      {avisoCambioPrefijo && (
+        <Modal titulo="⚠️ Aviso importante" onCerrar={cancelarCambioPrefijo}>
+          <p>
+            Si cambias el nombre fiscal de "{nombreFiscalOriginal}" a "{nombreFiscal}", la numeración
+            de tus presupuestos cambiará de <strong>{avisoCambioPrefijo.antes}-P26-XXXX</strong> a{' '}
+            <strong>{avisoCambioPrefijo.despues}-P26-XXXX</strong>.
+          </p>
+          <p className="nota-campo">
+            Los presupuestos anteriores no cambiarán, pero los nuevos usarán la numeración "
+            {avisoCambioPrefijo.despues}".
+          </p>
+          <p>¿Deseas continuar?</p>
+          <div className="acciones-lista">
+            <button type="button" disabled={guardando} onClick={confirmarCambioPrefijo}>
+              {guardando ? 'Guardando...' : 'Sí, cambiar'}
+            </button>
+            <button type="button" className="boton-secundario" onClick={cancelarCambioPrefijo}>
+              Cancelar
+            </button>
+          </div>
+        </Modal>
+      )}
     </div>
   )
 }

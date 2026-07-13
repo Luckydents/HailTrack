@@ -140,6 +140,11 @@ export function CrearPresupuesto() {
   }
 
   async function handleGuardar() {
+    if (!profile?.nombre_fiscal?.trim()) {
+      setError('Debes completar tu nombre fiscal para crear presupuestos.')
+      return
+    }
+
     setGuardando(true)
     setError(null)
 
@@ -236,6 +241,23 @@ export function CrearPresupuesto() {
   function cerrarPreview() {
     if (pdfUrl) URL.revokeObjectURL(pdfUrl)
     setPdfUrl(null)
+  }
+
+  if (!profile?.nombre_fiscal?.trim()) {
+    return (
+      <div className="pantalla">
+        <header className="cabecera-pagina">
+          <Link to="/presupuestos" className="enlace-volver">
+            ← Volver
+          </Link>
+          <h1>Nuevo presupuesto</h1>
+        </header>
+        <p className="mensaje-error">Debes completar tu nombre fiscal para crear presupuestos.</p>
+        <Link to="/perfil" className="boton-secundario">
+          Ir a perfil
+        </Link>
+      </div>
+    )
   }
 
   return (

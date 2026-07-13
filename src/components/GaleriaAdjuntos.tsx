@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { subirArchivo, urlFirmada, borrarArchivo, extensionDe } from '../lib/storage'
 import { CampoArchivo } from './CampoArchivo'
-import type { Adjunto } from '../lib/tipos'
+import type { Adjunto, CategoriaAdjunto } from '../lib/tipos'
 
 function formatearFecha(iso: string): string {
   return new Date(iso).toLocaleDateString('es-ES', {
@@ -15,10 +15,12 @@ function formatearFecha(iso: string): string {
 export function GaleriaAdjuntos({
   cocheId,
   presupuestoId,
+  categoria,
   soloLectura = false,
 }: {
   cocheId?: string
   presupuestoId?: string
+  categoria?: CategoriaAdjunto
   soloLectura?: boolean
 }) {
   const columna = presupuestoId ? 'presupuesto_id' : 'coche_id'
@@ -31,11 +33,13 @@ export function GaleriaAdjuntos({
   const [error, setError] = useState<string | null>(null)
 
   const cargar = useCallback(async () => {
-    const { data, error } = await supabase
+    let consulta = supabase
       .from('adjuntos')
       .select('*')
       .eq(columna, valor)
       .order('created_at', { ascending: false })
+    consulta = categoria ? consulta.eq('categoria', categoria) : consulta.is('categoria', null)
+    const { data, error } = await consulta
 
     if (error) return
     setAdjuntos(data ?? [])
@@ -44,7 +48,7 @@ export function GaleriaAdjuntos({
       (data ?? []).map(async (a) => [a.id, await urlFirmada(a.archivo_url)] as const)
     )
     setUrls(Object.fromEntries(entradas.filter((e): e is [string, string] => e[1] != null)))
-  }, [columna, valor])
+  }, [columna, valor, categoria])
 
   useEffect(() => {
     cargar()
@@ -56,7 +60,8 @@ export function GaleriaAdjuntos({
     try {
       const id = crypto.randomUUID()
       const carpeta = presupuestoId ? 'presupuestos' : 'adjuntos'
-      const ruta = `${carpeta}/${valor}/${id}.${extensionDe(archivo.name)}`
+      const subcarpeta = categoria ? `/${categoria}` : ''
+      const ruta = `${carpeta}/${valor}${subcarpeta}/${id}.${extensionDe(archivo.name)}`
       await subirArchivo(ruta, archivo)
 
       const { error } = await supabase.from('adjuntos').insert({
@@ -64,6 +69,7 @@ export function GaleriaAdjuntos({
         [columna]: valor,
         archivo_url: ruta,
         descripcion: descripcion || null,
+        categoria: categoria ?? null,
       })
       if (error) throw error
 

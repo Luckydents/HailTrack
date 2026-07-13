@@ -387,6 +387,20 @@ export function FichaCoche() {
           </fieldset>
         )}
 
+        {!esNuevo && (
+          <>
+            <fieldset disabled={esEmpresa}>
+              <legend>Fotos lateral izquierdo</legend>
+              <GaleriaAdjuntos cocheId={cocheId} categoria="lateral_izquierdo" soloLectura={esEmpresa} />
+            </fieldset>
+
+            <fieldset disabled={esEmpresa}>
+              <legend>Fotos lateral derecho</legend>
+              <GaleriaAdjuntos cocheId={cocheId} categoria="lateral_derecho" soloLectura={esEmpresa} />
+            </fieldset>
+          </>
+        )}
+
         <fieldset disabled={esEmpresa}>
           <legend>Observaciones y adjuntos</legend>
           <label>

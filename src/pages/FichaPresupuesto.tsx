@@ -305,6 +305,16 @@ export function FichaPresupuesto() {
         </fieldset>
 
         <fieldset>
+          <legend>Fotos lateral izquierdo</legend>
+          <GaleriaAdjuntos presupuestoId={presupuesto.id} categoria="lateral_izquierdo" />
+        </fieldset>
+
+        <fieldset>
+          <legend>Fotos lateral derecho</legend>
+          <GaleriaAdjuntos presupuestoId={presupuesto.id} categoria="lateral_derecho" />
+        </fieldset>
+
+        <fieldset>
           <legend>Observaciones y adjuntos</legend>
           <label>
             <textarea
