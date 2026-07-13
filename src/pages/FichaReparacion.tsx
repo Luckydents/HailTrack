@@ -14,6 +14,8 @@ import {
 } from '../lib/tipos'
 import { useAuth } from '../contexts/AuthContext'
 import { CampoFoto } from '../components/CampoFoto'
+import { CampoFotoLateral } from '../components/CampoFotoLateral'
+import { CampoFotoLateralPendiente } from '../components/CampoFotoLateralPendiente'
 import { GaleriaAdjuntos } from '../components/GaleriaAdjuntos'
 import { AdjuntosPendientes, type AdjuntoPendiente } from '../components/AdjuntosPendientes'
 import { CamposDatosVehiculo } from '../components/CamposDatosVehiculo'
@@ -39,8 +41,8 @@ export function FichaReparacion() {
   const [confirmandoEliminar, setConfirmandoEliminar] = useState(false)
   const [clienteEntidad, setClienteEntidad] = useState<Entidad | null>(null)
   const [presupuestosVinculados, setPresupuestosVinculados] = useState<Presupuesto[]>([])
-  const [pendientesLateralIzq, setPendientesLateralIzq] = useState<AdjuntoPendiente[]>([])
-  const [pendientesLateralDer, setPendientesLateralDer] = useState<AdjuntoPendiente[]>([])
+  const [archivoLateralIzq, setArchivoLateralIzq] = useState<File | null>(null)
+  const [archivoLateralDer, setArchivoLateralDer] = useState<File | null>(null)
 
   // Antes de guardar la ficha por primera vez, cocheId todavía no existe como
   // fila real en la tabla — no se puede insertar en "adjuntos" (su FK
@@ -210,6 +212,23 @@ export function FichaReparacion() {
     }
   }
 
+  async function subirFotoLateral(archivo: File | null, categoria: CategoriaAdjunto) {
+    if (!archivo) return
+    try {
+      const id = crypto.randomUUID()
+      const ruta = `adjuntos/${cocheId}/${categoria}/${id}.${extensionDe(archivo.name)}`
+      await subirArchivo(ruta, archivo)
+      await supabase.from('adjuntos').insert({
+        id,
+        coche_id: cocheId,
+        archivo_url: ruta,
+        categoria,
+      })
+    } catch {
+      // Se ignora: la ficha ya quedó guardada: la foto se puede reintentar desde su ficha.
+    }
+  }
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     setError(null)
@@ -242,8 +261,8 @@ export function FichaReparacion() {
 
     if (esNuevo) {
       await subirPendientes(adjuntosPendientes, null)
-      await subirPendientes(pendientesLateralIzq, 'lateral_izquierdo')
-      await subirPendientes(pendientesLateralDer, 'lateral_derecho')
+      await subirFotoLateral(archivoLateralIzq, 'lateral_izquierdo')
+      await subirFotoLateral(archivoLateralDer, 'lateral_derecho')
     }
 
     setGuardando(false)
@@ -335,34 +354,34 @@ export function FichaReparacion() {
           contexto={esReparacionActiva ? 'reparacion' : 'presupuesto'}
           extraFotos={
             <div className="fotos-coche">
-              <div>
-                <span className="etiqueta-galeria">Foto lateral izquierdo</span>
-                {esNuevo ? (
-                  <AdjuntosPendientes
-                    adjuntos={pendientesLateralIzq}
-                    onAgregar={(archivo, descripcion) =>
-                      agregarPendiente(setPendientesLateralIzq, archivo, descripcion)
-                    }
-                    onEliminar={(id) => eliminarPendiente(setPendientesLateralIzq, id)}
-                  />
-                ) : (
-                  <GaleriaAdjuntos cocheId={cocheId} categoria="lateral_izquierdo" soloLectura={esEmpresa} />
-                )}
-              </div>
-              <div>
-                <span className="etiqueta-galeria">Foto lateral derecho</span>
-                {esNuevo ? (
-                  <AdjuntosPendientes
-                    adjuntos={pendientesLateralDer}
-                    onAgregar={(archivo, descripcion) =>
-                      agregarPendiente(setPendientesLateralDer, archivo, descripcion)
-                    }
-                    onEliminar={(id) => eliminarPendiente(setPendientesLateralDer, id)}
-                  />
-                ) : (
-                  <GaleriaAdjuntos cocheId={cocheId} categoria="lateral_derecho" soloLectura={esEmpresa} />
-                )}
-              </div>
+              {esNuevo ? (
+                <CampoFotoLateralPendiente
+                  label="Foto lateral izquierdo"
+                  archivo={archivoLateralIzq}
+                  onCambiar={setArchivoLateralIzq}
+                />
+              ) : (
+                <CampoFotoLateral
+                  label="Foto lateral izquierdo"
+                  cocheId={cocheId}
+                  categoria="lateral_izquierdo"
+                  soloLectura={esEmpresa}
+                />
+              )}
+              {esNuevo ? (
+                <CampoFotoLateralPendiente
+                  label="Foto lateral derecho"
+                  archivo={archivoLateralDer}
+                  onCambiar={setArchivoLateralDer}
+                />
+              ) : (
+                <CampoFotoLateral
+                  label="Foto lateral derecho"
+                  cocheId={cocheId}
+                  categoria="lateral_derecho"
+                  soloLectura={esEmpresa}
+                />
+              )}
             </div>
           }
         />

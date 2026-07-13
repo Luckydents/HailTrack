@@ -5,6 +5,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { formatearEuros } from '../lib/calculo'
 import { exportarPresupuestoPdf, previsualizarPresupuestoPdf } from '../lib/exportarPresupuestoPdf'
 import { CamposDatosVehiculo } from '../components/CamposDatosVehiculo'
+import { CampoFotoLateral } from '../components/CampoFotoLateral'
 import { SelectorColaboradora } from '../components/SelectorColaboradora'
 import { EditarPresupuestoModal } from '../components/EditarPresupuestoModal'
 import { PdfPreviewModal } from '../components/PdfPreviewModal'
@@ -249,14 +250,16 @@ export function FichaPresupuesto() {
           }
           extraFotos={
             <div className="fotos-coche">
-              <div>
-                <span className="etiqueta-galeria">Foto lateral izquierdo</span>
-                <GaleriaAdjuntos cocheId={presupuesto.coche_id} categoria="lateral_izquierdo" />
-              </div>
-              <div>
-                <span className="etiqueta-galeria">Foto lateral derecho</span>
-                <GaleriaAdjuntos cocheId={presupuesto.coche_id} categoria="lateral_derecho" />
-              </div>
+              <CampoFotoLateral
+                label="Foto lateral izquierdo"
+                cocheId={presupuesto.coche_id}
+                categoria="lateral_izquierdo"
+              />
+              <CampoFotoLateral
+                label="Foto lateral derecho"
+                cocheId={presupuesto.coche_id}
+                categoria="lateral_derecho"
+              />
             </div>
           }
         />
