@@ -39,6 +39,7 @@ export interface Coche {
 
   campana: string | null
   empresa_id: string | null
+  empresa_colaboradora_id: string | null
   cliente_id: string | null
   tipo_trabajo: TipoTrabajo
 
@@ -187,6 +188,7 @@ export function cocheVacio(): CocheFormulario {
   return {
     campana: '',
     empresa_id: null,
+    empresa_colaboradora_id: null,
     cliente_id: null,
     tipo_trabajo: 'Granizo',
     marca: '',

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { type CocheFormulario, type TipoTrabajo } from '../lib/tipos'
 import { CampoFoto } from './CampoFoto'
 import { SelectorEntidad } from './SelectorEntidad'
+import { SelectorEmpresaOColaboradora } from './SelectorEmpresaOColaboradora'
 import { SelectorCampana } from './SelectorCampana'
 
 const TIPOS_TRABAJO: TipoTrabajo[] = ['Granizo', 'Golpe de parking', 'Colisión']
@@ -64,15 +65,14 @@ export function CamposDatosCoche({
           )}
 
           {!esPresupuesto && (
-            <SelectorEntidad
-              tabla="empresas"
-              etiqueta="Empresa"
-              valor={datos.empresa_id}
-              onCambiar={(id, entidad) => {
+            <SelectorEmpresaOColaboradora
+              empresaId={datos.empresa_id}
+              empresaColaboradoraId={datos.empresa_colaboradora_id}
+              onCambiarEmpresa={(id, entidad) => {
                 actualizar('empresa_id', id)
                 if (!porcentajeManual && entidad) actualizar('porcentaje', entidad.porcentaje)
               }}
-              requerido
+              onCambiarColaboradora={(id) => actualizar('empresa_colaboradora_id', id)}
             />
           )}
 

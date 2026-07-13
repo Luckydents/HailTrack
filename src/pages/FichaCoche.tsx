@@ -145,10 +145,9 @@ export function FichaCoche() {
   const precioAFacturar = calcularPrecioAFacturar(datos)
   const tienePresupuesto = datos.precio_total != null
   const esReparacionActiva = datos.es_reparacion_activa
-  // La empresa solo es obligatoria para una reparación de verdad. Un coche
-  // que viene de un presupuesto (todavía sin promocionar) legítimamente no
-  // tiene empresa del catálogo — exigirla aquí bloqueaba el guardado entero.
-  const faltanEmpresaOCliente = (esReparacionActiva && !datos.empresa_id) || !datos.cliente_id
+  // La empresa (catálogo o colaboradora) es siempre opcional — solo el
+  // cliente es obligatorio para guardar la ficha.
+  const faltaCliente = !datos.cliente_id
 
   async function crearFichaReparacion() {
     setGuardando(true)
@@ -168,8 +167,8 @@ export function FichaCoche() {
     e.preventDefault()
     setError(null)
 
-    if (faltanEmpresaOCliente) {
-      setError('Empresa y cliente son obligatorios')
+    if (faltaCliente) {
+      setError('El cliente es obligatorio')
       return
     }
 
@@ -224,7 +223,7 @@ export function FichaCoche() {
           <Link to="/" className="enlace-volver">
             ← Volver
           </Link>
-          <h1>Nuevo coche</h1>
+          <h1>Nueva ficha de reparación</h1>
         </header>
         <p className="mensaje-error">No tienes permiso para crear coches.</p>
       </div>
@@ -237,7 +236,7 @@ export function FichaCoche() {
         <Link to="/" className="enlace-volver">
           ← Volver
         </Link>
-        <h1>{esNuevo ? 'Nuevo coche' : 'Ficha del coche'}</h1>
+        <h1>{esNuevo ? 'Nueva ficha de reparación' : 'Ficha de reparación'}</h1>
         {!esNuevo && (
           <div className="acciones-lista">
             {!esReparacionActiva && !esEmpresa && (
@@ -505,15 +504,13 @@ export function FichaCoche() {
           </fieldset>
         )}
 
-        {!esEmpresa && faltanEmpresaOCliente && (
-          <p className="mensaje-error">
-            {esReparacionActiva ? 'Empresa y cliente son obligatorios' : 'El cliente es obligatorio'}
-          </p>
+        {!esEmpresa && faltaCliente && (
+          <p className="mensaje-error">El cliente es obligatorio</p>
         )}
         {error && <p className="mensaje-error">{error}</p>}
 
         {!esEmpresa && (
-          <button type="submit" disabled={guardando || faltanEmpresaOCliente}>
+          <button type="submit" disabled={guardando || faltaCliente}>
             {guardando ? 'Guardando...' : 'Guardar'}
           </button>
         )}

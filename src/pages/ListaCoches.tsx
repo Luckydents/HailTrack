@@ -359,7 +359,7 @@ export function ListaCoches() {
       <div className="acciones-lista">
         {!esEmpresa && (
           <Link to="/coches/nuevo" className="boton">
-            + Nuevo coche
+            + Nueva ficha de reparación
           </Link>
         )}
         <button
