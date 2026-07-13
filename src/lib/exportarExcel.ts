@@ -15,8 +15,7 @@ const CABECERAS = [
   'Color',
   'Matrícula',
   'Bastidor',
-  'Hora inicio',
-  'Hora fin',
+  'Horas invertidas',
   'Nº presupuesto',
   'Precio desmontaje',
   'Precio total',
@@ -40,10 +39,6 @@ function siNo(valor: boolean | null): string {
   return valor ? 'Sí' : 'No'
 }
 
-function fechaHora(valor: string | null): string {
-  return valor ? new Date(valor).toLocaleString('es-ES') : ''
-}
-
 function mapaDeNombres(entidades: Entidad[]): Record<string, string> {
   return Object.fromEntries(entidades.map((e) => [e.id, e.nombre_comercial]))
 }
@@ -62,8 +57,7 @@ export function exportarExcel(coches: Coche[], totales: Totales, empresas: Entid
     c.color ?? '',
     c.matricula ?? '',
     c.bastidor ?? '',
-    fechaHora(c.hora_inicio),
-    fechaHora(c.hora_fin),
+    c.horas_invertidas ?? '',
     c.num_presupuesto ?? '',
     c.precio_desmontaje ?? '',
     c.precio_total ?? '',

@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import { aInputDatetime, deInputDatetime } from '../lib/fechas'
 import { type CocheFormulario, type TipoTrabajo } from '../lib/tipos'
 import { CampoFoto } from './CampoFoto'
 import { SelectorEntidad } from './SelectorEntidad'
@@ -157,21 +156,17 @@ export function CamposDatosCoche({
         {!esPresupuesto && (
           <div className="grid-campos">
             <label>
-              Hora inicio
+              Horas invertidas
               <input
-                name="hora_inicio"
-                type="datetime-local"
-                value={aInputDatetime(datos.hora_inicio)}
-                onChange={(e) => actualizar('hora_inicio', deInputDatetime(e.target.value))}
-              />
-            </label>
-            <label>
-              Hora fin
-              <input
-                name="hora_fin"
-                type="datetime-local"
-                value={aInputDatetime(datos.hora_fin)}
-                onChange={(e) => actualizar('hora_fin', deInputDatetime(e.target.value))}
+                name="horas_invertidas"
+                type="number"
+                min={0}
+                step="0.5"
+                placeholder="Ej: 4.5"
+                value={datos.horas_invertidas ?? ''}
+                onChange={(e) =>
+                  actualizar('horas_invertidas', e.target.value === '' ? null : Number(e.target.value))
+                }
               />
             </label>
           </div>

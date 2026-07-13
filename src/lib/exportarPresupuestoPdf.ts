@@ -102,39 +102,69 @@ async function construirPresupuestoPdf(
   doc.text(new Date(presupuesto.created_at).toLocaleDateString('es-ES'), margen, y)
   y += 8
 
-  function seccion(titulo: string) {
+  function seccion(titulo: string, x = margen, yPos = y) {
     doc.setFontSize(10)
     doc.setFont('helvetica', 'bold')
     doc.setTextColor(...COBRE)
-    doc.text(titulo.toUpperCase(), margen, y)
-    y += 5
+    doc.text(titulo.toUpperCase(), x, yPos)
+    yPos += 5
     doc.setFont('helvetica', 'normal')
     doc.setTextColor(...CHARCOAL)
     doc.setFontSize(11)
+    return yPos
   }
 
+  // Dos columnas: datos fiscales de quien crea el presupuesto a la
+  // izquierda, datos del cliente (a quién se le envía) a la derecha.
+  const xIzq = margen
+  const xDer = 110
+  let yIzq = y
+  let yDer = y
+
   const direccionCreador = lineasDireccion(perfilCreador?.datos_fiscales ?? null)
-  if (!vistaCliente && direccionCreador.length > 0) {
-    seccion('Datos fiscales')
-    for (const linea of direccionCreador) {
-      doc.text(linea, margen, y)
-      y += 5
+  if (!vistaCliente && (perfilCreador?.nombre_fiscal || direccionCreador.length > 0)) {
+    yIzq = seccion('Datos fiscales', xIzq, yIzq)
+    if (perfilCreador?.mostrar_nombre_comercial && perfilCreador?.nombre_comercial) {
+      doc.setFont('helvetica', 'bold')
+      doc.text(perfilCreador.nombre_comercial, xIzq, yIzq)
+      doc.setFont('helvetica', 'normal')
+      yIzq += 5
     }
-    y += 3
+    if (perfilCreador?.nombre_fiscal) {
+      doc.text(perfilCreador.nombre_fiscal, xIzq, yIzq)
+      yIzq += 5
+    }
+    for (const linea of direccionCreador) {
+      doc.text(linea, xIzq, yIzq)
+      yIzq += 5
+    }
   }
 
   if (cliente) {
-    seccion('Cliente')
-    doc.text(cliente.nombre_comercial, margen, y)
-    y += 5
-    if (cliente.cif_nif) {
-      doc.text(cliente.cif_nif, margen, y)
-      y += 5
+    yDer = seccion('Cliente', xDer, yDer)
+    doc.text(cliente.nombre_comercial, xDer, yDer)
+    yDer += 5
+    for (const linea of lineasDireccion(cliente.datos_fiscales)) {
+      doc.text(linea, xDer, yDer)
+      yDer += 5
     }
-    y += 3
+    if (cliente.telefono) {
+      doc.text(`Tel: ${cliente.telefono}`, xDer, yDer)
+      yDer += 5
+    }
+    if (cliente.email) {
+      doc.text(cliente.email, xDer, yDer)
+      yDer += 5
+    }
+    if (cliente.cif_nif) {
+      doc.text(cliente.cif_nif, xDer, yDer)
+      yDer += 5
+    }
   }
 
-  seccion('Vehículo')
+  y = Math.max(yIzq, yDer) + 3
+
+  y = seccion('Vehículo')
   doc.text(`${coche.marca ?? ''} ${coche.modelo ?? ''}`.trim() || '—', margen, y)
   y += 5
   if (coche.matricula) {
@@ -147,7 +177,7 @@ async function construirPresupuestoPdf(
   }
   y += 3
 
-  seccion('Desglose')
+  y = seccion('Desglose')
 
   autoTable(doc, {
     startY: y,

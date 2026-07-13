@@ -12,6 +12,7 @@ import { GaleriaAdjuntos } from '../components/GaleriaAdjuntos'
 import { AdjuntosPendientes, type AdjuntoPendiente } from '../components/AdjuntosPendientes'
 import { CamposDatosCoche } from '../components/CamposDatosCoche'
 import { ListaPresupuestos } from '../components/ListaPresupuestos'
+import { BuscadorPresupuestos } from '../components/BuscadorPresupuestos'
 import { Modal } from '../components/Modal'
 
 export function FichaCoche() {
@@ -276,6 +277,8 @@ export function FichaCoche() {
       )}
 
       <form className="tarjeta formulario-ficha" onSubmit={handleSubmit}>
+        {esNuevo && <BuscadorPresupuestos />}
+
         {!esNuevo && !esReparacionActiva && (
           <p className="nota-campo">
             Este vehículo todavía no tiene ficha de reparación — solo existe el presupuesto. Pulsa

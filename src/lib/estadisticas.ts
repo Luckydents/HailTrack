@@ -2,8 +2,8 @@
 //
 // - Se calcula solo sobre coches con precio a facturar (los "sin presupuesto" no cuentan,
 //   igual que en los totales de la lista).
-// - Por hora: solo coches con hora_inicio Y hora_fin (numerador y denominador coherentes).
-// - Por día/semana/mes: se agrupa por hora_inicio si existe, o por created_at si no.
+// - Por hora: solo coches con horas_invertidas > 0 (numerador y denominador coherentes).
+// - Por día/semana/mes: se agrupa por created_at.
 
 import { calcularPrecioAFacturar } from './calculo'
 import type { Coche, Entidad } from './tipos'
@@ -18,7 +18,7 @@ export interface Estadisticas {
 }
 
 function fechaDeAgrupacion(coche: Coche): Date {
-  return new Date(coche.hora_inicio ?? coche.created_at)
+  return new Date(coche.created_at)
 }
 
 function claveDia(d: Date): string {
@@ -44,12 +44,9 @@ export function calcularEstadisticas(coches: Coche[]): Estadisticas {
   const sumaTotal = conPrecio.reduce((acc, x) => acc + x.precio, 0)
   const facturacionMediaPorCoche = conPrecio.length > 0 ? sumaTotal / conPrecio.length : null
 
-  const conHoras = conPrecio.filter((x) => x.coche.hora_inicio && x.coche.hora_fin)
+  const conHoras = conPrecio.filter((x) => (x.coche.horas_invertidas ?? 0) > 0)
   const sumaConHoras = conHoras.reduce((acc, x) => acc + x.precio, 0)
-  const horasTotales = conHoras.reduce((acc, x) => {
-    const ms = new Date(x.coche.hora_fin as string).getTime() - new Date(x.coche.hora_inicio as string).getTime()
-    return acc + ms / 3_600_000
-  }, 0)
+  const horasTotales = conHoras.reduce((acc, x) => acc + (x.coche.horas_invertidas ?? 0), 0)
   const facturacionMediaPorHora = horasTotales > 0 ? sumaConHoras / horasTotales : null
 
   const dias = new Set<string>()
@@ -120,14 +117,9 @@ export function calcularEstadisticasPorEmpresa(
     }
     const totalDebido = totalFacturado - totalCobrado
 
-    const conHoras = conPrecio.filter((x) => x.coche.hora_inicio && x.coche.hora_fin)
+    const conHoras = conPrecio.filter((x) => (x.coche.horas_invertidas ?? 0) > 0)
     const sumaConHoras = conHoras.reduce((acc, x) => acc + x.precio, 0)
-    const horasTotales = conHoras.reduce((acc, x) => {
-      const ms =
-        new Date(x.coche.hora_fin as string).getTime() -
-        new Date(x.coche.hora_inicio as string).getTime()
-      return acc + ms / 3_600_000
-    }, 0)
+    const horasTotales = conHoras.reduce((acc, x) => acc + (x.coche.horas_invertidas ?? 0), 0)
     const facturacionMediaPorHora = horasTotales > 0 ? sumaConHoras / horasTotales : null
 
     const dias = new Set<string>()

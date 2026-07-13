@@ -259,6 +259,33 @@ export function FichaPresupuesto() {
           }
         />
 
+        {clienteEntidad && (
+          <fieldset>
+            <legend>Datos del cliente</legend>
+            <p>
+              <strong>{clienteEntidad.nombre_comercial}</strong>
+            </p>
+            {[
+              clienteEntidad.datos_fiscales?.calle,
+              [clienteEntidad.datos_fiscales?.codigo_postal, clienteEntidad.datos_fiscales?.ciudad]
+                .filter(Boolean)
+                .join(' '),
+              [clienteEntidad.datos_fiscales?.provincia, clienteEntidad.datos_fiscales?.pais]
+                .filter(Boolean)
+                .join(', '),
+            ]
+              .filter(Boolean)
+              .map((linea) => (
+                <p key={linea} className="nota-campo">
+                  {linea}
+                </p>
+              ))}
+            {clienteEntidad.telefono && <p className="nota-campo">Tel: {clienteEntidad.telefono}</p>}
+            {clienteEntidad.email && <p className="nota-campo">{clienteEntidad.email}</p>}
+            {clienteEntidad.cif_nif && <p className="nota-campo">{clienteEntidad.cif_nif}</p>}
+          </fieldset>
+        )}
+
         <fieldset>
           <legend>Presupuesto</legend>
           {lineas.length === 0 ? (

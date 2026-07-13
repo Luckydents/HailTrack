@@ -27,6 +27,8 @@ export function Perfil() {
   const [nombre, setNombre] = useState((session?.user.user_metadata?.nombre as string) ?? '')
   const [nombreFiscal, setNombreFiscal] = useState('')
   const [nombreFiscalOriginal, setNombreFiscalOriginal] = useState('')
+  const [nombreComercial, setNombreComercial] = useState('')
+  const [mostrarNombreComercial, setMostrarNombreComercial] = useState(false)
   const [avisoCambioPrefijo, setAvisoCambioPrefijo] = useState<{ antes: string; despues: string } | null>(
     null
   )
@@ -60,6 +62,8 @@ export function Perfil() {
     setImpuestosPct(profile.impuestos_pct ?? 0)
     setNombreFiscal(profile.nombre_fiscal ?? '')
     setNombreFiscalOriginal(profile.nombre_fiscal ?? '')
+    setNombreComercial(profile.nombre_comercial ?? '')
+    setMostrarNombreComercial(profile.mostrar_nombre_comercial)
     setPerfilCargado(true)
   }, [profile, perfilCargado])
 
@@ -124,6 +128,8 @@ export function Perfil() {
           datos_fiscales: datosFiscales,
           impuestos_pct: impuestosPct,
           nombre_fiscal: nombreFiscal || null,
+          nombre_comercial: nombreComercial || null,
+          mostrar_nombre_comercial: mostrarNombreComercial && !!nombreComercial.trim(),
         })
         .eq('id', session.user.id)
 
@@ -216,6 +222,25 @@ export function Perfil() {
           <p className="nota-campo">
             Sus 2 primeras letras se usan para numerar tus presupuestos (ej. "LU-P26-0000001").
           </p>
+
+          <label>
+            Nombre comercial
+            <input
+              value={nombreComercial}
+              onChange={(e) => setNombreComercial(e.target.value)}
+              placeholder="Ej: Levabolli PDR"
+            />
+          </label>
+          <label className="etiqueta-checkbox">
+            <input
+              type="checkbox"
+              checked={mostrarNombreComercial}
+              disabled={!nombreComercial.trim()}
+              onChange={(e) => setMostrarNombreComercial(e.target.checked)}
+            />
+            Mostrar nombre comercial en presupuestos
+          </label>
+
           <div className="grid-campos">
             <label>
               Calle

@@ -19,6 +19,8 @@ export interface Profile {
   rol: Rol
   nombre: string | null
   nombre_fiscal: string | null
+  nombre_comercial: string | null
+  mostrar_nombre_comercial: boolean
   empresa_id: string | null
   datos_fiscales: DatosFiscales | null
   logo_url: string | null
@@ -46,8 +48,7 @@ export interface Coche {
   matricula: string | null
   bastidor: string | null
 
-  hora_inicio: string | null
-  hora_fin: string | null
+  horas_invertidas: number | null
 
   num_presupuesto: string | null
   precio_desmontaje: number | null
@@ -193,8 +194,7 @@ export function cocheVacio(): CocheFormulario {
     color: '',
     matricula: '',
     bastidor: '',
-    hora_inicio: null,
-    hora_fin: null,
+    horas_invertidas: null,
     num_presupuesto: null,
     precio_desmontaje: null,
     precio_total: null,
