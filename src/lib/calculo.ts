@@ -35,7 +35,10 @@ export interface Totales {
   sinPresupuesto: number
 }
 
-export function calcularTotales(coches: Reparacion[]): Totales {
+export function calcularTotales(
+  coches: Reparacion[],
+  obtenerPrecio: (coche: Reparacion) => number | null = calcularPrecioAFacturar
+): Totales {
   let generado = 0
   let noFacturado = 0
   let facturado = 0
@@ -43,7 +46,7 @@ export function calcularTotales(coches: Reparacion[]): Totales {
   let sinPresupuesto = 0
 
   for (const coche of coches) {
-    const precio = calcularPrecioAFacturar(coche)
+    const precio = obtenerPrecio(coche)
     if (precio == null) {
       sinPresupuesto++
       continue

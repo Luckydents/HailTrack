@@ -14,7 +14,13 @@ function siNo(valor: boolean | null): string {
   return valor ? 'Sí' : 'No'
 }
 
-export function exportarPDF(coches: Reparacion[], totales: Totales, empresas: Entidad[], clientes: Entidad[]) {
+export function exportarPDF(
+  coches: Reparacion[],
+  totales: Totales,
+  empresas: Entidad[],
+  clientes: Entidad[],
+  obtenerPrecio: (c: Reparacion) => number | null = calcularPrecioAFacturar
+) {
   const nombresEmpresas = mapaDeNombres(empresas)
   const nombresClientes = mapaDeNombres(clientes)
 
@@ -46,7 +52,7 @@ export function exportarPDF(coches: Reparacion[], totales: Totales, empresas: En
       (c.cliente_id && nombresClientes[c.cliente_id]) ?? '',
       c.marca ?? '',
       c.modelo ?? '',
-      formatearEuros(calcularPrecioAFacturar(c)),
+      formatearEuros(obtenerPrecio(c)),
       siNo(c.facturado),
       siNo(c.enviado),
       siNo(c.pagado),

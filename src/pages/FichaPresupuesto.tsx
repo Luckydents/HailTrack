@@ -251,11 +251,11 @@ export function FichaPresupuesto() {
             <div className="fotos-coche">
               <div>
                 <span className="etiqueta-galeria">Foto lateral izquierdo</span>
-                <GaleriaAdjuntos presupuestoId={presupuesto.id} categoria="lateral_izquierdo" />
+                <GaleriaAdjuntos cocheId={presupuesto.coche_id} categoria="lateral_izquierdo" />
               </div>
               <div>
                 <span className="etiqueta-galeria">Foto lateral derecho</span>
-                <GaleriaAdjuntos presupuestoId={presupuesto.id} categoria="lateral_derecho" />
+                <GaleriaAdjuntos cocheId={presupuesto.coche_id} categoria="lateral_derecho" />
               </div>
             </div>
           }

@@ -43,7 +43,13 @@ function mapaDeNombres(entidades: Entidad[]): Record<string, string> {
   return Object.fromEntries(entidades.map((e) => [e.id, e.nombre_comercial]))
 }
 
-export function exportarExcel(coches: Reparacion[], totales: Totales, empresas: Entidad[], clientes: Entidad[]) {
+export function exportarExcel(
+  coches: Reparacion[],
+  totales: Totales,
+  empresas: Entidad[],
+  clientes: Entidad[],
+  obtenerPrecio: (c: Reparacion) => number | null = calcularPrecioAFacturar
+) {
   const nombresEmpresas = mapaDeNombres(empresas)
   const nombresClientes = mapaDeNombres(clientes)
 
@@ -64,7 +70,7 @@ export function exportarExcel(coches: Reparacion[], totales: Totales, empresas: 
     siNo(c.desmontaje_propio),
     c.desmontado_por ?? '',
     c.porcentaje,
-    calcularPrecioAFacturar(c) ?? '',
+    obtenerPrecio(c) ?? '',
     siNo(c.facturado),
     c.num_factura ?? '',
     siNo(c.enviado),

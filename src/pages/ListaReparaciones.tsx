@@ -33,6 +33,7 @@ export function ListaReparaciones() {
   const esEmpresa = profile?.rol === 'empresa'
 
   const [coches, setCoches] = useState<Reparacion[]>([])
+  const [presupuestosPorCoche, setPresupuestosPorCoche] = useState<Record<string, number>>({})
   const [empresas, setEmpresas] = useState<Entidad[]>([])
   const [clientes, setClientes] = useState<Entidad[]>([])
   const [cargando, setCargando] = useState(true)
@@ -70,8 +71,35 @@ export function ListaReparaciones() {
       .eq('es_reparacion_activa', true)
       .order('created_at', { ascending: false })
 
-    if (error) setError('No se pudieron cargar las reparaciones.')
-    else setCoches(data ?? [])
+    if (error) {
+      setError('No se pudieron cargar las reparaciones.')
+      setCargando(false)
+      return
+    }
+
+    setCoches(data ?? [])
+
+    // Una reparación puede tener un presupuesto "clásico" (precio_total en
+    // la propia fila) o uno estructurado (tabla presupuestos, con su
+    // propio total_facturar) — este segundo manda si existen los dos,
+    // igual que ya hace la ficha de la reparación.
+    const ids = (data ?? []).map((c) => c.id)
+    if (ids.length > 0) {
+      const { data: presupuestos } = await supabase
+        .from('presupuestos')
+        .select('coche_id, total_facturar')
+        .in('coche_id', ids)
+        .order('created_at', { ascending: false })
+
+      const porCoche: Record<string, number> = {}
+      for (const p of presupuestos ?? []) {
+        if (!(p.coche_id in porCoche)) porCoche[p.coche_id] = p.total_facturar
+      }
+      setPresupuestosPorCoche(porCoche)
+    } else {
+      setPresupuestosPorCoche({})
+    }
+
     setCargando(false)
   }
 
@@ -82,6 +110,10 @@ export function ListaReparaciones() {
     ])
     setEmpresas(respEmpresas.data ?? [])
     setClientes(respClientes.data ?? [])
+  }
+
+  function precioEfectivo(c: Reparacion): number | null {
+    return presupuestosPorCoche[c.id] ?? calcularPrecioAFacturar(c)
   }
 
   const campanas = useMemo(
@@ -98,16 +130,19 @@ export function ListaReparaciones() {
     [coches, campanaSeleccionada, empresaSeleccionada, clienteSeleccionado]
   )
 
-  const totales = useMemo(() => calcularTotales(cochesFiltrados), [cochesFiltrados])
+  const totales = useMemo(
+    () => calcularTotales(cochesFiltrados, precioEfectivo),
+    [cochesFiltrados, presupuestosPorCoche]
+  )
 
   const cochesVisibles = useMemo(() => {
     const texto = busqueda.trim().toLowerCase()
     return cochesFiltrados.filter((c) => {
-      if (soloSinPresupuesto && c.precio_total != null) return false
-      if (filtroTotal != null && formatearEuros(calcularPrecioAFacturar(c)) !== filtroTotal) return false
+      if (soloSinPresupuesto && precioEfectivo(c) != null) return false
+      if (filtroTotal != null && formatearEuros(precioEfectivo(c)) !== filtroTotal) return false
 
       if (filtroCategoria) {
-        const precio = calcularPrecioAFacturar(c)
+        const precio = precioEfectivo(c)
         if (precio == null) return false
         if (filtroCategoria === 'facturado' && !c.facturado) return false
         if (filtroCategoria === 'cobrado' && !c.pagado) return false
@@ -125,7 +160,7 @@ export function ListaReparaciones() {
         (c.num_presupuesto ?? '').toLowerCase().includes(texto)
       )
     })
-  }, [cochesFiltrados, soloSinPresupuesto, filtroTotal, filtroCategoria, busqueda])
+  }, [cochesFiltrados, soloSinPresupuesto, filtroTotal, filtroCategoria, busqueda, presupuestosPorCoche])
 
   function alternarFiltroTotal(valorFormateado: string) {
     setFiltroTotal((actual) => (actual === valorFormateado ? null : valorFormateado))
@@ -156,11 +191,11 @@ export function ListaReparaciones() {
         const nombreB = `${b.marca ?? ''} ${b.modelo ?? ''}`.trim()
         return nombreA.localeCompare(nombreB) * factor
       }
-      const totalA = calcularPrecioAFacturar(a) ?? -1
-      const totalB = calcularPrecioAFacturar(b) ?? -1
+      const totalA = precioEfectivo(a) ?? -1
+      const totalB = precioEfectivo(b) ?? -1
       return (totalA - totalB) * factor
     })
-  }, [cochesVisibles, ordenColumna, ordenAsc])
+  }, [cochesVisibles, ordenColumna, ordenAsc, presupuestosPorCoche])
 
   function indicadorOrden(columna: 'matricula' | 'coche' | 'total') {
     if (ordenColumna !== columna) return null
@@ -173,8 +208,8 @@ export function ListaReparaciones() {
   )
 
   const totalesSeleccionados = useMemo(
-    () => calcularTotales(cochesSeleccionados),
-    [cochesSeleccionados]
+    () => calcularTotales(cochesSeleccionados, precioEfectivo),
+    [cochesSeleccionados, presupuestosPorCoche]
   )
 
   const todosVisiblesSeleccionados =
@@ -198,7 +233,7 @@ export function ListaReparaciones() {
 
     if (accion !== 'porcentaje') {
       const sinPresupuesto = coches.filter(
-        (c) => seleccionados.has(c.id) && c.precio_total == null
+        (c) => seleccionados.has(c.id) && precioEfectivo(c) == null
       )
       if (sinPresupuesto.length > 0) {
         const lista = sinPresupuesto.map((c) => c.matricula || 'sin matrícula').join(', ')
@@ -427,7 +462,7 @@ export function ListaReparaciones() {
         <button
           type="button"
           className="boton-secundario"
-          onClick={() => exportarExcel(cochesFiltrados, totales, empresas, clientes)}
+          onClick={() => exportarExcel(cochesFiltrados, totales, empresas, clientes, precioEfectivo)}
         >
           Exportar todo a Excel
         </button>
@@ -437,7 +472,7 @@ export function ListaReparaciones() {
               type="button"
               className="boton-secundario"
               onClick={() =>
-                exportarExcel(cochesSeleccionados, totalesSeleccionados, empresas, clientes)
+                exportarExcel(cochesSeleccionados, totalesSeleccionados, empresas, clientes, precioEfectivo)
               }
             >
               Exportar seleccionados a Excel ({seleccionados.size})
@@ -446,7 +481,7 @@ export function ListaReparaciones() {
               type="button"
               className="boton-secundario"
               onClick={() =>
-                exportarPDF(cochesSeleccionados, totalesSeleccionados, empresas, clientes)
+                exportarPDF(cochesSeleccionados, totalesSeleccionados, empresas, clientes, precioEfectivo)
               }
             >
               Exportar seleccionados a PDF ({seleccionados.size})
@@ -626,7 +661,7 @@ export function ListaReparaciones() {
 
       <ul className="lista-coches">
         {cochesOrdenados.map((coche) => {
-          const precio = calcularPrecioAFacturar(coche)
+          const precio = precioEfectivo(coche)
           return (
             <li key={coche.id} className="fila-coche-contenedor">
               <input

@@ -5,7 +5,13 @@ import { calcularPrecioAFacturar, formatearEuros } from '../lib/calculo'
 import { subirArchivo, extensionDe, borrarArchivo } from '../lib/storage'
 import { capitalizarPalabras } from '../lib/texto'
 import { aInputDate, deInputDate, hoyInputDate } from '../lib/fechas'
-import { reparacionVacia, type ReparacionFormulario, type Entidad, type Presupuesto } from '../lib/tipos'
+import {
+  reparacionVacia,
+  type ReparacionFormulario,
+  type Entidad,
+  type Presupuesto,
+  type CategoriaAdjunto,
+} from '../lib/tipos'
 import { useAuth } from '../contexts/AuthContext'
 import { CampoFoto } from '../components/CampoFoto'
 import { GaleriaAdjuntos } from '../components/GaleriaAdjuntos'
@@ -33,17 +39,21 @@ export function FichaReparacion() {
   const [confirmandoEliminar, setConfirmandoEliminar] = useState(false)
   const [clienteEntidad, setClienteEntidad] = useState<Entidad | null>(null)
   const [presupuestosVinculados, setPresupuestosVinculados] = useState<Presupuesto[]>([])
+  const [pendientesLateralIzq, setPendientesLateralIzq] = useState<AdjuntoPendiente[]>([])
+  const [pendientesLateralDer, setPendientesLateralDer] = useState<AdjuntoPendiente[]>([])
 
-  function agregarAdjuntoPendiente(archivo: File, descripcion: string) {
+  // Antes de guardar la ficha por primera vez, cocheId todavía no existe como
+  // fila real en la tabla — no se puede insertar en "adjuntos" (su FK
+  // apuntaría a nada). Se guardan en memoria y se suben de verdad justo
+  // después de crear la reparación (mismo patrón que ya usaban los adjuntos
+  // generales de "Observaciones y adjuntos").
+  function agregarPendiente(setter: typeof setAdjuntosPendientes, archivo: File, descripcion: string) {
     const previewUrl = URL.createObjectURL(archivo)
-    setAdjuntosPendientes((prev) => [
-      ...prev,
-      { id: crypto.randomUUID(), archivo, descripcion, previewUrl },
-    ])
+    setter((prev) => [...prev, { id: crypto.randomUUID(), archivo, descripcion, previewUrl }])
   }
 
-  function eliminarAdjuntoPendiente(id: string) {
-    setAdjuntosPendientes((prev) => {
+  function eliminarPendiente(setter: typeof setAdjuntosPendientes, id: string) {
+    setter((prev) => {
       const objetivo = prev.find((a) => a.id === id)
       if (objetivo) URL.revokeObjectURL(objetivo.previewUrl)
       return prev.filter((a) => a.id !== id)
@@ -181,6 +191,25 @@ export function FichaReparacion() {
     setDatos((prev) => ({ ...prev, es_reparacion_activa: true }))
   }
 
+  async function subirPendientes(pendientes: AdjuntoPendiente[], categoria: CategoriaAdjunto | null) {
+    for (const pendiente of pendientes) {
+      try {
+        const subcarpeta = categoria ? `/${categoria}` : ''
+        const ruta = `adjuntos/${cocheId}${subcarpeta}/${pendiente.id}.${extensionDe(pendiente.archivo.name)}`
+        await subirArchivo(ruta, pendiente.archivo)
+        await supabase.from('adjuntos').insert({
+          id: pendiente.id,
+          coche_id: cocheId,
+          archivo_url: ruta,
+          descripcion: pendiente.descripcion || null,
+          categoria,
+        })
+      } catch {
+        // Se ignora: la ficha ya quedó guardada: el adjunto se puede reintentar desde su ficha.
+      }
+    }
+  }
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     setError(null)
@@ -211,21 +240,10 @@ export function FichaReparacion() {
       return
     }
 
-    if (esNuevo && adjuntosPendientes.length > 0) {
-      for (const pendiente of adjuntosPendientes) {
-        try {
-          const ruta = `adjuntos/${cocheId}/${pendiente.id}.${extensionDe(pendiente.archivo.name)}`
-          await subirArchivo(ruta, pendiente.archivo)
-          await supabase.from('adjuntos').insert({
-            id: pendiente.id,
-            coche_id: cocheId,
-            archivo_url: ruta,
-            descripcion: pendiente.descripcion || null,
-          })
-        } catch {
-          // Se ignora: la ficha ya quedó guardada: el adjunto se puede reintentar desde su ficha.
-        }
-      }
+    if (esNuevo) {
+      await subirPendientes(adjuntosPendientes, null)
+      await subirPendientes(pendientesLateralIzq, 'lateral_izquierdo')
+      await subirPendientes(pendientesLateralDer, 'lateral_derecho')
     }
 
     setGuardando(false)
@@ -316,18 +334,36 @@ export function FichaReparacion() {
           setPorcentajeManual={setPorcentajeManual}
           contexto={esReparacionActiva ? 'reparacion' : 'presupuesto'}
           extraFotos={
-            !esNuevo ? (
-              <div className="fotos-coche">
-                <div>
-                  <span className="etiqueta-galeria">Foto lateral izquierdo</span>
+            <div className="fotos-coche">
+              <div>
+                <span className="etiqueta-galeria">Foto lateral izquierdo</span>
+                {esNuevo ? (
+                  <AdjuntosPendientes
+                    adjuntos={pendientesLateralIzq}
+                    onAgregar={(archivo, descripcion) =>
+                      agregarPendiente(setPendientesLateralIzq, archivo, descripcion)
+                    }
+                    onEliminar={(id) => eliminarPendiente(setPendientesLateralIzq, id)}
+                  />
+                ) : (
                   <GaleriaAdjuntos cocheId={cocheId} categoria="lateral_izquierdo" soloLectura={esEmpresa} />
-                </div>
-                <div>
-                  <span className="etiqueta-galeria">Foto lateral derecho</span>
-                  <GaleriaAdjuntos cocheId={cocheId} categoria="lateral_derecho" soloLectura={esEmpresa} />
-                </div>
+                )}
               </div>
-            ) : undefined
+              <div>
+                <span className="etiqueta-galeria">Foto lateral derecho</span>
+                {esNuevo ? (
+                  <AdjuntosPendientes
+                    adjuntos={pendientesLateralDer}
+                    onAgregar={(archivo, descripcion) =>
+                      agregarPendiente(setPendientesLateralDer, archivo, descripcion)
+                    }
+                    onEliminar={(id) => eliminarPendiente(setPendientesLateralDer, id)}
+                  />
+                ) : (
+                  <GaleriaAdjuntos cocheId={cocheId} categoria="lateral_derecho" soloLectura={esEmpresa} />
+                )}
+              </div>
+            </div>
           }
         />
 
@@ -337,32 +373,12 @@ export function FichaReparacion() {
           {!presupuestoVinculado && <BuscadorPresupuestos />}
 
           {presupuestoVinculado ? (
-            <>
-              <ListaPresupuestos
-                presupuestos={presupuestosVinculados}
-                coche={datos}
-                cliente={clienteEntidad}
-                onCambio={cargarPresupuestos}
-              />
-              <div className="fotos-coche">
-                <div>
-                  <span className="etiqueta-galeria">Foto lateral izquierdo</span>
-                  <GaleriaAdjuntos
-                    presupuestoId={presupuestoVinculado.id}
-                    categoria="lateral_izquierdo"
-                    soloLectura={esEmpresa}
-                  />
-                </div>
-                <div>
-                  <span className="etiqueta-galeria">Foto lateral derecho</span>
-                  <GaleriaAdjuntos
-                    presupuestoId={presupuestoVinculado.id}
-                    categoria="lateral_derecho"
-                    soloLectura={esEmpresa}
-                  />
-                </div>
-              </div>
-            </>
+            <ListaPresupuestos
+              presupuestos={presupuestosVinculados}
+              coche={datos}
+              cliente={clienteEntidad}
+              onCambio={cargarPresupuestos}
+            />
           ) : (
             <>
               <p className="nota-campo">
@@ -461,8 +477,8 @@ export function FichaReparacion() {
           {esNuevo ? (
             <AdjuntosPendientes
               adjuntos={adjuntosPendientes}
-              onAgregar={agregarAdjuntoPendiente}
-              onEliminar={eliminarAdjuntoPendiente}
+              onAgregar={(archivo, descripcion) => agregarPendiente(setAdjuntosPendientes, archivo, descripcion)}
+              onEliminar={(id) => eliminarPendiente(setAdjuntosPendientes, id)}
             />
           ) : (
             <GaleriaAdjuntos cocheId={cocheId} soloLectura={esEmpresa} />
