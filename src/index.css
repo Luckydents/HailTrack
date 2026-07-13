@@ -1075,6 +1075,26 @@ a.tarjeta-presupuesto:hover {
   color: var(--accent-texto);
 }
 
+.pestanas-ajustes {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 14px;
+}
+
+.pestanas-ajustes button {
+  padding: 8px 4px;
+  border-bottom: 2px solid transparent;
+  color: var(--text-suave);
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.pestanas-ajustes button.activa {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
 .formulario-login .boton-enlace {
   align-self: center;
   font-size: 13px;
