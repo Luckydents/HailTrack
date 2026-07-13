@@ -231,7 +231,7 @@ export function FichaPresupuesto() {
           contexto="presupuesto"
           extraDatosGenerales={
             <>
-              <label>
+              <label className="campo-num-presupuesto">
                 Nº presupuesto
                 <input value={presupuesto.num_presupuesto} disabled />
               </label>
@@ -246,7 +246,7 @@ export function FichaPresupuesto() {
             </>
           }
           extraFotos={
-            <div className="grid-campos">
+            <div className="fotos-coche">
               <div>
                 <span className="etiqueta-galeria">Fotos lateral izquierdo</span>
                 <GaleriaAdjuntos presupuestoId={presupuesto.id} categoria="lateral_izquierdo" />

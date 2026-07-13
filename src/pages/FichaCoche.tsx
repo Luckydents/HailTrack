@@ -299,7 +299,7 @@ export function FichaCoche() {
           contexto={esReparacionActiva ? 'reparacion' : 'presupuesto'}
           extraFotos={
             !esNuevo ? (
-              <div className="grid-campos">
+              <div className="fotos-coche">
                 <div>
                   <span className="etiqueta-galeria">Fotos lateral izquierdo</span>
                   <GaleriaAdjuntos cocheId={cocheId} categoria="lateral_izquierdo" soloLectura={esEmpresa} />

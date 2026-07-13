@@ -124,12 +124,14 @@ export function GaleriaAdjuntos({
 
       {!soloLectura && (
         <div className="anadir-adjunto">
-          <input
-            type="text"
-            placeholder="Descripción breve (opcional)"
-            value={descripcion}
-            onChange={(e) => setDescripcion(e.target.value)}
-          />
+          {!categoria && (
+            <input
+              type="text"
+              placeholder="Descripción breve (opcional)"
+              value={descripcion}
+              onChange={(e) => setDescripcion(e.target.value)}
+            />
+          )}
           <CampoArchivo
             accept={{ 'image/*': [], 'application/pdf': ['.pdf'] }}
             disabled={subiendo}
