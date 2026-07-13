@@ -6,7 +6,7 @@
 // - Por día/semana/mes: se agrupa por created_at.
 
 import { calcularPrecioAFacturar } from './calculo'
-import type { Coche, Entidad } from './tipos'
+import type { Reparacion, Entidad } from './tipos'
 
 export interface Estadisticas {
   totalCoches: number
@@ -17,7 +17,7 @@ export interface Estadisticas {
   facturacionMediaPorMes: number | null
 }
 
-function fechaDeAgrupacion(coche: Coche): Date {
+function fechaDeAgrupacion(coche: Reparacion): Date {
   return new Date(coche.created_at)
 }
 
@@ -36,10 +36,10 @@ function claveMes(d: Date): string {
   return `${d.getFullYear()}-${d.getMonth()}`
 }
 
-export function calcularEstadisticas(coches: Coche[]): Estadisticas {
+export function calcularEstadisticas(coches: Reparacion[]): Estadisticas {
   const conPrecio = coches
     .map((coche) => ({ coche, precio: calcularPrecioAFacturar(coche) }))
-    .filter((x): x is { coche: Coche; precio: number } => x.precio != null)
+    .filter((x): x is { coche: Reparacion; precio: number } => x.precio != null)
 
   const sumaTotal = conPrecio.reduce((acc, x) => acc + x.precio, 0)
   const facturacionMediaPorCoche = conPrecio.length > 0 ? sumaTotal / conPrecio.length : null
@@ -87,12 +87,12 @@ export interface EstadisticaEmpresa {
 }
 
 export function calcularEstadisticasPorEmpresa(
-  coches: Coche[],
+  coches: Reparacion[],
   empresas: Entidad[]
 ): EstadisticaEmpresa[] {
   const nombreDe = new Map(empresas.map((e) => [e.id, e.nombre_comercial]))
 
-  const porEmpresa = new Map<string, Coche[]>()
+  const porEmpresa = new Map<string, Reparacion[]>()
   for (const coche of coches) {
     if (!coche.empresa_id) continue
     const lista = porEmpresa.get(coche.empresa_id) ?? []
@@ -105,7 +105,7 @@ export function calcularEstadisticasPorEmpresa(
   for (const [empresaId, cochesEmpresa] of porEmpresa) {
     const conPrecio = cochesEmpresa
       .map((coche) => ({ coche, precio: calcularPrecioAFacturar(coche) }))
-      .filter((x): x is { coche: Coche; precio: number } => x.precio != null)
+      .filter((x): x is { coche: Reparacion; precio: number } => x.precio != null)
 
     let totalGenerado = 0
     let totalFacturado = 0

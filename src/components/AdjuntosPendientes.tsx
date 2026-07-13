@@ -65,7 +65,7 @@ export function AdjuntosPendientes({ adjuntos, onAgregar, onEliminar }: Props) {
           onArchivo={handleArchivo}
         />
       </div>
-      <p className="nota-campo">Los adjuntos se subirán al guardar el coche.</p>
+      <p className="nota-campo">Los adjuntos se subirán al guardar la ficha de reparación.</p>
     </div>
   )
 }

@@ -7,7 +7,7 @@ import { exportarPDF } from '../lib/exportarPdf'
 import { borrarArchivo } from '../lib/storage'
 import { useAuth } from '../contexts/AuthContext'
 import { Modal } from '../components/Modal'
-import type { Coche, Entidad } from '../lib/tipos'
+import type { Reparacion, Entidad } from '../lib/tipos'
 
 type AccionLote = 'facturado' | 'enviado' | 'pagado' | 'factura' | 'porcentaje' | null
 
@@ -19,11 +19,11 @@ const ETIQUETA_ACCION: Record<Exclude<AccionLote, null>, string> = {
   porcentaje: 'cambiar el porcentaje de',
 }
 
-export function ListaCoches() {
+export function ListaReparaciones() {
   const { profile } = useAuth()
   const esEmpresa = profile?.rol === 'empresa'
 
-  const [coches, setCoches] = useState<Coche[]>([])
+  const [coches, setCoches] = useState<Reparacion[]>([])
   const [empresas, setEmpresas] = useState<Entidad[]>([])
   const [clientes, setClientes] = useState<Entidad[]>([])
   const [cargando, setCargando] = useState(true)
@@ -55,12 +55,12 @@ export function ListaCoches() {
   async function cargarCoches() {
     setCargando(true)
     const { data, error } = await supabase
-      .from('coches')
+      .from('reparaciones')
       .select('*')
       .eq('es_reparacion_activa', true)
       .order('created_at', { ascending: false })
 
-    if (error) setError('No se pudieron cargar los coches.')
+    if (error) setError('No se pudieron cargar las reparaciones.')
     else setCoches(data ?? [])
     setCargando(false)
   }
@@ -179,7 +179,7 @@ export function ListaCoches() {
       if (sinPresupuesto.length > 0) {
         const lista = sinPresupuesto.map((c) => c.matricula || 'sin matrícula').join(', ')
         setErrorLote(
-          `No puedes ${ETIQUETA_ACCION[accion]} coches sin presupuesto. Elimina estos de la selección: ${lista}`
+          `No puedes ${ETIQUETA_ACCION[accion]} reparaciones sin presupuesto. Elimina estos de la selección: ${lista}`
         )
         return
       }
@@ -214,7 +214,7 @@ export function ListaCoches() {
     const cambios: Record<string, unknown> = { [campo]: true }
     if (campo === 'enviado') cambios.fecha_enviado = new Date().toISOString()
     if (campo === 'pagado') cambios.fecha_pagado = new Date().toISOString()
-    await supabase.from('coches').update(cambios).in('id', Array.from(seleccionados))
+    await supabase.from('reparaciones').update(cambios).in('id', Array.from(seleccionados))
     await finalizarLote()
   }
 
@@ -222,7 +222,7 @@ export function ListaCoches() {
     if (!valorNumFactura.trim()) return
     setProcesandoLote(true)
     await supabase
-      .from('coches')
+      .from('reparaciones')
       .update({ num_factura: valorNumFactura.trim() })
       .in('id', Array.from(seleccionados))
     await finalizarLote()
@@ -232,7 +232,7 @@ export function ListaCoches() {
     if (valorPorcentajeLote === '') return
     setProcesandoLote(true)
     await supabase
-      .from('coches')
+      .from('reparaciones')
       .update({ porcentaje: Number(valorPorcentajeLote) })
       .in('id', Array.from(seleccionados))
     await finalizarLote()
@@ -258,7 +258,7 @@ export function ListaCoches() {
     ].filter((r): r is string => !!r)
 
     await Promise.all(rutasStorage.map((ruta) => borrarArchivo(ruta)))
-    await supabase.from('coches').delete().in('id', ids)
+    await supabase.from('reparaciones').delete().in('id', ids)
 
     setEliminandoLote(false)
     setConfirmandoEliminarLote(false)
@@ -269,7 +269,7 @@ export function ListaCoches() {
   return (
     <div className="pantalla">
       <header className="cabecera-pagina">
-        <h1>Coches de la temporada</h1>
+        <h1>Reparaciones de la temporada</h1>
       </header>
 
       <div className="barra-totales">
@@ -302,7 +302,7 @@ export function ListaCoches() {
         }
         onClick={() => setSoloSinPresupuesto((v) => !v)}
       >
-        {totales.sinPresupuesto} {totales.sinPresupuesto === 1 ? 'coche' : 'coches'} sin
+        {totales.sinPresupuesto} {totales.sinPresupuesto === 1 ? 'reparación' : 'reparaciones'} sin
         presupuesto
       </button>
 
@@ -358,7 +358,7 @@ export function ListaCoches() {
 
       <div className="acciones-lista">
         {!esEmpresa && (
-          <Link to="/coches/nuevo" className="boton">
+          <Link to="/reparaciones/nueva" className="boton">
             + Nueva ficha de reparación
           </Link>
         )}
@@ -403,9 +403,9 @@ export function ListaCoches() {
       </div>
 
       {confirmandoEliminarLote && (
-        <Modal titulo="Eliminar coches" onCerrar={() => setConfirmandoEliminarLote(false)}>
+        <Modal titulo="Eliminar reparaciones" onCerrar={() => setConfirmandoEliminarLote(false)}>
           <p>
-            ¿Eliminar {seleccionados.size} coche{seleccionados.size === 1 ? '' : 's'}? Se
+            ¿Eliminar {seleccionados.size} reparación{seleccionados.size === 1 ? '' : 'es'}? Se
             borrarán también sus adjuntos. Esta acción no se puede deshacer.
           </p>
           <div className="acciones-lista">
@@ -432,7 +432,7 @@ export function ListaCoches() {
       {cargando && <p className="mensaje-carga">Cargando...</p>}
 
       {!cargando && cochesVisibles.length === 0 && (
-        <p>{coches.length === 0 ? 'Todavía no hay coches registrados.' : 'Ningún coche coincide con el filtro.'}</p>
+        <p>{coches.length === 0 ? 'Todavía no hay reparaciones registradas.' : 'Ninguna reparación coincide con el filtro.'}</p>
       )}
 
       {!cargando && cochesVisibles.length > 0 && (
@@ -457,7 +457,7 @@ export function ListaCoches() {
             className={ordenColumna === 'coche' ? 'orden-boton activo' : 'orden-boton'}
             onClick={() => alternarOrden('coche')}
           >
-            Coche{indicadorOrden('coche')}
+            Vehículo{indicadorOrden('coche')}
           </button>
           <button
             type="button"
@@ -497,8 +497,8 @@ export function ListaCoches() {
             accionPendiente === 'pagado') && (
             <div className="confirmacion-lote">
               <span>
-                ¿Confirmas {ETIQUETA_ACCION[accionPendiente]} {seleccionados.size} coche
-                {seleccionados.size === 1 ? '' : 's'}?
+                ¿Confirmas {ETIQUETA_ACCION[accionPendiente]} {seleccionados.size} reparación
+                {seleccionados.size === 1 ? '' : 'es'}?
               </span>
               <button
                 type="button"
@@ -572,7 +572,7 @@ export function ListaCoches() {
                 checked={seleccionados.has(coche.id)}
                 onChange={() => alternarUno(coche.id)}
               />
-              <Link to={`/coches/${coche.id}`} className="tarjeta fila-coche">
+              <Link to={`/reparaciones/${coche.id}`} className="tarjeta fila-coche">
                 <div className="fila-coche-principal">
                   <strong>{coche.matricula || 'Sin matrícula'}</strong>
                   <span>

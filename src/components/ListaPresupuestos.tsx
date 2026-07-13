@@ -4,7 +4,7 @@ import { formatearEuros } from '../lib/calculo'
 import { exportarPresupuestoPdf } from '../lib/exportarPresupuestoPdf'
 import { Modal } from './Modal'
 import type {
-  Coche,
+  Reparacion,
   Entidad,
   EstadoPresupuesto,
   EstadoTrabajo,
@@ -34,7 +34,7 @@ function formatearFecha(iso: string): string {
   return new Date(iso).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' })
 }
 
-type DatosVehiculo = Pick<Coche, 'marca' | 'modelo' | 'matricula' | 'color'>
+type DatosVehiculo = Pick<Reparacion, 'marca' | 'modelo' | 'matricula' | 'color'>
 
 export function ListaPresupuestos({
   cocheId,

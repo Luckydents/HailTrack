@@ -162,8 +162,8 @@ export function GestionCampanas() {
       {campanaConfirmando && (
         <Modal titulo="Eliminar campaña" onCerrar={() => setConfirmandoId(null)}>
           <p>
-            ¿Eliminar la campaña "{campanaConfirmando.nombre}"? Los coches que ya la usan no se ven
-            afectados, solo desaparece del desplegable para futuros coches.
+            ¿Eliminar la campaña "{campanaConfirmando.nombre}"? Las reparaciones que ya la usan no se
+            ven afectadas, solo desaparece del desplegable para futuras reparaciones.
           </p>
           <div className="acciones-lista">
             <button

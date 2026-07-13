@@ -3,13 +3,13 @@ import { useNavigate, Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { formatearEuros } from '../lib/calculo'
 import { useAuth } from '../contexts/AuthContext'
-import { CamposDatosCoche } from '../components/CamposDatosCoche'
+import { CamposDatosVehiculo } from '../components/CamposDatosVehiculo'
 import { SelectorColaboradora } from '../components/SelectorColaboradora'
 import { ModalDanosPanel, type DanosPanel } from '../components/ModalDanosPanel'
 import { exportarPresupuestoPdf, previsualizarPresupuestoPdf } from '../lib/exportarPresupuestoPdf'
 import { PdfPreviewModal } from '../components/PdfPreviewModal'
 import { extraerDatosCoche } from '../lib/extraerDatosCoche'
-import { cocheVacio, type CocheFormulario, type Entidad, type Presupuesto } from '../lib/tipos'
+import { reparacionVacia, type ReparacionFormulario, type Entidad, type Presupuesto } from '../lib/tipos'
 import {
   calcularSubtotalPanel,
   horasPorPanel,
@@ -32,7 +32,7 @@ export function CrearPresupuesto() {
   const [cocheId] = useState(() => crypto.randomUUID())
   const [paso, setPaso] = useState<Paso>(1)
 
-  const [datos, setDatos] = useState<CocheFormulario>(cocheVacio())
+  const [datos, setDatos] = useState<ReparacionFormulario>(reparacionVacia())
   const [porcentajeManual, setPorcentajeManual] = useState(false)
   const [clienteEntidad, setClienteEntidad] = useState<Entidad | null>(null)
   const [extrayendoIA, setExtrayendoIA] = useState(false)
@@ -71,7 +71,7 @@ export function CrearPresupuesto() {
       .then(({ data }) => setClienteEntidad(data ?? null))
   }, [datos.cliente_id])
 
-  function actualizar<K extends keyof CocheFormulario>(campo: K, valor: CocheFormulario[K]) {
+  function actualizar<K extends keyof ReparacionFormulario>(campo: K, valor: ReparacionFormulario[K]) {
     setDatos((prev) => ({ ...prev, [campo]: valor }))
   }
 
@@ -153,7 +153,7 @@ export function CrearPresupuesto() {
       desmontado_por: datos.desmontaje_propio ? '' : datos.desmontado_por,
       es_reparacion_activa: false,
     }
-    const { error: errorCoche } = await supabase.from('coches').insert({ id: cocheId, ...payload })
+    const { error: errorCoche } = await supabase.from('reparaciones').insert({ id: cocheId, ...payload })
 
     if (errorCoche) {
       setGuardando(false)
@@ -272,7 +272,7 @@ export function CrearPresupuesto() {
       {paso === 1 && (
         <div className="tarjeta formulario-ficha">
           <p className="nota-campo">Paso 1 de 3 · Datos del vehículo</p>
-          <CamposDatosCoche
+          <CamposDatosVehiculo
             datos={datos}
             actualizar={actualizar}
             cocheId={cocheId}

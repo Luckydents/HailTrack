@@ -22,7 +22,7 @@ export function CampoFoto({
   accept = 'image/*',
   soloLectura = false,
   onSubido,
-  carpetaBase = 'coches',
+  carpetaBase = 'reparaciones',
 }: Props) {
   const [urlVista, setUrlVista] = useState<string | null>(null)
   const [subiendo, setSubiendo] = useState(false)

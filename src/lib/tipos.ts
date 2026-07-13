@@ -33,7 +33,7 @@ export interface Profile {
   created_at: string
 }
 
-export interface Coche {
+export interface Reparacion {
   id: string
   created_at: string
 
@@ -76,8 +76,8 @@ export interface Coche {
   es_reparacion_activa: boolean
 }
 
-// Campos que rellena Pau al crear o editar un coche a mano (sin id/created_at, que son automáticos)
-export type CocheFormulario = Omit<Coche, 'id' | 'created_at'>
+// Campos que rellena Pau al crear o editar una reparación a mano (sin id/created_at, que son automáticos)
+export type ReparacionFormulario = Omit<Reparacion, 'id' | 'created_at'>
 
 export interface Campana {
   id: string
@@ -184,7 +184,7 @@ export function entidadVacia(): EntidadFormulario {
   }
 }
 
-export function cocheVacio(): CocheFormulario {
+export function reparacionVacia(): ReparacionFormulario {
   return {
     campana: '',
     empresa_id: null,

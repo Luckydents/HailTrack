@@ -3,7 +3,7 @@
 import * as XLSX from 'xlsx'
 import { calcularPrecioAFacturar, type Totales } from './calculo'
 import { nombreConIncremento } from './nombreArchivo'
-import type { Coche, Entidad } from './tipos'
+import type { Reparacion, Entidad } from './tipos'
 
 const CABECERAS = [
   'Campaña',
@@ -43,7 +43,7 @@ function mapaDeNombres(entidades: Entidad[]): Record<string, string> {
   return Object.fromEntries(entidades.map((e) => [e.id, e.nombre_comercial]))
 }
 
-export function exportarExcel(coches: Coche[], totales: Totales, empresas: Entidad[], clientes: Entidad[]) {
+export function exportarExcel(coches: Reparacion[], totales: Totales, empresas: Entidad[], clientes: Entidad[]) {
   const nombresEmpresas = mapaDeNombres(empresas)
   const nombresClientes = mapaDeNombres(clientes)
 

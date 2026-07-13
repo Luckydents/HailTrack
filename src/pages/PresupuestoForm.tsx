@@ -41,7 +41,7 @@ function lineaVacia(panel: string): LineaPanel {
 }
 
 export function PresupuestoForm() {
-  const { cocheId } = useParams()
+  const { reparacionId } = useParams()
   const navigate = useNavigate()
   const { profile } = useAuth()
   const esEmpresa = profile?.rol === 'empresa'
@@ -120,7 +120,7 @@ export function PresupuestoForm() {
     const { data: presupuesto, error: errorPresupuesto } = await supabase
       .from('presupuestos')
       .insert({
-        coche_id: cocheId,
+        coche_id: reparacionId,
         tarifa_hora: tarifaHora,
         total_horas: totalHoras,
         total_desmontaje: desmontaje,
@@ -160,7 +160,7 @@ export function PresupuestoForm() {
       return
     }
 
-    navigate(`/coches/${cocheId}`)
+    navigate(`/reparaciones/${reparacionId}`)
   }
 
   if (cargando) return <p className="mensaje-carga">Cargando...</p>
@@ -169,7 +169,7 @@ export function PresupuestoForm() {
     return (
       <div className="pantalla">
         <header className="cabecera-pagina">
-          <Link to={`/coches/${cocheId}`} className="enlace-volver">
+          <Link to={`/reparaciones/${reparacionId}`} className="enlace-volver">
             ← Volver
           </Link>
           <h1>Nuevo presupuesto</h1>
@@ -185,7 +185,7 @@ export function PresupuestoForm() {
   return (
     <div className="pantalla">
       <header className="cabecera-pagina">
-        <Link to={`/coches/${cocheId}`} className="enlace-volver">
+        <Link to={`/reparaciones/${reparacionId}`} className="enlace-volver">
           ← Volver
         </Link>
         <h1>Nuevo presupuesto</h1>

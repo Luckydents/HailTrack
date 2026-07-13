@@ -5,17 +5,17 @@ import { calcularPrecioAFacturar, formatearEuros } from '../lib/calculo'
 import { subirArchivo, extensionDe, borrarArchivo } from '../lib/storage'
 import { capitalizarPalabras } from '../lib/texto'
 import { aInputDate, deInputDate, hoyInputDate } from '../lib/fechas'
-import { cocheVacio, type CocheFormulario, type Entidad } from '../lib/tipos'
+import { reparacionVacia, type ReparacionFormulario, type Entidad } from '../lib/tipos'
 import { useAuth } from '../contexts/AuthContext'
 import { CampoFoto } from '../components/CampoFoto'
 import { GaleriaAdjuntos } from '../components/GaleriaAdjuntos'
 import { AdjuntosPendientes, type AdjuntoPendiente } from '../components/AdjuntosPendientes'
-import { CamposDatosCoche } from '../components/CamposDatosCoche'
+import { CamposDatosVehiculo } from '../components/CamposDatosVehiculo'
 import { ListaPresupuestos } from '../components/ListaPresupuestos'
 import { BuscadorPresupuestos } from '../components/BuscadorPresupuestos'
 import { Modal } from '../components/Modal'
 
-export function FichaCoche() {
+export function FichaReparacion() {
   const { id } = useParams()
   const esNuevo = !id
   const navigate = useNavigate()
@@ -23,7 +23,7 @@ export function FichaCoche() {
   const esEmpresa = profile?.rol === 'empresa'
 
   const [cocheId] = useState(() => id ?? crypto.randomUUID())
-  const [datos, setDatos] = useState<CocheFormulario>(cocheVacio())
+  const [datos, setDatos] = useState<ReparacionFormulario>(reparacionVacia())
   const [cargando, setCargando] = useState(!esNuevo)
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -53,13 +53,13 @@ export function FichaCoche() {
     if (esNuevo) return
 
     supabase
-      .from('coches')
+      .from('reparaciones')
       .select('*')
       .eq('id', id)
       .single()
       .then(({ data, error }) => {
         if (error) {
-          setError('No se pudo cargar el coche.')
+          setError('No se pudo cargar la ficha de reparación.')
         } else if (data) {
           setDatos(data)
         }
@@ -67,7 +67,7 @@ export function FichaCoche() {
       })
   }, [id, esNuevo])
 
-  function actualizar<K extends keyof CocheFormulario>(campo: K, valor: CocheFormulario[K]) {
+  function actualizar<K extends keyof ReparacionFormulario>(campo: K, valor: ReparacionFormulario[K]) {
     setDatos((prev) => ({ ...prev, [campo]: valor }))
   }
 
@@ -130,12 +130,12 @@ export function FichaCoche() {
 
     await Promise.all(rutasStorage.map((ruta) => borrarArchivo(ruta)))
 
-    const { error: errorBorrado } = await supabase.from('coches').delete().eq('id', cocheId)
+    const { error: errorBorrado } = await supabase.from('reparaciones').delete().eq('id', cocheId)
 
     if (errorBorrado) {
       setEliminando(false)
       setConfirmandoEliminar(false)
-      setError('No se pudo eliminar el coche: ' + errorBorrado.message)
+      setError('No se pudo eliminar la ficha: ' + errorBorrado.message)
       return
     }
 
@@ -152,7 +152,7 @@ export function FichaCoche() {
   async function crearFichaReparacion() {
     setGuardando(true)
     const { error: errorPromocion } = await supabase
-      .from('coches')
+      .from('reparaciones')
       .update({ es_reparacion_activa: true })
       .eq('id', cocheId)
     setGuardando(false)
@@ -181,11 +181,11 @@ export function FichaCoche() {
 
     const resultado = esNuevo
       ? await supabase
-          .from('coches')
+          .from('reparaciones')
           .insert({ id: cocheId, ...payload })
           .select('id')
           .single()
-      : await supabase.from('coches').update(payload).eq('id', id).select('id').single()
+      : await supabase.from('reparaciones').update(payload).eq('id', id).select('id').single()
 
     if (resultado.error) {
       setGuardando(false)
@@ -205,7 +205,7 @@ export function FichaCoche() {
             descripcion: pendiente.descripcion || null,
           })
         } catch {
-          // Se ignora: el coche ya quedó guardado: el adjunto se puede reintentar desde su ficha.
+          // Se ignora: la ficha ya quedó guardada: el adjunto se puede reintentar desde su ficha.
         }
       }
     }
@@ -225,7 +225,7 @@ export function FichaCoche() {
           </Link>
           <h1>Nueva ficha de reparación</h1>
         </header>
-        <p className="mensaje-error">No tienes permiso para crear coches.</p>
+        <p className="mensaje-error">No tienes permiso para crear reparaciones.</p>
       </div>
     )
   }
@@ -244,7 +244,7 @@ export function FichaCoche() {
                 {guardando ? 'Creando...' : 'Crear ficha de reparación'}
               </button>
             )}
-            <Link to={`/coches/${cocheId}/presupuesto/nuevo`} className="boton-secundario">
+            <Link to={`/reparaciones/${cocheId}/presupuesto/nuevo`} className="boton-secundario">
               + Nuevo presupuesto
             </Link>
             {!esEmpresa && (
@@ -254,7 +254,7 @@ export function FichaCoche() {
                 disabled={eliminando}
                 onClick={() => setConfirmandoEliminar(true)}
               >
-                {eliminando ? 'Eliminando...' : 'Eliminar coche'}
+                {eliminando ? 'Eliminando...' : 'Eliminar reparación'}
               </button>
             )}
           </div>
@@ -262,8 +262,8 @@ export function FichaCoche() {
       </header>
 
       {confirmandoEliminar && (
-        <Modal titulo="Eliminar coche" onCerrar={() => setConfirmandoEliminar(false)}>
-          <p>¿Eliminar este coche? Se borrarán también sus adjuntos. Esta acción no se puede deshacer.</p>
+        <Modal titulo="Eliminar reparación" onCerrar={() => setConfirmandoEliminar(false)}>
+          <p>¿Eliminar esta reparación? Se borrarán también sus adjuntos. Esta acción no se puede deshacer.</p>
           <div className="acciones-lista">
             <button type="button" className="boton-peligro" disabled={eliminando} onClick={handleEliminar}>
               {eliminando ? 'Eliminando...' : 'Sí, eliminar'}
@@ -291,7 +291,7 @@ export function FichaCoche() {
           {!tienePresupuesto && <span className="etiqueta-pendiente">Sin presupuesto</span>}
         </div>
 
-        <CamposDatosCoche
+        <CamposDatosVehiculo
           datos={datos}
           actualizar={actualizar}
           cocheId={cocheId}
@@ -318,7 +318,7 @@ export function FichaCoche() {
         <fieldset disabled={esEmpresa}>
           <legend>Presupuesto</legend>
           <p className="nota-campo">
-            El presupuesto es opcional al crear el coche. Puedes añadirlo o corregirlo aquí.
+            El presupuesto es opcional al crear la ficha de reparación. Puedes añadirlo o corregirlo aquí.
           </p>
 
           <CampoFoto
@@ -463,7 +463,7 @@ export function FichaCoche() {
             </div>
 
             {!tienePresupuesto && (
-              <p className="nota-campo">No se puede facturar un coche sin presupuesto.</p>
+              <p className="nota-campo">No se puede facturar una reparación sin presupuesto.</p>
             )}
 
             <div className="grid-campos">

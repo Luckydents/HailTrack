@@ -4,13 +4,13 @@ import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../contexts/AuthContext'
 import { formatearEuros } from '../lib/calculo'
 import { exportarPresupuestoPdf, previsualizarPresupuestoPdf } from '../lib/exportarPresupuestoPdf'
-import { CamposDatosCoche } from '../components/CamposDatosCoche'
+import { CamposDatosVehiculo } from '../components/CamposDatosVehiculo'
 import { SelectorColaboradora } from '../components/SelectorColaboradora'
 import { EditarPresupuestoModal } from '../components/EditarPresupuestoModal'
 import { PdfPreviewModal } from '../components/PdfPreviewModal'
 import { GaleriaAdjuntos } from '../components/GaleriaAdjuntos'
 import { Modal } from '../components/Modal'
-import { cocheVacio, type CocheFormulario, type Entidad, type Presupuesto, type PresupuestoLinea } from '../lib/tipos'
+import { reparacionVacia, type ReparacionFormulario, type Entidad, type Presupuesto, type PresupuestoLinea } from '../lib/tipos'
 
 export function FichaPresupuesto() {
   const { id } = useParams()
@@ -20,7 +20,7 @@ export function FichaPresupuesto() {
 
   const [presupuesto, setPresupuesto] = useState<Presupuesto | null>(null)
   const [lineas, setLineas] = useState<PresupuestoLinea[]>([])
-  const [datos, setDatos] = useState<CocheFormulario>(cocheVacio())
+  const [datos, setDatos] = useState<ReparacionFormulario>(reparacionVacia())
   const [clienteEntidad, setClienteEntidad] = useState<Entidad | null>(null)
   const [porcentajeManual, setPorcentajeManual] = useState(false)
   const [observaciones, setObservaciones] = useState('')
@@ -40,7 +40,7 @@ export function FichaPresupuesto() {
     setCargando(true)
     const { data, error } = await supabase
       .from('presupuestos')
-      .select('*, coches(*)')
+      .select('*, reparaciones(*)')
       .eq('id', id)
       .single()
 
@@ -50,7 +50,9 @@ export function FichaPresupuesto() {
       return
     }
 
-    const { coches: coche, ...pres } = data as Presupuesto & { coches: CocheFormulario & { id: string } }
+    const { reparaciones: coche, ...pres } = data as Presupuesto & {
+      reparaciones: ReparacionFormulario & { id: string }
+    }
     setPresupuesto(pres as Presupuesto)
     setObservaciones(pres.observaciones ?? '')
     setDatos(coche)
@@ -80,7 +82,7 @@ export function FichaPresupuesto() {
       .then(({ data }) => setClienteEntidad(data ?? null))
   }, [datos.cliente_id])
 
-  function actualizar<K extends keyof CocheFormulario>(campo: K, valor: CocheFormulario[K]) {
+  function actualizar<K extends keyof ReparacionFormulario>(campo: K, valor: ReparacionFormulario[K]) {
     setDatos((prev) => ({ ...prev, [campo]: valor }))
   }
 
@@ -91,7 +93,7 @@ export function FichaPresupuesto() {
     setGuardando(true)
 
     const { error: errorCoche } = await supabase
-      .from('coches')
+      .from('reparaciones')
       .update(datos)
       .eq('id', presupuesto.coche_id)
 
@@ -135,7 +137,7 @@ export function FichaPresupuesto() {
     if (!presupuesto) return
     setCreandoReparacion(true)
     const { error } = await supabase
-      .from('coches')
+      .from('reparaciones')
       .update({ es_reparacion_activa: true })
       .eq('id', presupuesto.coche_id)
     setCreandoReparacion(false)
@@ -143,7 +145,7 @@ export function FichaPresupuesto() {
       setError('No se pudo crear la ficha de reparación: ' + error.message)
       return
     }
-    navigate(`/coches/${presupuesto.coche_id}`)
+    navigate(`/reparaciones/${presupuesto.coche_id}`)
   }
 
   async function handleEliminar() {
@@ -151,7 +153,7 @@ export function FichaPresupuesto() {
     setEliminando(true)
     await supabase.from('presupuesto_lineas').delete().eq('presupuesto_id', presupuesto.id)
     await supabase.from('presupuestos').delete().eq('id', presupuesto.id)
-    await supabase.from('coches').delete().eq('id', presupuesto.coche_id)
+    await supabase.from('reparaciones').delete().eq('id', presupuesto.coche_id)
     setEliminando(false)
     navigate('/presupuestos')
   }
@@ -184,7 +186,7 @@ export function FichaPresupuesto() {
         <h1>Ficha de presupuesto</h1>
         <div className="acciones-lista">
           {datos.es_reparacion_activa ? (
-            <Link to={`/coches/${presupuesto.coche_id}`} className="boton-secundario">
+            <Link to={`/reparaciones/${presupuesto.coche_id}`} className="boton-secundario">
               Ver ficha de reparación →
             </Link>
           ) : (
@@ -222,7 +224,7 @@ export function FichaPresupuesto() {
       )}
 
       <form className="tarjeta formulario-ficha" onSubmit={handleSubmit}>
-        <CamposDatosCoche
+        <CamposDatosVehiculo
           datos={datos}
           actualizar={actualizar}
           cocheId={presupuesto.coche_id}

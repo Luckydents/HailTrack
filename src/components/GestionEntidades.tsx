@@ -98,13 +98,13 @@ export function GestionEntidades({ tabla, columnaFk, etiqueta, etiquetaPlural }:
     setErrorEliminar(null)
     setEliminando(true)
     const { count } = await supabase
-      .from('coches')
+      .from('reparaciones')
       .select('id', { count: 'exact', head: true })
       .eq(columnaFk, entidad.id)
 
     if (count && count > 0) {
       setErrorEliminar(
-        `No se puede eliminar: hay ${count} coche${count === 1 ? '' : 's'} asignado${count === 1 ? '' : 's'} a ${entidad.nombre_comercial}.`
+        `No se puede eliminar: hay ${count} reparación${count === 1 ? '' : 'es'} asignada${count === 1 ? '' : 's'} a ${entidad.nombre_comercial}.`
       )
       setEliminando(false)
       setConfirmandoId(null)

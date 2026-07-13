@@ -7,7 +7,7 @@ import {
   type Estadisticas as EstadisticasDatos,
   type EstadisticaEmpresa,
 } from '../lib/estadisticas'
-import type { Coche, Entidad } from '../lib/tipos'
+import type { Reparacion, Entidad } from '../lib/tipos'
 
 function formatearDias(valor: number | null): string {
   if (valor == null) return '—'
@@ -22,13 +22,13 @@ export function Estadisticas() {
 
   useEffect(() => {
     Promise.all([
-      supabase.from('coches').select('*').eq('es_reparacion_activa', true),
+      supabase.from('reparaciones').select('*').eq('es_reparacion_activa', true),
       supabase.from('empresas').select('*'),
     ]).then(([respCoches, respEmpresas]) => {
       if (respCoches.error || respEmpresas.error) {
         setError('No se pudieron cargar los datos.')
       } else {
-        const coches = (respCoches.data ?? []) as Coche[]
+        const coches = (respCoches.data ?? []) as Reparacion[]
         const empresas = (respEmpresas.data ?? []) as Entidad[]
         setDatos(calcularEstadisticas(coches))
         setPorEmpresa(calcularEstadisticasPorEmpresa(coches, empresas))
@@ -53,7 +53,7 @@ export function Estadisticas() {
       {!cargando && datos && datos.totalCoches > 0 && (
         <div className="barra-totales">
           <div className="stat stat-destacado">
-            <span>Facturación media por coche</span>
+            <span>Facturación media por reparación</span>
             <strong>{formatearEuros(datos.facturacionMediaPorCoche)}</strong>
           </div>
           <div className="stat">
@@ -77,7 +77,7 @@ export function Estadisticas() {
 
       {!cargando && datos && datos.facturacionMediaPorHora == null && datos.totalCoches > 0 && (
         <p className="nota-campo">
-          La media por hora no se puede calcular: ningún coche tiene hora de inicio y fin registradas.
+          La media por hora no se puede calcular: ninguna reparación tiene horas invertidas registradas.
         </p>
       )}
 

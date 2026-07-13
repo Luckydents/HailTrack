@@ -5,8 +5,8 @@ import { formatearEuros } from '../lib/calculo'
 import { exportarPresupuestoPdf } from '../lib/exportarPresupuestoPdf'
 import type { EstadoPresupuesto, EstadoTrabajo, Presupuesto, Profile } from '../lib/tipos'
 
-interface PresupuestoConCoche extends Presupuesto {
-  coches: {
+interface PresupuestoConReparacion extends Presupuesto {
+  reparaciones: {
     matricula: string | null
     marca: string | null
     modelo: string | null
@@ -40,7 +40,7 @@ function formatearFecha(iso: string): string {
 
 export function Presupuestos() {
   const navigate = useNavigate()
-  const [presupuestos, setPresupuestos] = useState<PresupuestoConCoche[]>([])
+  const [presupuestos, setPresupuestos] = useState<PresupuestoConReparacion[]>([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [busqueda, setBusqueda] = useState('')
@@ -54,25 +54,25 @@ export function Presupuestos() {
   function cargar() {
     supabase
       .from('presupuestos')
-      .select('*, coches(matricula, marca, modelo, color, bastidor, es_reparacion_activa)')
+      .select('*, reparaciones(matricula, marca, modelo, color, bastidor, es_reparacion_activa)')
       .order('created_at', { ascending: false })
       .then(({ data, error }) => {
         if (error) setError('No se pudieron cargar los presupuestos.')
-        else setPresupuestos((data ?? []) as PresupuestoConCoche[])
+        else setPresupuestos((data ?? []) as PresupuestoConReparacion[])
         setCargando(false)
       })
   }
 
-  async function crearFichaReparacion(e: MouseEvent, p: PresupuestoConCoche) {
+  async function crearFichaReparacion(e: MouseEvent, p: PresupuestoConReparacion) {
     e.preventDefault()
     e.stopPropagation()
     setCreandoId(p.id)
-    await supabase.from('coches').update({ es_reparacion_activa: true }).eq('id', p.coche_id)
+    await supabase.from('reparaciones').update({ es_reparacion_activa: true }).eq('id', p.coche_id)
     setCreandoId(null)
-    navigate(`/coches/${p.coche_id}`)
+    navigate(`/reparaciones/${p.coche_id}`)
   }
 
-  async function descargarPdf(e: MouseEvent, p: PresupuestoConCoche) {
+  async function descargarPdf(e: MouseEvent, p: PresupuestoConReparacion) {
     e.preventDefault()
     e.stopPropagation()
     setExportandoId(p.id)
@@ -83,7 +83,7 @@ export function Presupuestos() {
     await exportarPresupuestoPdf(
       p,
       lineasGuardadas ?? [],
-      p.coches ?? { marca: null, modelo: null, matricula: null, color: null },
+      p.reparaciones ?? { marca: null, modelo: null, matricula: null, color: null },
       null,
       (perfilCreador as Profile) ?? null,
       false
@@ -95,7 +95,7 @@ export function Presupuestos() {
     const texto = busqueda.trim().toLowerCase()
     if (!texto) return presupuestos
     return presupuestos.filter((p) => {
-      const c = p.coches
+      const c = p.reparaciones
       return (
         (c?.matricula ?? '').toLowerCase().includes(texto) ||
         (c?.marca ?? '').toLowerCase().includes(texto) ||
@@ -140,7 +140,7 @@ export function Presupuestos() {
               <div className="cabecera-presupuesto">
                 <strong>{p.num_presupuesto}</strong>
                 <span className="nota-campo">
-                  {[p.coches?.matricula, p.coches?.marca, p.coches?.modelo].filter(Boolean).join(' · ')}
+                  {[p.reparaciones?.matricula, p.reparaciones?.marca, p.reparaciones?.modelo].filter(Boolean).join(' · ')}
                 </span>
                 <span className={claseBadgeEstado(p.estado)}>{ETIQUETAS_ESTADO[p.estado]}</span>
                 {p.trabajo_estado && (
@@ -159,7 +159,7 @@ export function Presupuestos() {
                 >
                   {exportandoId === p.id ? 'Generando...' : 'Descargar PDF'}
                 </button>
-                {p.coches && !p.coches.es_reparacion_activa && (
+                {p.reparaciones && !p.reparaciones.es_reparacion_activa && (
                   <button
                     type="button"
                     className="boton-secundario boton-pequeno"

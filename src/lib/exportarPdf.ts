@@ -4,7 +4,7 @@ import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import { calcularPrecioAFacturar, formatearEuros, type Totales } from './calculo'
 import { nombreConIncremento } from './nombreArchivo'
-import type { Coche, Entidad } from './tipos'
+import type { Reparacion, Entidad } from './tipos'
 
 function mapaDeNombres(entidades: Entidad[]): Record<string, string> {
   return Object.fromEntries(entidades.map((e) => [e.id, e.nombre_comercial]))
@@ -14,7 +14,7 @@ function siNo(valor: boolean | null): string {
   return valor ? 'Sí' : 'No'
 }
 
-export function exportarPDF(coches: Coche[], totales: Totales, empresas: Entidad[], clientes: Entidad[]) {
+export function exportarPDF(coches: Reparacion[], totales: Totales, empresas: Entidad[], clientes: Entidad[]) {
   const nombresEmpresas = mapaDeNombres(empresas)
   const nombresClientes = mapaDeNombres(clientes)
 

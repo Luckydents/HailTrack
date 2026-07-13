@@ -9,7 +9,7 @@ interface ResultadoPresupuesto {
   total_facturar: number
   total_desmontaje: number
   coche_id: string
-  coches: {
+  reparaciones: {
     matricula: string | null
     marca: string | null
     modelo: string | null
@@ -25,8 +25,8 @@ export function BuscadorPresupuestos() {
   useEffect(() => {
     supabase
       .from('presupuestos')
-      .select('id, num_presupuesto, total_facturar, total_desmontaje, coche_id, coches!inner(matricula, marca, modelo)')
-      .eq('coches.es_reparacion_activa', false)
+      .select('id, num_presupuesto, total_facturar, total_desmontaje, coche_id, reparaciones!inner(matricula, marca, modelo)')
+      .eq('reparaciones.es_reparacion_activa', false)
       .order('created_at', { ascending: false })
       .then(({ data }) => setPresupuestos((data ?? []) as unknown as ResultadoPresupuesto[]))
   }, [])
@@ -35,7 +35,7 @@ export function BuscadorPresupuestos() {
     const texto = busqueda.trim().toLowerCase()
     if (texto.length < 2) return []
     return presupuestos.filter((p) =>
-      [p.coches?.matricula, p.coches?.marca, p.coches?.modelo, p.num_presupuesto]
+      [p.reparaciones?.matricula, p.reparaciones?.marca, p.reparaciones?.modelo, p.num_presupuesto]
         .filter(Boolean)
         .some((v) => v!.toLowerCase().includes(texto))
     )
@@ -43,8 +43,8 @@ export function BuscadorPresupuestos() {
 
   async function vincular(p: ResultadoPresupuesto) {
     setVinculando(p.id)
-    await supabase.from('coches').update({ es_reparacion_activa: true }).eq('id', p.coche_id)
-    navigate(`/coches/${p.coche_id}`, { replace: true })
+    await supabase.from('reparaciones').update({ es_reparacion_activa: true }).eq('id', p.coche_id)
+    navigate(`/reparaciones/${p.coche_id}`, { replace: true })
   }
 
   return (
@@ -70,7 +70,7 @@ export function BuscadorPresupuestos() {
               <div className="adjunto-info">
                 <span>
                   <strong>{p.num_presupuesto}</strong> ·{' '}
-                  {[p.coches?.matricula, p.coches?.marca, p.coches?.modelo].filter(Boolean).join(' · ')}
+                  {[p.reparaciones?.matricula, p.reparaciones?.marca, p.reparaciones?.modelo].filter(Boolean).join(' · ')}
                 </span>
                 <span className="nota-campo">Total: {formatearEuros(p.total_facturar)}</span>
               </div>

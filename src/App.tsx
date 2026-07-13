@@ -2,8 +2,8 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { AuthProvider } from './contexts/AuthContext'
 import { RutaProtegida } from './components/RutaProtegida'
 import { Login } from './pages/Login'
-import { ListaCoches } from './pages/ListaCoches'
-import { FichaCoche } from './pages/FichaCoche'
+import { ListaReparaciones } from './pages/ListaReparaciones'
+import { FichaReparacion } from './pages/FichaReparacion'
 import { GestionEmpresas } from './pages/GestionEmpresas'
 import { GestionClientes } from './pages/GestionClientes'
 import { Estadisticas } from './pages/Estadisticas'
@@ -26,23 +26,23 @@ function App() {
             path="/"
             element={
               <RutaProtegida>
-                <ListaCoches />
+                <ListaReparaciones />
               </RutaProtegida>
             }
           />
           <Route
-            path="/coches/nuevo"
+            path="/reparaciones/nueva"
             element={
               <RutaProtegida>
-                <FichaCoche />
+                <FichaReparacion />
               </RutaProtegida>
             }
           />
           <Route
-            path="/coches/:id"
+            path="/reparaciones/:id"
             element={
               <RutaProtegida>
-                <FichaCoche />
+                <FichaReparacion />
               </RutaProtegida>
             }
           />
@@ -119,7 +119,7 @@ function App() {
             }
           />
           <Route
-            path="/coches/:cocheId/presupuesto/nuevo"
+            path="/reparaciones/:reparacionId/presupuesto/nuevo"
             element={
               <RutaProtegida>
                 <PresupuestoForm />
