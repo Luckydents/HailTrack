@@ -56,7 +56,12 @@ export function MenuUsuario({ onAccion }: { onAccion?: () => void } = {}) {
 
   function abrirAjustes() {
     setAbierto(false)
-    onAccion?.()
+    // OJO: no llamar a onAccion() aquí. En móvil, onAccion cierra el cajón
+    // lateral (MenuLateralMovil), que desmonta este mismo componente porque
+    // solo se monta mientras el cajón está abierto — el modal de Ajustes
+    // nunca llegaba a pintarse porque su propio estado desaparecía con él.
+    // El modal se renderiza en un portal a document.body, así que se ve
+    // perfectamente por encima aunque el cajón se quede montado detrás.
     setAjustesAbiertos(true)
   }
 
