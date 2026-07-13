@@ -297,6 +297,20 @@ export function FichaCoche() {
           porcentajeManual={porcentajeManual}
           setPorcentajeManual={setPorcentajeManual}
           contexto={esReparacionActiva ? 'reparacion' : 'presupuesto'}
+          extraFotos={
+            !esNuevo ? (
+              <div className="grid-campos">
+                <div>
+                  <span className="etiqueta-galeria">Fotos lateral izquierdo</span>
+                  <GaleriaAdjuntos cocheId={cocheId} categoria="lateral_izquierdo" soloLectura={esEmpresa} />
+                </div>
+                <div>
+                  <span className="etiqueta-galeria">Fotos lateral derecho</span>
+                  <GaleriaAdjuntos cocheId={cocheId} categoria="lateral_derecho" soloLectura={esEmpresa} />
+                </div>
+              </div>
+            ) : undefined
+          }
         />
 
         <fieldset disabled={esEmpresa}>
@@ -385,20 +399,6 @@ export function FichaCoche() {
               </label>
             )}
           </fieldset>
-        )}
-
-        {!esNuevo && (
-          <>
-            <fieldset disabled={esEmpresa}>
-              <legend>Fotos lateral izquierdo</legend>
-              <GaleriaAdjuntos cocheId={cocheId} categoria="lateral_izquierdo" soloLectura={esEmpresa} />
-            </fieldset>
-
-            <fieldset disabled={esEmpresa}>
-              <legend>Fotos lateral derecho</legend>
-              <GaleriaAdjuntos cocheId={cocheId} categoria="lateral_derecho" soloLectura={esEmpresa} />
-            </fieldset>
-          </>
         )}
 
         <fieldset disabled={esEmpresa}>

@@ -222,22 +222,6 @@ export function FichaPresupuesto() {
       )}
 
       <form className="tarjeta formulario-ficha" onSubmit={handleSubmit}>
-        <fieldset>
-          <legend>Datos del presupuesto</legend>
-          <label>
-            Nº presupuesto
-            <input value={presupuesto.num_presupuesto} disabled />
-          </label>
-          {!esEmpresa && (
-            <SelectorColaboradora
-              valor={presupuesto.empresa_colaboradora_id}
-              onCambiar={(colabId) =>
-                setPresupuesto((prev) => (prev ? { ...prev, empresa_colaboradora_id: colabId } : prev))
-              }
-            />
-          )}
-        </fieldset>
-
         <CamposDatosCoche
           datos={datos}
           actualizar={actualizar}
@@ -245,6 +229,34 @@ export function FichaPresupuesto() {
           porcentajeManual={porcentajeManual}
           setPorcentajeManual={setPorcentajeManual}
           contexto="presupuesto"
+          extraDatosGenerales={
+            <>
+              <label>
+                Nº presupuesto
+                <input value={presupuesto.num_presupuesto} disabled />
+              </label>
+              {!esEmpresa && (
+                <SelectorColaboradora
+                  valor={presupuesto.empresa_colaboradora_id}
+                  onCambiar={(colabId) =>
+                    setPresupuesto((prev) => (prev ? { ...prev, empresa_colaboradora_id: colabId } : prev))
+                  }
+                />
+              )}
+            </>
+          }
+          extraFotos={
+            <div className="grid-campos">
+              <div>
+                <span className="etiqueta-galeria">Fotos lateral izquierdo</span>
+                <GaleriaAdjuntos presupuestoId={presupuesto.id} categoria="lateral_izquierdo" />
+              </div>
+              <div>
+                <span className="etiqueta-galeria">Fotos lateral derecho</span>
+                <GaleriaAdjuntos presupuestoId={presupuesto.id} categoria="lateral_derecho" />
+              </div>
+            </div>
+          }
         />
 
         <fieldset>
@@ -302,16 +314,6 @@ export function FichaPresupuesto() {
               {exportando ? 'Generando...' : 'Previsualizar PDF'}
             </button>
           </div>
-        </fieldset>
-
-        <fieldset>
-          <legend>Fotos lateral izquierdo</legend>
-          <GaleriaAdjuntos presupuestoId={presupuesto.id} categoria="lateral_izquierdo" />
-        </fieldset>
-
-        <fieldset>
-          <legend>Fotos lateral derecho</legend>
-          <GaleriaAdjuntos presupuestoId={presupuesto.id} categoria="lateral_derecho" />
         </fieldset>
 
         <fieldset>

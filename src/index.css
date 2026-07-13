@@ -706,6 +706,14 @@ a.tarjeta-presupuesto:hover {
   }
 }
 
+.etiqueta-galeria {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-suave);
+  margin-bottom: 6px;
+}
+
 .campo-foto {
   display: flex;
   flex-direction: column;

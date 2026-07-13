@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { aInputDatetime, deInputDatetime } from '../lib/fechas'
 import { type CocheFormulario, type TipoTrabajo } from '../lib/tipos'
 import { CampoFoto } from './CampoFoto'
@@ -18,6 +19,11 @@ interface Props {
   // trabajo, porcentaje de reparto, horas de inicio/fin). La ficha de
   // reparación (FichaCoche) sigue mostrándolos todos como siempre.
   contexto?: 'reparacion' | 'presupuesto'
+  // Campos específicos de cada pantalla (nº de presupuesto, empresa
+  // colaboradora, fotos laterales) que van dentro de estos mismos
+  // fieldsets en vez de duplicarlos aparte.
+  extraDatosGenerales?: ReactNode
+  extraFotos?: ReactNode
 }
 
 export function CamposDatosCoche({
@@ -28,6 +34,8 @@ export function CamposDatosCoche({
   porcentajeManual,
   setPorcentajeManual,
   contexto = 'reparacion',
+  extraDatosGenerales,
+  extraFotos,
 }: Props) {
   const esPresupuesto = contexto === 'presupuesto'
 
@@ -95,6 +103,8 @@ export function CamposDatosCoche({
               />
             </label>
           )}
+
+          {extraDatosGenerales}
         </div>
       </fieldset>
 
@@ -193,6 +203,8 @@ export function CamposDatosCoche({
             onSubido={(ruta) => actualizar('foto_bastidor_url', ruta)}
           />
         </div>
+
+        {extraFotos}
       </fieldset>
     </>
   )
