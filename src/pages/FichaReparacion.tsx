@@ -160,7 +160,7 @@ export function FichaReparacion() {
         return
       }
 
-      navigate(`/presupuestos/${presupuestoVinculado.id}`)
+      navigate('/')
       return
     }
 
