@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, useParams } from 'react-router-dom'
 import { AuthProvider } from './contexts/AuthContext'
 import { RutaProtegida } from './components/RutaProtegida'
 import { Login } from './pages/Login'
@@ -15,6 +15,16 @@ import { GestionCampanas } from './pages/GestionCampanas'
 import { Colaboradores } from './pages/Colaboradores'
 import { EmpresasColaboradoras } from './pages/EmpresasColaboradoras'
 import { FichaPresupuesto } from './pages/FichaPresupuesto'
+
+// FichaReparacion congela su cocheId al montar. Sin una key por vehículo, React
+// reutiliza la instancia al pasar de una ficha a otra (mismo componente, misma
+// posición en el árbol) y la ficha se queda apuntando al coche anterior: pasa al
+// vincular un presupuesto existente desde /reparaciones/nueva. La key la obliga a
+// remontar con el vehículo nuevo.
+function FichaReparacionPorId() {
+  const { id } = useParams()
+  return <FichaReparacion key={id} />
+}
 
 function App() {
   return (
@@ -42,7 +52,7 @@ function App() {
             path="/reparaciones/:id"
             element={
               <RutaProtegida>
-                <FichaReparacion />
+                <FichaReparacionPorId />
               </RutaProtegida>
             }
           />
