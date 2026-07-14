@@ -9,7 +9,7 @@ import {
 import { Modal } from './Modal'
 import { PdfPreviewModal } from './PdfPreviewModal'
 import type {
-  Reparacion,
+  Vehiculo,
   Entidad,
   EstadoPresupuesto,
   EstadoTrabajo,
@@ -39,18 +39,25 @@ function formatearFecha(iso: string): string {
   return new Date(iso).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' })
 }
 
-type DatosVehiculo = Pick<Reparacion, 'marca' | 'modelo' | 'matricula' | 'color'>
+type DatosVehiculo = Pick<Vehiculo, 'marca' | 'modelo' | 'matricula' | 'color'>
 
 export function ListaPresupuestos({
   presupuestos,
   coche,
   cliente,
   onCambio,
+  // Dentro de la ficha de reparación NO se ofrece eliminar: allí lo que se
+  // quiere es desenlazar. Tener los dos botones juntos era una trampa —
+  // "Eliminar" destruía el presupuesto cuando el usuario solo quería soltarlo.
+  permitirEliminar = true,
+  onDesenlazar,
 }: {
   presupuestos: Presupuesto[]
   coche: DatosVehiculo
   cliente: Entidad | null
   onCambio: () => void
+  permitirEliminar?: boolean
+  onDesenlazar?: () => void
 }) {
   const [exportandoId, setExportandoId] = useState<string | null>(null)
   const [borrando, setBorrando] = useState<Presupuesto | null>(null)
@@ -202,13 +209,24 @@ export function ListaPresupuestos({
             >
               {exportandoId === p.id ? 'Generando...' : 'PDF'}
             </button>
-            <button
-              type="button"
-              className="boton-peligro boton-pequeno"
-              onClick={() => setBorrando(p)}
-            >
-              Eliminar
-            </button>
+            {onDesenlazar && (
+              <button
+                type="button"
+                className="boton-secundario boton-pequeno"
+                onClick={onDesenlazar}
+              >
+                Desenlazar
+              </button>
+            )}
+            {permitirEliminar && (
+              <button
+                type="button"
+                className="boton-peligro boton-pequeno"
+                onClick={() => setBorrando(p)}
+              >
+                Eliminar
+              </button>
+            )}
           </div>
         </div>
       ))}

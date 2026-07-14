@@ -4,7 +4,7 @@
 // Si desmontaje_propio = no -> porcentaje% x (precio_total - precio_desmontaje)
 // Sin presupuesto (precio_total null) -> no se calcula (null)
 
-import type { Reparacion } from './tipos'
+import type { Reparacion, ReparacionPlana } from './tipos'
 
 type DatosCalculo = Pick<
   Reparacion,
@@ -59,8 +59,8 @@ export interface Totales {
 }
 
 export function calcularTotales(
-  coches: Reparacion[],
-  obtenerPrecio: (coche: Reparacion) => number | null = calcularPrecioAFacturar
+  coches: ReparacionPlana[],
+  obtenerPrecio: (coche: ReparacionPlana) => number | null = calcularPrecioAFacturar
 ): Totales {
   let generado = 0
   let noFacturado = 0

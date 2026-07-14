@@ -117,10 +117,27 @@ export function PresupuestoForm() {
     setGuardando(true)
     setError(null)
 
+    // Un presupuesto cuelga del VEHÍCULO, no de la reparación. Se crea para el
+    // coche de esta reparación, y hereda su pagador y su campaña.
+    const { data: reparacion } = await supabase
+      .from('reparaciones')
+      .select('vehiculo_id, cliente_id, empresa_id, campana')
+      .eq('id', reparacionId)
+      .single()
+
+    if (!reparacion) {
+      setGuardando(false)
+      setError('No se encontró la reparación.')
+      return
+    }
+
     const { data: presupuesto, error: errorPresupuesto } = await supabase
       .from('presupuestos')
       .insert({
-        coche_id: reparacionId,
+        vehiculo_id: reparacion.vehiculo_id,
+        cliente_id: reparacion.cliente_id,
+        empresa_id: reparacion.empresa_id,
+        campana: reparacion.campana,
         tarifa_hora: tarifaHora,
         total_horas: totalHoras,
         total_desmontaje: desmontaje,

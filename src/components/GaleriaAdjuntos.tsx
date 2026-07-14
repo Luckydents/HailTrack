@@ -14,18 +14,18 @@ function formatearFecha(iso: string): string {
 }
 
 export function GaleriaAdjuntos({
-  cocheId,
+  reparacionId,
   presupuestoId,
   categoria,
   soloLectura = false,
 }: {
-  cocheId?: string
+  reparacionId?: string
   presupuestoId?: string
   categoria?: CategoriaAdjunto
   soloLectura?: boolean
 }) {
-  const columna = presupuestoId ? 'presupuesto_id' : 'coche_id'
-  const valor = presupuestoId ?? cocheId ?? ''
+  const columna = presupuestoId ? 'presupuesto_id' : 'reparacion_id'
+  const valor = presupuestoId ?? reparacionId ?? ''
 
   const [adjuntos, setAdjuntos] = useState<Adjunto[]>([])
   const [urls, setUrls] = useState<Record<string, string>>({})

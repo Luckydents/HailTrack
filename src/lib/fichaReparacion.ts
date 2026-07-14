@@ -1,0 +1,204 @@
+// La costura entre las dos tablas y el formulario.
+//
+// El vehículo y la reparación viven en tablas separadas (ver el diseño en
+// docs/superpowers/specs/2026-07-14-separar-vehiculo-presupuesto-reparacion-design.md),
+// pero la ficha los edita como un solo objeto: nadie rellena "los datos del
+// vehículo" y "los datos de la reparación" por separado, los rellena todos de
+// una vez. Aquí se une al cargar y se separa al guardar; el resto de la app no
+// se entera de que son dos tablas.
+
+import { supabase } from './supabaseClient'
+import type {
+  Reparacion,
+  ReparacionFormulario,
+  Vehiculo,
+  VehiculoCampos,
+} from './tipos'
+
+const CAMPOS_VEHICULO = [
+  'marca',
+  'modelo',
+  'color',
+  'matricula',
+  'bastidor',
+  'foto_frontal_url',
+  'foto_trasera_url',
+  'foto_bastidor_url',
+] as const satisfies readonly (keyof VehiculoCampos)[]
+
+export function separarVehiculo(datos: ReparacionFormulario): VehiculoCampos {
+  return {
+    marca: datos.marca,
+    modelo: datos.modelo,
+    color: datos.color,
+    matricula: datos.matricula,
+    bastidor: datos.bastidor,
+    foto_frontal_url: datos.foto_frontal_url,
+    foto_trasera_url: datos.foto_trasera_url,
+    foto_bastidor_url: datos.foto_bastidor_url,
+  }
+}
+
+export function separarReparacion(datos: ReparacionFormulario) {
+  const soloReparacion = { ...datos } as Record<string, unknown>
+  for (const campo of CAMPOS_VEHICULO) delete soloReparacion[campo]
+  return soloReparacion
+}
+
+export function unir(reparacion: Reparacion, vehiculo: Vehiculo | null): ReparacionFormulario {
+  return {
+    marca: vehiculo?.marca ?? '',
+    modelo: vehiculo?.modelo ?? '',
+    color: vehiculo?.color ?? '',
+    matricula: vehiculo?.matricula ?? '',
+    bastidor: vehiculo?.bastidor ?? '',
+    foto_frontal_url: vehiculo?.foto_frontal_url ?? null,
+    foto_trasera_url: vehiculo?.foto_trasera_url ?? null,
+    foto_bastidor_url: vehiculo?.foto_bastidor_url ?? null,
+
+    presupuesto_id: reparacion.presupuesto_id,
+    campana: reparacion.campana,
+    tipo_trabajo: reparacion.tipo_trabajo,
+    empresa_id: reparacion.empresa_id,
+    empresa_colaboradora_id: reparacion.empresa_colaboradora_id,
+    cliente_id: reparacion.cliente_id,
+    porcentaje: reparacion.porcentaje,
+    horas_invertidas: reparacion.horas_invertidas,
+    num_presupuesto: reparacion.num_presupuesto,
+    precio_desmontaje: reparacion.precio_desmontaje,
+    precio_total: reparacion.precio_total,
+    presupuesto_url: reparacion.presupuesto_url,
+    desmontaje_propio: reparacion.desmontaje_propio,
+    desmontado_por: reparacion.desmontado_por,
+    observaciones: reparacion.observaciones,
+    facturado: reparacion.facturado,
+    num_factura: reparacion.num_factura,
+    enviado: reparacion.enviado,
+    fecha_enviado: reparacion.fecha_enviado,
+    pagado: reparacion.pagado,
+    fecha_pagado: reparacion.fecha_pagado,
+  }
+}
+
+export interface FichaCargada {
+  reparacion: Reparacion
+  vehiculo: Vehiculo | null
+  datos: ReparacionFormulario
+}
+
+export async function cargarFicha(reparacionId: string): Promise<FichaCargada | null> {
+  const { data, error } = await supabase
+    .from('reparaciones')
+    .select('*, vehiculos(*)')
+    .eq('id', reparacionId)
+    .single()
+
+  if (error || !data) return null
+
+  // Una reparación puede no tener vehículo: se acaba de desenlazar el
+  // presupuesto y todavía no se ha enlazado otro.
+  const { vehiculos: vehiculo, ...reparacion } = data as Reparacion & { vehiculos: Vehiculo | null }
+  return {
+    reparacion: reparacion as Reparacion,
+    vehiculo,
+    datos: unir(reparacion as Reparacion, vehiculo),
+  }
+}
+
+export interface ResultadoGuardado {
+  error: string | null
+  vehiculoId: string | null
+}
+
+// Asegura que existe la fila del vehículo y devuelve su id.
+//
+// Sin vehiculoId, la ficha no tiene coche: o se acaba de desenlazar un
+// presupuesto, o es una reparación con presupuesto externo cuyos datos ha
+// tecleado el técnico. En ambos casos, al guardar se crea un vehículo nuevo con
+// lo que haya en el formulario.
+//
+// Con vehiculoId, se actualiza el que ya hay. Si ese vehículo viene de un
+// presupuesto enlazado, actualizarlo también corrige el coche del presupuesto —
+// y es lo correcto: es el mismo coche.
+async function asegurarVehiculo(
+  vehiculoId: string | null,
+  datos: ReparacionFormulario
+): Promise<{ id: string | null; error: string | null }> {
+  const campos = separarVehiculo(datos)
+
+  if (vehiculoId) {
+    const { error } = await supabase.from('vehiculos').update(campos).eq('id', vehiculoId)
+    return { id: vehiculoId, error: error ? 'No se pudo guardar el vehículo: ' + error.message : null }
+  }
+
+  const nuevoId = crypto.randomUUID()
+  const { error } = await supabase.from('vehiculos').insert({ id: nuevoId, ...campos })
+  return { id: error ? null : nuevoId, error: error ? 'No se pudo crear el vehículo: ' + error.message : null }
+}
+
+// Guardar toca las dos tablas. Si falla la segunda, la primera ya está escrita:
+// no hay transacción desde el cliente. Se acepta porque ambas son idempotentes
+// y reintentar el guardado deja todo consistente.
+export async function guardarFicha(
+  reparacionId: string,
+  vehiculoId: string | null,
+  datos: ReparacionFormulario
+): Promise<ResultadoGuardado> {
+  const vehiculo = await asegurarVehiculo(vehiculoId, datos)
+  if (vehiculo.error) return { error: vehiculo.error, vehiculoId }
+
+  const { error } = await supabase
+    .from('reparaciones')
+    .update({ ...separarReparacion(datos), vehiculo_id: vehiculo.id })
+    .eq('id', reparacionId)
+
+  if (error) return { error: 'No se pudo guardar la reparación: ' + error.message, vehiculoId: vehiculo.id }
+
+  return { error: null, vehiculoId: vehiculo.id }
+}
+
+export async function crearFicha(
+  vehiculoId: string | null,
+  reparacionId: string,
+  datos: ReparacionFormulario
+): Promise<ResultadoGuardado> {
+  const vehiculo = await asegurarVehiculo(vehiculoId, datos)
+  if (vehiculo.error) return { error: vehiculo.error, vehiculoId }
+
+  // upsert: si el primer intento creó el vehículo y falló al crear la
+  // reparación, reintentar no debe chocar contra la clave primaria.
+  const { error } = await supabase
+    .from('reparaciones')
+    .upsert({ id: reparacionId, vehiculo_id: vehiculo.id, ...separarReparacion(datos) })
+
+  if (error) return { error: 'No se pudo crear la reparación: ' + error.message, vehiculoId: vehiculo.id }
+
+  return { error: null, vehiculoId: vehiculo.id }
+}
+
+// Aviso de duplicados: el mismo coche puede pasar por dos granizadas, así que
+// esto no bloquea, solo avisa.
+export interface VehiculoExistente {
+  id: string
+  matricula: string | null
+  marca: string | null
+  modelo: string | null
+  reparaciones: { id: string }[]
+  presupuestos: { id: string; num_presupuesto: string }[]
+}
+
+export async function buscarVehiculoPorMatricula(
+  matricula: string
+): Promise<VehiculoExistente | null> {
+  const limpia = matricula.trim()
+  if (limpia.length < 4) return null
+
+  const { data } = await supabase
+    .from('vehiculos')
+    .select('id, matricula, marca, modelo, reparaciones(id), presupuestos(id, num_presupuesto)')
+    .ilike('matricula', limpia)
+    .limit(1)
+    .maybeSingle()
+
+  return (data as VehiculoExistente | null) ?? null
+}

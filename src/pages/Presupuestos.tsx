@@ -5,14 +5,17 @@ import { formatearEuros } from '../lib/calculo'
 import { exportarPresupuestoPdf } from '../lib/exportarPresupuestoPdf'
 import type { EstadoPresupuesto, EstadoTrabajo, Presupuesto, Profile } from '../lib/tipos'
 
+// El presupuesto llega con su vehículo unido y con las reparaciones que ese
+// vehículo tenga (si hay alguna, ya no se ofrece "crear ficha de reparación").
 interface PresupuestoConReparacion extends Presupuesto {
-  reparaciones: {
+  vehiculos: {
+    id: string
     matricula: string | null
     marca: string | null
     modelo: string | null
     color: string | null
     bastidor: string | null
-    es_reparacion_activa: boolean
+    reparaciones: { id: string }[]
   } | null
 }
 
@@ -54,7 +57,7 @@ export function Presupuestos() {
   function cargar() {
     supabase
       .from('presupuestos')
-      .select('*, reparaciones(matricula, marca, modelo, color, bastidor, es_reparacion_activa)')
+      .select('*, vehiculos(id, matricula, marca, modelo, color, bastidor, reparaciones(id))')
       .order('created_at', { ascending: false })
       .then(({ data, error }) => {
         if (error) setError('No se pudieron cargar los presupuestos.')
@@ -63,13 +66,27 @@ export function Presupuestos() {
       })
   }
 
+  // Crea una reparación nueva sobre el vehículo del presupuesto, enlazada a él y
+  // heredando lo suyo: el pagador y la campaña.
   async function crearFichaReparacion(e: MouseEvent, p: PresupuestoConReparacion) {
     e.preventDefault()
     e.stopPropagation()
     setCreandoId(p.id)
-    await supabase.from('reparaciones').update({ es_reparacion_activa: true }).eq('id', p.coche_id)
+
+    const nuevaId = crypto.randomUUID()
+    await supabase.from('reparaciones').insert({
+      id: nuevaId,
+      vehiculo_id: p.vehiculo_id,
+      presupuesto_id: p.id,
+      cliente_id: p.cliente_id,
+      empresa_id: p.empresa_id,
+      empresa_colaboradora_id: p.empresa_colaboradora_id,
+      tipo_trabajo: 'Granizo',
+      campana: p.campana,
+    })
+
     setCreandoId(null)
-    navigate(`/reparaciones/${p.coche_id}`)
+    navigate(`/reparaciones/${nuevaId}`)
   }
 
   async function descargarPdf(e: MouseEvent, p: PresupuestoConReparacion) {
@@ -83,7 +100,7 @@ export function Presupuestos() {
     await exportarPresupuestoPdf(
       p,
       lineasGuardadas ?? [],
-      p.reparaciones ?? { marca: null, modelo: null, matricula: null, color: null },
+      p.vehiculos ?? { marca: null, modelo: null, matricula: null, color: null },
       null,
       (perfilCreador as Profile) ?? null,
       false
@@ -95,7 +112,7 @@ export function Presupuestos() {
     const texto = busqueda.trim().toLowerCase()
     if (!texto) return presupuestos
     return presupuestos.filter((p) => {
-      const c = p.reparaciones
+      const c = p.vehiculos
       return (
         (c?.matricula ?? '').toLowerCase().includes(texto) ||
         (c?.marca ?? '').toLowerCase().includes(texto) ||
@@ -140,7 +157,7 @@ export function Presupuestos() {
               <div className="cabecera-presupuesto">
                 <strong>{p.num_presupuesto}</strong>
                 <span className="nota-campo">
-                  {[p.reparaciones?.matricula, p.reparaciones?.marca, p.reparaciones?.modelo].filter(Boolean).join(' · ')}
+                  {[p.vehiculos?.matricula, p.vehiculos?.marca, p.vehiculos?.modelo].filter(Boolean).join(' · ')}
                 </span>
                 <span className={claseBadgeEstado(p.estado)}>{ETIQUETAS_ESTADO[p.estado]}</span>
                 {p.trabajo_estado && (
@@ -159,7 +176,7 @@ export function Presupuestos() {
                 >
                   {exportandoId === p.id ? 'Generando...' : 'Descargar PDF'}
                 </button>
-                {p.reparaciones && !p.reparaciones.es_reparacion_activa && (
+                {(p.vehiculos?.reparaciones?.length ?? 0) === 0 && (
                   <button
                     type="button"
                     className="boton-secundario boton-pequeno"

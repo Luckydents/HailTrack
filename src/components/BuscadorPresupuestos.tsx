@@ -1,60 +1,50 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { formatearEuros } from '../lib/calculo'
+import type { Presupuesto, Vehiculo } from '../lib/tipos'
 
-interface ResultadoPresupuesto {
-  id: string
-  num_presupuesto: string
-  total_facturar: number
-  total_desmontaje: number
-  coche_id: string
-  reparaciones: {
-    matricula: string | null
-    marca: string | null
-    modelo: string | null
-  } | null
-}
+// Elegir el presupuesto que usa esta reparación. Busca entre TODOS, de cualquier
+// coche, a propósito: el sentido de desenlazar es poder corregir un presupuesto
+// equivocado, y el equivocado casi siempre es el de otro vehículo.
+//
+// Al elegirlo, la ficha se rellena con el coche de ese presupuesto: marca,
+// modelo, matrícula y fotos. Lo que el técnico haya escrito a mano
+// (observaciones, adjuntos) no se toca.
 
-export function BuscadorPresupuestos() {
-  const navigate = useNavigate()
+export type PresupuestoConVehiculo = Presupuesto & { vehiculos: Vehiculo | null }
+
+export function BuscadorPresupuestos({
+  onElegir,
+}: {
+  onElegir: (presupuesto: PresupuestoConVehiculo) => void
+}) {
   const [busqueda, setBusqueda] = useState('')
-  const [presupuestos, setPresupuestos] = useState<ResultadoPresupuesto[]>([])
-  const [vinculando, setVinculando] = useState<string | null>(null)
+  const [presupuestos, setPresupuestos] = useState<PresupuestoConVehiculo[]>([])
 
   useEffect(() => {
     supabase
       .from('presupuestos')
-      .select('id, num_presupuesto, total_facturar, total_desmontaje, coche_id, reparaciones!inner(matricula, marca, modelo)')
-      .eq('reparaciones.es_reparacion_activa', false)
+      .select('*, vehiculos(*)')
       .order('created_at', { ascending: false })
-      .then(({ data }) => setPresupuestos((data ?? []) as unknown as ResultadoPresupuesto[]))
+      .then(({ data }) => setPresupuestos((data ?? []) as unknown as PresupuestoConVehiculo[]))
   }, [])
 
   const resultados = useMemo(() => {
     const texto = busqueda.trim().toLowerCase()
     if (texto.length < 2) return []
     return presupuestos.filter((p) =>
-      [p.reparaciones?.matricula, p.reparaciones?.marca, p.reparaciones?.modelo, p.num_presupuesto]
+      [p.vehiculos?.matricula, p.vehiculos?.marca, p.vehiculos?.modelo, p.num_presupuesto]
         .filter(Boolean)
         .some((v) => v!.toLowerCase().includes(texto))
     )
   }, [presupuestos, busqueda])
 
-  async function vincular(p: ResultadoPresupuesto) {
-    setVinculando(p.id)
-    await supabase.from('reparaciones').update({ es_reparacion_activa: true }).eq('id', p.coche_id)
-    // El presupuesto pertenece a otro vehículo, así que hay que ir a su ficha.
-    // El aviso deja que la ficha aterrice en la sección de presupuesto en vez de
-    // arriba del todo: es donde estaba mirando el usuario.
-    navigate(`/reparaciones/${p.coche_id}`, { replace: true, state: { verPresupuesto: true } })
-  }
-
   return (
-    <fieldset>
+    <>
       <p className="nota-campo">
-        Si ya tienes un presupuesto para este vehículo, búscalo aquí para crear la ficha de reparación
-        vinculada. Si no, rellena los datos manualmente más abajo.
+        Busca el presupuesto de este vehículo. Al enlazarlo, la ficha se rellena con sus datos: coche,
+        fotos, cliente, empresa y campaña. Si la empresa no usa HailTrack, deja esto en blanco y mete
+        el precio a mano más abajo.
       </p>
       <input
         type="search"
@@ -72,22 +62,23 @@ export function BuscadorPresupuestos() {
               <div className="adjunto-info">
                 <span>
                   <strong>{p.num_presupuesto}</strong> ·{' '}
-                  {[p.reparaciones?.matricula, p.reparaciones?.marca, p.reparaciones?.modelo].filter(Boolean).join(' · ')}
+                  {[p.vehiculos?.matricula, p.vehiculos?.marca, p.vehiculos?.modelo]
+                    .filter(Boolean)
+                    .join(' · ')}
                 </span>
                 <span className="nota-campo">Total: {formatearEuros(p.total_facturar)}</span>
               </div>
               <button
                 type="button"
                 className="boton-secundario boton-pequeno"
-                disabled={vinculando === p.id}
-                onClick={() => vincular(p)}
+                onClick={() => onElegir(p)}
               >
-                {vinculando === p.id ? 'Vinculando...' : 'Usar este presupuesto'}
+                Enlazar
               </button>
             </li>
           ))}
         </ul>
       )}
-    </fieldset>
+    </>
   )
 }

@@ -53,7 +53,8 @@ observaciones, creado_por, created_at
 ### `reparaciones` (se vacía de todo lo que no es reparación)
 
 ```
-id, vehiculo_id (NOT NULL),
+id,
+vehiculo_id (NULL)                  ← lo trae el presupuesto enlazado; null tras desenlazar
 presupuesto_id (NULL)               ← EL ENLACE. Desenlazar = ponerlo a null.
 
 campana, tipo_trabajo, porcentaje,
@@ -98,12 +99,24 @@ En una reparación sin presupuesto (la externa) no hay nada que heredar: el usua
 
 Las columnas `cliente_id` / `empresa_id` de `reparaciones` existen precisamente para eso: guardar **el pagador de esta reparación**, venga heredado o elegido a mano. No son una copia decorativa del presupuesto.
 
+## El vehículo lo determina el presupuesto
+
+Esta es la pieza que se entendió al revés en la primera versión de este documento, y conviene dejarla clara porque de ella depende todo lo demás.
+
+**El coche de una reparación no es suyo: viene del presupuesto enlazado.** Enlazar trae el vehículo del presupuesto —marca, modelo, matrícula, bastidor, color y sus tres fotos— y lo vuelca en la ficha.
+
+Por eso `reparaciones.vehiculo_id` **admite null**: al desenlazar, la reparación se queda sin coche hasta que se enlaza otro presupuesto o se teclean los datos a mano.
+
+El motivo es práctico: **desenlazar existe para corregir un presupuesto equivocado**, y el equivocado casi siempre es el de *otro coche*. Si al soltarlo no se fueran también sus datos y sus fotos, la ficha se quedaría con el vehículo erróneo pegado. Por eso el buscador de presupuestos de la ficha busca entre **todos** los presupuestos, de cualquier vehículo.
+
+**Lo que NO se va al desenlazar:** observaciones, adjuntos, horas invertidas y facturación. Eso lo escribe el técnico delante del coche, en tiempo real, así que siempre es válido, venga el presupuesto que venga. Es exactamente el motivo por el que los adjuntos de la ficha cuelgan de `reparacion_id` y no del vehículo.
+
 ## Cómo queda el flujo
 
-- **Enlazar**: la reparación guarda `presupuesto_id` y hereda el pagador. El total a facturar se calcula sobre el total del presupuesto (aplicando porcentaje y desmontaje, como manda `calculo.ts`).
-- **Desenlazar**: `presupuesto_id = null`. La ficha de reparación **sigue abierta y entera** — vehículo, campaña, horas, observaciones, adjuntos, facturación. El total vuelve al precio manual y el pagador queda editable. El presupuesto **sigue existiendo** en su lista.
-- **Cambiar de presupuesto**: se elige otro. Solo entre los presupuestos del mismo vehículo.
-- **Presupuesto externo**: no se enlaza nada. Se suben el PDF y el precio a mano, y se eligen cliente y empresa en la propia ficha de reparación.
+- **Enlazar**: la reparación guarda `presupuesto_id`, adopta el **vehículo** del presupuesto y hereda sus **generales** (pagador y campaña). El total a facturar se calcula sobre el total del presupuesto (aplicando porcentaje y desmontaje, como manda `calculo.ts`).
+- **Desenlazar**: `presupuesto_id = null` y `vehiculo_id = null`. Se van el coche, sus fotos y los generales heredados. **Sobreviven** observaciones, adjuntos, horas y facturación. El presupuesto **no se borra**.
+- **Cambiar de presupuesto**: se desenlaza y se enlaza otro, de cualquier vehículo. Todos los datos del coche se actualizan de golpe.
+- **Presupuesto externo**: no se enlaza nada. Se teclean los datos del coche (el guardado le crea su vehículo), se sube el PDF y se mete el precio a mano, y se eligen cliente, empresa y campaña en la propia ficha.
 
 ## Migración de datos
 

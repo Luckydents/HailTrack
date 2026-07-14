@@ -7,7 +7,8 @@ import {
   type Estadisticas as EstadisticasDatos,
   type EstadisticaEmpresa,
 } from '../lib/estadisticas'
-import type { Reparacion, Entidad } from '../lib/tipos'
+import { aplanar } from '../lib/tipos'
+import type { ReparacionConVehiculo, Entidad } from '../lib/tipos'
 
 function formatearDias(valor: number | null): string {
   if (valor == null) return '—'
@@ -22,13 +23,13 @@ export function Estadisticas() {
 
   useEffect(() => {
     Promise.all([
-      supabase.from('reparaciones').select('*').eq('es_reparacion_activa', true),
+      supabase.from('reparaciones').select('*, vehiculos(*)'),
       supabase.from('empresas').select('*'),
     ]).then(([respCoches, respEmpresas]) => {
       if (respCoches.error || respEmpresas.error) {
         setError('No se pudieron cargar los datos.')
       } else {
-        const coches = (respCoches.data ?? []) as Reparacion[]
+        const coches = ((respCoches.data ?? []) as ReparacionConVehiculo[]).map(aplanar)
         const empresas = (respEmpresas.data ?? []) as Entidad[]
         setDatos(calcularEstadisticas(coches))
         setPorEmpresa(calcularEstadisticasPorEmpresa(coches, empresas))

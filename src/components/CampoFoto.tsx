@@ -6,7 +6,7 @@ import { CampoArchivo } from './CampoArchivo'
 interface Props {
   label: string
   ruta: string | null
-  cocheId: string
+  carpetaId: string
   nombreArchivo: string
   accept?: string
   soloLectura?: boolean
@@ -17,7 +17,7 @@ interface Props {
 export function CampoFoto({
   label,
   ruta,
-  cocheId,
+  carpetaId,
   nombreArchivo,
   accept = 'image/*',
   soloLectura = false,
@@ -42,7 +42,7 @@ export function CampoFoto({
     setError(null)
     setSubiendo(true)
     try {
-      const rutaDestino = `${carpetaBase}/${cocheId}/${nombreArchivo}.${extensionDe(archivo.name)}`
+      const rutaDestino = `${carpetaBase}/${carpetaId}/${nombreArchivo}.${extensionDe(archivo.name)}`
       await subirArchivo(rutaDestino, archivo)
       onSubido(rutaDestino)
     } catch {

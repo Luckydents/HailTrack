@@ -223,7 +223,7 @@ export function PerfilFormulario() {
               <CampoFoto
                 label="Logo"
                 ruta={logoUrl}
-                cocheId={session.user.id}
+                carpetaId={session.user.id}
                 carpetaBase="perfiles"
                 nombreArchivo="logo"
                 onSubido={(ruta) => setLogoUrl(ruta)}

@@ -12,7 +12,8 @@ import { exportarPDF } from '../lib/exportarPdf'
 import { borrarArchivo } from '../lib/storage'
 import { useAuth } from '../contexts/AuthContext'
 import { Modal } from '../components/Modal'
-import type { Reparacion, Entidad } from '../lib/tipos'
+import { aplanar } from '../lib/tipos'
+import type { ReparacionPlana, ReparacionConVehiculo, Entidad } from '../lib/tipos'
 
 type AccionLote = 'facturado' | 'enviado' | 'pagado' | 'factura' | 'porcentaje' | null
 type CategoriaTotal = 'generado' | 'facturado' | 'cobrado' | 'porCobrar' | 'sinFacturar'
@@ -37,7 +38,7 @@ export function ListaReparaciones() {
   const { profile } = useAuth()
   const esEmpresa = profile?.rol === 'empresa'
 
-  const [coches, setCoches] = useState<Reparacion[]>([])
+  const [coches, setCoches] = useState<ReparacionPlana[]>([])
   const [presupuestosPorCoche, setPresupuestosPorCoche] = useState<
     Record<string, TotalesPresupuesto>
   >({})
@@ -72,10 +73,12 @@ export function ListaReparaciones() {
 
   async function cargarCoches() {
     setCargando(true)
+    // Una fila de "reparaciones" YA ES una reparación: no hace falta filtrar por
+    // ninguna bandera. Los datos del coche llegan unidos y se aplanan para que
+    // la lista y los exportadores sigan viendo un solo objeto.
     const { data, error } = await supabase
       .from('reparaciones')
-      .select('*')
-      .eq('es_reparacion_activa', true)
+      .select('*, vehiculos(*)')
       .order('created_at', { ascending: false })
 
     if (error) {
@@ -84,30 +87,33 @@ export function ListaReparaciones() {
       return
     }
 
-    setCoches(data ?? [])
+    const filas = ((data ?? []) as ReparacionConVehiculo[]).map(aplanar)
+    setCoches(filas)
 
-    // Una reparación puede tener un presupuesto "clásico" (precio_total en
-    // la propia fila) o uno estructurado (tabla presupuestos, con su
-    // propio total_facturar) — este segundo manda si existen los dos,
-    // igual que ya hace la ficha de la reparación.
-    const ids = (data ?? []).map((c) => c.id)
-    if (ids.length > 0) {
+    // Una reparación puede tener un presupuesto "clásico" (precio_total en su
+    // propia fila, para empresas ajenas a HailTrack) o uno estructurado y
+    // enlazado. Manda el enlazado si lo hay.
+    //
+    // Antes se cogía "el presupuesto más reciente del coche" porque no existía
+    // el enlace. Ahora se lee el que la reparación tiene enlazado de verdad.
+    const idsPresupuesto = filas
+      .map((c) => c.presupuesto_id)
+      .filter((id): id is string => id != null)
+
+    if (idsPresupuesto.length > 0) {
       const { data: presupuestos } = await supabase
         .from('presupuestos')
-        .select('coche_id, total_facturar, total_desmontaje')
-        .in('coche_id', ids)
-        .order('created_at', { ascending: false })
+        .select('id, total_facturar, total_desmontaje')
+        .in('id', idsPresupuesto)
 
-      const porCoche: Record<string, TotalesPresupuesto> = {}
+      const porId: Record<string, TotalesPresupuesto> = {}
       for (const p of presupuestos ?? []) {
-        if (!(p.coche_id in porCoche)) {
-          porCoche[p.coche_id] = {
-            total_facturar: p.total_facturar,
-            total_desmontaje: p.total_desmontaje,
-          }
+        porId[p.id] = {
+          total_facturar: p.total_facturar,
+          total_desmontaje: p.total_desmontaje,
         }
       }
-      setPresupuestosPorCoche(porCoche)
+      setPresupuestosPorCoche(porId)
     } else {
       setPresupuestosPorCoche({})
     }
@@ -124,8 +130,9 @@ export function ListaReparaciones() {
     setClientes(respClientes.data ?? [])
   }
 
-  function precioEfectivo(c: Reparacion): number | null {
-    return precioAFacturarDe(c, presupuestosPorCoche[c.id] ?? null)
+  function precioEfectivo(c: ReparacionPlana): number | null {
+    const enlazado = c.presupuesto_id ? (presupuestosPorCoche[c.presupuesto_id] ?? null) : null
+    return precioAFacturarDe(c, enlazado)
   }
 
   const campanas = useMemo(
@@ -316,7 +323,7 @@ export function ListaReparaciones() {
     const { data: adjuntos } = await supabase
       .from('adjuntos')
       .select('archivo_url')
-      .in('coche_id', ids)
+      .in('reparacion_id', ids)
 
     const rutasStorage = [
       ...(adjuntos ?? []).map((a) => a.archivo_url),

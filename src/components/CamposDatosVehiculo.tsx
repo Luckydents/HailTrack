@@ -10,7 +10,7 @@ const TIPOS_TRABAJO: TipoTrabajo[] = ['Granizo', 'Golpe de parking', 'Colisión'
 interface Props {
   datos: ReparacionFormulario
   actualizar: <K extends keyof ReparacionFormulario>(campo: K, valor: ReparacionFormulario[K]) => void
-  cocheId: string
+  vehiculoId: string
   soloLectura?: boolean
   porcentajeManual: boolean
   setPorcentajeManual: (v: boolean) => void
@@ -29,7 +29,7 @@ interface Props {
 export function CamposDatosVehiculo({
   datos,
   actualizar,
-  cocheId,
+  vehiculoId,
   soloLectura = false,
   porcentajeManual,
   setPorcentajeManual,
@@ -176,7 +176,7 @@ export function CamposDatosVehiculo({
           <CampoFoto
             label="Foto frontal"
             ruta={datos.foto_frontal_url}
-            cocheId={cocheId}
+            carpetaId={vehiculoId}
             nombreArchivo="frontal"
             soloLectura={soloLectura}
             onSubido={(ruta) => actualizar('foto_frontal_url', ruta)}
@@ -184,7 +184,7 @@ export function CamposDatosVehiculo({
           <CampoFoto
             label="Foto trasera"
             ruta={datos.foto_trasera_url}
-            cocheId={cocheId}
+            carpetaId={vehiculoId}
             nombreArchivo="trasera"
             soloLectura={soloLectura}
             onSubido={(ruta) => actualizar('foto_trasera_url', ruta)}
@@ -192,7 +192,7 @@ export function CamposDatosVehiculo({
           <CampoFoto
             label="Foto bastidor (VIN)"
             ruta={datos.foto_bastidor_url}
-            cocheId={cocheId}
+            carpetaId={vehiculoId}
             nombreArchivo="bastidor"
             soloLectura={soloLectura}
             onSubido={(ruta) => actualizar('foto_bastidor_url', ruta)}

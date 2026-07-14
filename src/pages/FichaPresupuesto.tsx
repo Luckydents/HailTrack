@@ -5,6 +5,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { borrarArchivo } from '../lib/storage'
 import { formatearEuros } from '../lib/calculo'
 import { exportarPresupuestoPdf, previsualizarPresupuestoPdf } from '../lib/exportarPresupuestoPdf'
+import { separarVehiculo } from '../lib/fichaReparacion'
 import { CamposDatosVehiculo } from '../components/CamposDatosVehiculo'
 import { CampoFotoLateral } from '../components/CampoFotoLateral'
 import { SelectorColaboradora } from '../components/SelectorColaboradora'
@@ -12,7 +13,7 @@ import { EditarPresupuestoModal } from '../components/EditarPresupuestoModal'
 import { PdfPreviewModal } from '../components/PdfPreviewModal'
 import { GaleriaAdjuntos } from '../components/GaleriaAdjuntos'
 import { Modal } from '../components/Modal'
-import { reparacionVacia, type ReparacionFormulario, type Entidad, type Presupuesto, type PresupuestoLinea } from '../lib/tipos'
+import { reparacionVacia, type ReparacionFormulario, type Entidad, type Presupuesto, type PresupuestoLinea, type Vehiculo } from '../lib/tipos'
 
 export function FichaPresupuesto() {
   const { id } = useParams()
@@ -37,12 +38,16 @@ export function FichaPresupuesto() {
   const [creandoReparacion, setCreandoReparacion] = useState(false)
   const [confirmandoEliminar, setConfirmandoEliminar] = useState(false)
   const [eliminando, setEliminando] = useState(false)
+  // ¿Este vehículo tiene ya una reparación en marcha? Decide si el coche
+  // sobrevive al borrar el presupuesto, y si se ofrece crear la ficha.
+  const [reparacionId, setReparacionId] = useState<string | null>(null)
+  const [vehiculoTieneReparaciones, setVehiculoTieneReparaciones] = useState(false)
 
   const cargar = useCallback(async () => {
     setCargando(true)
     const { data, error } = await supabase
       .from('presupuestos')
-      .select('*, reparaciones(*)')
+      .select('*, vehiculos(*)')
       .eq('id', id)
       .single()
 
@@ -52,12 +57,46 @@ export function FichaPresupuesto() {
       return
     }
 
-    const { reparaciones: coche, ...pres } = data as Presupuesto & {
-      reparaciones: ReparacionFormulario & { id: string }
-    }
+    const { vehiculos: vehiculo, ...pres } = data as Presupuesto & { vehiculos: Vehiculo }
     setPresupuesto(pres as Presupuesto)
     setObservaciones(pres.observaciones ?? '')
-    setDatos(coche)
+
+    // El formulario ve un solo objeto (vehículo + datos comerciales), aunque en
+    // la base de datos vivan en dos tablas.
+    setDatos({
+      ...reparacionVacia(),
+      marca: vehiculo.marca,
+      modelo: vehiculo.modelo,
+      color: vehiculo.color,
+      matricula: vehiculo.matricula,
+      bastidor: vehiculo.bastidor,
+      foto_frontal_url: vehiculo.foto_frontal_url,
+      foto_trasera_url: vehiculo.foto_trasera_url,
+      foto_bastidor_url: vehiculo.foto_bastidor_url,
+      cliente_id: pres.cliente_id,
+      empresa_id: pres.empresa_id,
+      empresa_colaboradora_id: pres.empresa_colaboradora_id,
+      campana: pres.campana,
+    })
+
+    // ¿Hay una reparación que use ESTE presupuesto? No basta con que el vehículo
+    // tenga alguna: si se desenlazó, este presupuesto vuelve a estar libre y hay
+    // que ofrecer "Crear ficha de reparación", no "Ver ficha".
+    const { data: reparacionEnlazada } = await supabase
+      .from('reparaciones')
+      .select('id')
+      .eq('presupuesto_id', pres.id)
+      .limit(1)
+      .maybeSingle()
+    setReparacionId(reparacionEnlazada?.id ?? null)
+
+    // Para el borrado, en cambio, sí importa si al VEHÍCULO le queda algo: sus
+    // fotos no se tiran si otra reparación las sigue usando.
+    const { count: reparacionesDelVehiculo } = await supabase
+      .from('reparaciones')
+      .select('id', { count: 'exact', head: true })
+      .eq('vehiculo_id', pres.vehiculo_id)
+    setVehiculoTieneReparaciones((reparacionesDelVehiculo ?? 0) > 0)
 
     const { data: lineasData } = await supabase
       .from('presupuesto_lineas')
@@ -94,23 +133,28 @@ export function FichaPresupuesto() {
     setError(null)
     setGuardando(true)
 
-    const { error: errorCoche } = await supabase
-      .from('reparaciones')
-      .update(datos)
-      .eq('id', presupuesto.coche_id)
+    // Los datos del coche van al vehículo; cliente, empresa y campaña, al
+    // presupuesto, que es de quien son.
+    const { error: errorVehiculo } = await supabase
+      .from('vehiculos')
+      .update(separarVehiculo(datos))
+      .eq('id', presupuesto.vehiculo_id)
 
     const { error: errorPresupuesto } = await supabase
       .from('presupuestos')
       .update({
+        cliente_id: datos.cliente_id,
+        empresa_id: datos.empresa_id,
         empresa_colaboradora_id: presupuesto.empresa_colaboradora_id,
+        campana: datos.campana,
         observaciones: observaciones || null,
       })
       .eq('id', presupuesto.id)
 
     setGuardando(false)
 
-    if (errorCoche || errorPresupuesto) {
-      setError('No se pudo guardar: ' + (errorCoche?.message ?? errorPresupuesto?.message))
+    if (errorVehiculo || errorPresupuesto) {
+      setError('No se pudo guardar: ' + (errorVehiculo?.message ?? errorPresupuesto?.message))
       return
     }
   }
@@ -135,19 +179,32 @@ export function FichaPresupuesto() {
     setPdfUrl(null)
   }
 
+  // Ya no se "promociona" la fila del coche: se crea una reparación nueva sobre
+  // el mismo vehículo, enlazada a este presupuesto y heredando lo suyo — el
+  // pagador (empresa, o cliente si no la hay) y la campaña.
   async function crearFichaReparacion() {
     if (!presupuesto) return
     setCreandoReparacion(true)
-    const { error } = await supabase
-      .from('reparaciones')
-      .update({ es_reparacion_activa: true })
-      .eq('id', presupuesto.coche_id)
+
+    const nuevaId = crypto.randomUUID()
+    const { error } = await supabase.from('reparaciones').insert({
+      id: nuevaId,
+      vehiculo_id: presupuesto.vehiculo_id,
+      presupuesto_id: presupuesto.id,
+      cliente_id: presupuesto.cliente_id,
+      empresa_id: presupuesto.empresa_id,
+      empresa_colaboradora_id: presupuesto.empresa_colaboradora_id,
+      tipo_trabajo: 'Granizo',
+      campana: presupuesto.campana,
+      porcentaje: clienteEntidad?.porcentaje ?? 50,
+    })
+
     setCreandoReparacion(false)
     if (error) {
       setError('No se pudo crear la ficha de reparación: ' + error.message)
       return
     }
-    navigate(`/reparaciones/${presupuesto.coche_id}`)
+    navigate(`/reparaciones/${nuevaId}`)
   }
 
   async function handleEliminar() {
@@ -164,20 +221,21 @@ export function FichaPresupuesto() {
 
     const rutas: (string | null)[] = (adjuntosPresupuesto ?? []).map((a) => a.archivo_url)
 
-    // Las fotos del vehículo solo se borran si la fila del vehículo también va a
-    // desaparecer. Si la reparación sigue activa, son suyas y se quedan.
-    if (!datos.es_reparacion_activa) {
-      const { data: adjuntosCoche } = await supabase
+    // El vehículo (y sus fotos) solo desaparece si este presupuesto era lo único
+    // que le quedaba. Si hay una reparación en marcha, el coche es suyo.
+    const vehiculoSeQueda = vehiculoTieneReparaciones
+
+    if (!vehiculoSeQueda) {
+      const { data: adjuntosVehiculo } = await supabase
         .from('adjuntos')
         .select('archivo_url')
-        .eq('coche_id', presupuesto.coche_id)
+        .eq('vehiculo_id', presupuesto.vehiculo_id)
 
       rutas.push(
-        ...(adjuntosCoche ?? []).map((a) => a.archivo_url),
+        ...(adjuntosVehiculo ?? []).map((a) => a.archivo_url),
         datos.foto_frontal_url,
         datos.foto_trasera_url,
-        datos.foto_bastidor_url,
-        datos.presupuesto_url
+        datos.foto_bastidor_url
       )
     }
 
@@ -188,18 +246,15 @@ export function FichaPresupuesto() {
     await supabase.from('presupuesto_lineas').delete().eq('presupuesto_id', presupuesto.id)
     await supabase.from('presupuestos').delete().eq('id', presupuesto.id)
 
-    // El presupuesto y la reparación comparten la fila de "reparaciones". Si la
-    // reparación ya está en marcha, esa fila no se toca: borrarla se llevaría la
-    // ficha de reparación con sus horas, fotos y adjuntos. Solo desaparece el
-    // presupuesto. Sin reparación activa, la fila no le sirve a nadie más y se
-    // borra con él.
-    if (datos.es_reparacion_activa) {
-      setEliminando(false)
-      navigate('/presupuestos')
-      return
+    // Borrar el presupuesto ya no puede tocar la reparación: son filas distintas
+    // y presupuesto_id se pone solo a null (on delete set null). La reparación
+    // se queda entera, sin presupuesto enlazado.
+    //
+    // El vehículo solo se borra si este presupuesto era lo único que le quedaba.
+    if (!vehiculoSeQueda) {
+      await supabase.from('vehiculos').delete().eq('id', presupuesto.vehiculo_id)
     }
 
-    await supabase.from('reparaciones').delete().eq('id', presupuesto.coche_id)
     setEliminando(false)
     navigate('/presupuestos')
   }
@@ -231,8 +286,8 @@ export function FichaPresupuesto() {
         </Link>
         <h1>Ficha de presupuesto</h1>
         <div className="acciones-lista">
-          {datos.es_reparacion_activa ? (
-            <Link to={`/reparaciones/${presupuesto.coche_id}`} className="boton-secundario">
+          {reparacionId != null ? (
+            <Link to={`/reparaciones/${presupuesto.vehiculo_id}`} className="boton-secundario">
               Ver ficha de reparación →
             </Link>
           ) : (
@@ -253,7 +308,7 @@ export function FichaPresupuesto() {
 
       {confirmandoEliminar && (
         <Modal titulo="Eliminar ficha de presupuesto" onCerrar={() => setConfirmandoEliminar(false)}>
-          {datos.es_reparacion_activa ? (
+          {reparacionId != null ? (
             <p>
               Este vehículo tiene una ficha de reparación activa, y <strong>seguirá activa</strong>:
               conserva sus datos, fotos y adjuntos. Solo se elimina el presupuesto{' '}
@@ -281,7 +336,7 @@ export function FichaPresupuesto() {
         <CamposDatosVehiculo
           datos={datos}
           actualizar={actualizar}
-          cocheId={presupuesto.coche_id}
+          vehiculoId={presupuesto.vehiculo_id}
           porcentajeManual={porcentajeManual}
           setPorcentajeManual={setPorcentajeManual}
           contexto="presupuesto"
@@ -305,12 +360,12 @@ export function FichaPresupuesto() {
             <div className="fotos-coche">
               <CampoFotoLateral
                 label="Foto lateral izquierdo"
-                cocheId={presupuesto.coche_id}
+                vehiculoId={presupuesto.vehiculo_id}
                 categoria="lateral_izquierdo"
               />
               <CampoFotoLateral
                 label="Foto lateral derecho"
-                cocheId={presupuesto.coche_id}
+                vehiculoId={presupuesto.vehiculo_id}
                 categoria="lateral_derecho"
               />
             </div>

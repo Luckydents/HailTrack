@@ -7,7 +7,7 @@ import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import { formatearEuros } from './calculo'
 import { urlFirmada } from './storage'
-import type { Reparacion, Entidad, Presupuesto, PresupuestoLinea, Profile } from './tipos'
+import type { Vehiculo, Entidad, Presupuesto, PresupuestoLinea, Profile } from './tipos'
 
 // `empresa` (la fila de la tabla empresas del coche) no se usa en el PDF:
 // los datos fiscales que se muestran son los del perfil que crea el
@@ -71,7 +71,7 @@ async function dataUrlDeRuta(ruta: string | null): Promise<string | null> {
   }
 }
 
-type DatosVehiculo = Pick<Reparacion, 'marca' | 'modelo' | 'matricula' | 'color'>
+type DatosVehiculo = Pick<Vehiculo, 'marca' | 'modelo' | 'matricula' | 'color'>
 
 async function construirPresupuestoPdf(
   presupuesto: Presupuesto,

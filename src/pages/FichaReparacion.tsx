@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useLocation, useNavigate, useParams, Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { precioAFacturarDe, formatearEuros } from '../lib/calculo'
+import { cargarFicha, crearFicha, guardarFicha } from '../lib/fichaReparacion'
 import { subirArchivo, extensionDe, borrarArchivo } from '../lib/storage'
 import { capitalizarPalabras } from '../lib/texto'
 import { aInputDate, deInputDate, hoyInputDate } from '../lib/fechas'
@@ -19,8 +20,8 @@ import { CampoFotoLateralPendiente } from '../components/CampoFotoLateralPendien
 import { GaleriaAdjuntos } from '../components/GaleriaAdjuntos'
 import { AdjuntosPendientes, type AdjuntoPendiente } from '../components/AdjuntosPendientes'
 import { CamposDatosVehiculo } from '../components/CamposDatosVehiculo'
+import { BuscadorPresupuestos, type PresupuestoConVehiculo } from '../components/BuscadorPresupuestos'
 import { ListaPresupuestos } from '../components/ListaPresupuestos'
-import { BuscadorPresupuestos } from '../components/BuscadorPresupuestos'
 import { Modal } from '../components/Modal'
 
 export function FichaReparacion() {
@@ -33,6 +34,9 @@ export function FichaReparacion() {
   const esEmpresa = profile?.rol === 'empresa'
 
   const [cocheId] = useState(() => id ?? crypto.randomUUID())
+  // El vehículo vive en su propia tabla. En una ficha nueva todavía no existe,
+  // así que se reserva un id ahora y se crea al guardar, junto con la reparación.
+  const [vehiculoId, setVehiculoId] = useState<string | null>(null)
   const [datos, setDatos] = useState<ReparacionFormulario>(reparacionVacia())
   const [cargando, setCargando] = useState(!esNuevo)
   const [guardando, setGuardando] = useState(false)
@@ -67,19 +71,15 @@ export function FichaReparacion() {
   useEffect(() => {
     if (esNuevo) return
 
-    supabase
-      .from('reparaciones')
-      .select('*')
-      .eq('id', id)
-      .single()
-      .then(({ data, error }) => {
-        if (error) {
-          setError('No se pudo cargar la ficha de reparación.')
-        } else if (data) {
-          setDatos(data)
-        }
-        setCargando(false)
-      })
+    cargarFicha(id!).then((ficha) => {
+      if (!ficha) {
+        setError('No se pudo cargar la ficha de reparación.')
+      } else {
+        setDatos(ficha.datos)
+        setVehiculoId(ficha.vehiculo?.id ?? null)
+      }
+      setCargando(false)
+    })
   }, [id, esNuevo])
 
   function actualizar<K extends keyof ReparacionFormulario>(campo: K, valor: ReparacionFormulario[K]) {
@@ -99,15 +99,17 @@ export function FichaReparacion() {
       .then(({ data }) => setClienteEntidad(data ?? null))
   }, [datos.cliente_id])
 
+  // Los presupuestos DEL VEHÍCULO: son los candidatos a enlazar. El que esté
+  // enlazado ahora mismo sale de datos.presupuesto_id.
   const cargarPresupuestos = useCallback(async () => {
-    if (esNuevo) return
+    if (esNuevo || !vehiculoId) return
     const { data } = await supabase
       .from('presupuestos')
       .select('*')
-      .eq('coche_id', cocheId)
+      .eq('vehiculo_id', vehiculoId)
       .order('created_at', { ascending: false })
     setPresupuestosVinculados((data ?? []) as Presupuesto[])
-  }, [cocheId, esNuevo])
+  }, [vehiculoId, esNuevo])
 
   useEffect(() => {
     cargarPresupuestos()
@@ -150,47 +152,26 @@ export function FichaReparacion() {
     }))
   }
 
+  // Borrar la reparación ya no puede llevarse el presupuesto por delante: son
+  // filas distintas. Se borra el trabajo y lo suyo (sus adjuntos y el PDF del
+  // presupuesto externo). El vehículo solo desaparece si no le queda nada más
+  // colgando; si tiene presupuestos u otra reparación, se queda con sus fotos.
   async function handleEliminar() {
     if (esNuevo) return
 
     setEliminando(true)
 
-    // El presupuesto y la reparación son la misma fila de "reparaciones" (crear
-    // la ficha solo pone es_reparacion_activa = true). Borrar la fila arrastraría
-    // el presupuesto y todas sus fotos. Cuando hay presupuesto, eliminar la
-    // reparación solo revierte el vehículo a su estado anterior: presupuesto.
-    if (presupuestoVinculado) {
-      const { error: errorRevertir } = await supabase
-        .from('reparaciones')
-        .update({ es_reparacion_activa: false })
-        .eq('id', cocheId)
-
-      setEliminando(false)
-      setConfirmandoEliminar(false)
-
-      if (errorRevertir) {
-        setError('No se pudo eliminar la ficha: ' + errorRevertir.message)
-        return
-      }
-
-      navigate('/')
-      return
-    }
-
-    const { data: adjuntos } = await supabase
+    const { data: adjuntosReparacion } = await supabase
       .from('adjuntos')
       .select('archivo_url')
-      .eq('coche_id', cocheId)
+      .eq('reparacion_id', cocheId)
 
-    const rutasStorage = [
-      ...(adjuntos ?? []).map((a) => a.archivo_url),
-      datos.foto_frontal_url,
-      datos.foto_trasera_url,
-      datos.foto_bastidor_url,
+    const rutasReparacion = [
+      ...(adjuntosReparacion ?? []).map((a) => a.archivo_url),
       datos.presupuesto_url,
     ].filter((r): r is string => !!r)
 
-    await Promise.all(rutasStorage.map((ruta) => borrarArchivo(ruta)))
+    await Promise.all(rutasReparacion.map((ruta) => borrarArchivo(ruta)))
 
     const { error: errorBorrado } = await supabase.from('reparaciones').delete().eq('id', cocheId)
 
@@ -201,31 +182,109 @@ export function FichaReparacion() {
       return
     }
 
+    const [{ count: presupuestosRestantes }, { count: reparacionesRestantes }] = await Promise.all([
+      supabase
+        .from('presupuestos')
+        .select('id', { count: 'exact', head: true })
+        .eq('vehiculo_id', vehiculoId),
+      supabase
+        .from('reparaciones')
+        .select('id', { count: 'exact', head: true })
+        .eq('vehiculo_id', vehiculoId),
+    ])
+
+    if ((presupuestosRestantes ?? 0) === 0 && (reparacionesRestantes ?? 0) === 0) {
+      const { data: adjuntosVehiculo } = await supabase
+        .from('adjuntos')
+        .select('archivo_url')
+        .eq('vehiculo_id', vehiculoId)
+
+      const rutasVehiculo = [
+        ...(adjuntosVehiculo ?? []).map((a) => a.archivo_url),
+        datos.foto_frontal_url,
+        datos.foto_trasera_url,
+        datos.foto_bastidor_url,
+      ].filter((r): r is string => !!r)
+
+      await Promise.all(rutasVehiculo.map((ruta) => borrarArchivo(ruta)))
+      await supabase.from('vehiculos').delete().eq('id', vehiculoId)
+    }
+
     navigate('/')
   }
 
-  const presupuestoVinculado = presupuestosVinculados[0] ?? null
+  // El presupuesto ENLAZADO, no "el más reciente del coche". Un vehículo puede
+  // tener varios; la reparación usa el que dice presupuesto_id.
+  const presupuestoVinculado =
+    presupuestosVinculados.find((p) => p.id === datos.presupuesto_id) ?? null
   const precioAFacturar = precioAFacturarDe(datos, presupuestoVinculado)
   const tienePresupuesto = presupuestoVinculado != null || datos.precio_total != null
-  const esReparacionActiva = datos.es_reparacion_activa
+  const esReparacionActiva = !esNuevo
   // La empresa (catálogo o colaboradora) es siempre opcional — solo el
   // cliente es obligatorio para guardar la ficha.
   const faltaCliente = !datos.cliente_id
 
-  async function crearFichaReparacion() {
-    setGuardando(true)
-    const { error: errorPromocion } = await supabase
-      .from('reparaciones')
-      .update({ es_reparacion_activa: true })
-      .eq('id', cocheId)
-    setGuardando(false)
-    if (errorPromocion) {
-      setError('No se pudo crear la ficha de reparación: ' + errorPromocion.message)
-      return
-    }
-    setDatos((prev) => ({ ...prev, es_reparacion_activa: true }))
+  // El pagador se hereda del presupuesto al enlazar, pero se puede cambiar. Si
+  // ya no coincide, la ficha lo dice: nunca en silencio.
+  const pagadorDiscrepa =
+    presupuestoVinculado != null &&
+    (presupuestoVinculado.empresa_id ?? null) !== (datos.empresa_id ?? null)
+
+  // Enlazar: el presupuesto TRAE SU COCHE. La ficha se rellena con el vehículo
+  // del presupuesto (marca, modelo, matrícula, fotos) y hereda sus generales
+  // (pagador y campaña). Es lo que hace útil poder cambiar de presupuesto: si te
+  // equivocaste, enlazar el correcto corrige de golpe todos esos datos.
+  //
+  // Lo que NO se toca: observaciones y adjuntos. Los escribe el técnico delante
+  // del coche, en tiempo real, así que siempre son los buenos.
+  function enlazarPresupuesto(p: PresupuestoConVehiculo) {
+    setVehiculoId(p.vehiculo_id)
+    setDatos((prev) => ({
+      ...prev,
+      presupuesto_id: p.id,
+      empresa_id: p.empresa_id,
+      cliente_id: p.cliente_id,
+      empresa_colaboradora_id: p.empresa_colaboradora_id,
+      campana: p.campana,
+      marca: p.vehiculos?.marca ?? '',
+      modelo: p.vehiculos?.modelo ?? '',
+      color: p.vehiculos?.color ?? '',
+      matricula: p.vehiculos?.matricula ?? '',
+      bastidor: p.vehiculos?.bastidor ?? '',
+      foto_frontal_url: p.vehiculos?.foto_frontal_url ?? null,
+      foto_trasera_url: p.vehiculos?.foto_trasera_url ?? null,
+      foto_bastidor_url: p.vehiculos?.foto_bastidor_url ?? null,
+    }))
   }
 
+  // Desenlazar: se va todo lo que vino del presupuesto — su coche, sus fotos y
+  // sus generales. La ficha se queda sin vehículo hasta que se enlace otro
+  // presupuesto o se tecleen los datos a mano.
+  //
+  // Sobreviven las observaciones, los adjuntos, las horas y la facturación: eso
+  // es del trabajo, no del presupuesto. Y el presupuesto tampoco se borra.
+  function desenlazarPresupuesto() {
+    setVehiculoId(null)
+    setDatos((prev) => ({
+      ...prev,
+      presupuesto_id: null,
+      empresa_id: null,
+      cliente_id: null,
+      empresa_colaboradora_id: null,
+      campana: '',
+      marca: '',
+      modelo: '',
+      color: '',
+      matricula: '',
+      bastidor: '',
+      foto_frontal_url: null,
+      foto_trasera_url: null,
+      foto_bastidor_url: null,
+    }))
+  }
+
+  // Los adjuntos de "Observaciones y adjuntos" son DE LA REPARACIÓN: por eso
+  // sobreviven al desenlazar un presupuesto.
   async function subirPendientes(pendientes: AdjuntoPendiente[], categoria: CategoriaAdjunto | null) {
     for (const pendiente of pendientes) {
       try {
@@ -234,7 +293,7 @@ export function FichaReparacion() {
         await subirArchivo(ruta, pendiente.archivo)
         await supabase.from('adjuntos').insert({
           id: pendiente.id,
-          coche_id: cocheId,
+          reparacion_id: cocheId,
           archivo_url: ruta,
           descripcion: pendiente.descripcion || null,
           categoria,
@@ -245,15 +304,17 @@ export function FichaReparacion() {
     }
   }
 
+  // Las fotos laterales, en cambio, son DEL VEHÍCULO: siguen al coche, no al
+  // trabajo, así que las ve también su presupuesto.
   async function subirFotoLateral(archivo: File | null, categoria: CategoriaAdjunto) {
     if (!archivo) return
     try {
       const id = crypto.randomUUID()
-      const ruta = `adjuntos/${cocheId}/${categoria}/${id}.${extensionDe(archivo.name)}`
+      const ruta = `adjuntos/${vehiculoId}/${categoria}/${id}.${extensionDe(archivo.name)}`
       await subirArchivo(ruta, archivo)
       await supabase.from('adjuntos').insert({
         id,
-        coche_id: cocheId,
+        vehiculo_id: vehiculoId,
         archivo_url: ruta,
         categoria,
       })
@@ -273,24 +334,25 @@ export function FichaReparacion() {
 
     setGuardando(true)
 
-    const payload = {
+    const payload: ReparacionFormulario = {
       ...datos,
       desmontado_por: datos.desmontaje_propio ? '' : datos.desmontado_por,
     }
 
+    // El formulario es uno, pero las tablas son dos: guardarFicha las separa.
+    // Si la ficha se quedó sin vehículo (presupuesto desenlazado, o presupuesto
+    // externo tecleado a mano), el guardado crea uno con lo que haya escrito.
     const resultado = esNuevo
-      ? await supabase
-          .from('reparaciones')
-          .insert({ id: cocheId, ...payload })
-          .select('id')
-          .single()
-      : await supabase.from('reparaciones').update(payload).eq('id', id).select('id').single()
+      ? await crearFicha(vehiculoId, cocheId, payload)
+      : await guardarFicha(cocheId, vehiculoId, payload)
 
     if (resultado.error) {
       setGuardando(false)
-      setError('No se pudo guardar: ' + resultado.error.message)
+      setError(resultado.error)
       return
     }
+
+    setVehiculoId(resultado.vehiculoId)
 
     if (esNuevo) {
       await subirPendientes(adjuntosPendientes, null)
@@ -327,11 +389,6 @@ export function FichaReparacion() {
         <h1>{esNuevo ? 'Nueva ficha de reparación' : 'Ficha de reparación'}</h1>
         {!esNuevo && (
           <div className="acciones-lista">
-            {!esReparacionActiva && !esEmpresa && (
-              <button type="button" disabled={guardando} onClick={crearFichaReparacion}>
-                {guardando ? 'Creando...' : 'Crear ficha de reparación'}
-              </button>
-            )}
             <Link to={`/reparaciones/${cocheId}/presupuesto/nuevo`} className="boton-secundario">
               + Nuevo presupuesto
             </Link>
@@ -391,14 +448,14 @@ export function FichaReparacion() {
         <CamposDatosVehiculo
           datos={datos}
           actualizar={actualizar}
-          cocheId={cocheId}
+          vehiculoId={vehiculoId ?? cocheId}
           soloLectura={esEmpresa}
           porcentajeManual={porcentajeManual}
           setPorcentajeManual={setPorcentajeManual}
           contexto={esReparacionActiva ? 'reparacion' : 'presupuesto'}
           extraFotos={
             <div className="fotos-coche">
-              {esNuevo ? (
+              {!vehiculoId ? (
                 <CampoFotoLateralPendiente
                   label="Foto lateral izquierdo"
                   archivo={archivoLateralIzq}
@@ -407,12 +464,12 @@ export function FichaReparacion() {
               ) : (
                 <CampoFotoLateral
                   label="Foto lateral izquierdo"
-                  cocheId={cocheId}
+                  vehiculoId={vehiculoId ?? undefined}
                   categoria="lateral_izquierdo"
                   soloLectura={esEmpresa}
                 />
               )}
-              {esNuevo ? (
+              {!vehiculoId ? (
                 <CampoFotoLateralPendiente
                   label="Foto lateral derecho"
                   archivo={archivoLateralDer}
@@ -421,7 +478,7 @@ export function FichaReparacion() {
               ) : (
                 <CampoFotoLateral
                   label="Foto lateral derecho"
-                  cocheId={cocheId}
+                  vehiculoId={vehiculoId ?? undefined}
                   categoria="lateral_derecho"
                   soloLectura={esEmpresa}
                 />
@@ -433,25 +490,33 @@ export function FichaReparacion() {
         <fieldset disabled={esEmpresa} ref={seccionPresupuesto}>
           <legend>Presupuesto</legend>
 
-          {!presupuestoVinculado && <BuscadorPresupuestos />}
+          {pagadorDiscrepa && (
+            <p className="nota-campo aviso-pagador">
+              La empresa a la que facturas no coincide con la del presupuesto enlazado. Se factura a
+              quien diga esta ficha, no el presupuesto.
+            </p>
+          )}
 
+          {/* Con presupuesto enlazado: su tarjeta, con Desenlazar junto al PDF.
+              Sin él: solo el buscador — nada de dejar el número y el precio del
+              presupuesto suelto por ahí, que parecía que seguía enganchado. */}
           {presupuestoVinculado ? (
             <ListaPresupuestos
-              presupuestos={presupuestosVinculados}
+              presupuestos={[presupuestoVinculado]}
               coche={datos}
               cliente={clienteEntidad}
               onCambio={cargarPresupuestos}
+              permitirEliminar={false}
+              onDesenlazar={desenlazarPresupuesto}
             />
           ) : (
             <>
-              <p className="nota-campo">
-                El presupuesto es opcional al crear la ficha de reparación. Puedes añadirlo o corregirlo aquí.
-              </p>
+              <BuscadorPresupuestos onElegir={enlazarPresupuesto} />
 
               <CampoFoto
                 label="Foto o PDF del presupuesto"
                 ruta={datos.presupuesto_url}
-                cocheId={cocheId}
+                carpetaId={cocheId}
                 nombreArchivo="presupuesto"
                 accept="image/*,application/pdf"
                 soloLectura={esEmpresa}
@@ -544,7 +609,7 @@ export function FichaReparacion() {
               onEliminar={(id) => eliminarPendiente(setAdjuntosPendientes, id)}
             />
           ) : (
-            <GaleriaAdjuntos cocheId={cocheId} soloLectura={esEmpresa} />
+            <GaleriaAdjuntos reparacionId={cocheId} soloLectura={esEmpresa} />
           )}
         </fieldset>
 

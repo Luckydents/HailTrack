@@ -11,6 +11,7 @@ import { exportarPresupuestoPdf, previsualizarPresupuestoPdf } from '../lib/expo
 import { PdfPreviewModal } from '../components/PdfPreviewModal'
 import { extraerDatosCoche } from '../lib/extraerDatosCoche'
 import { subirArchivo, extensionDe } from '../lib/storage'
+import { separarVehiculo } from '../lib/fichaReparacion'
 import {
   reparacionVacia,
   type ReparacionFormulario,
@@ -37,15 +38,17 @@ export function CrearPresupuesto() {
   const { profile } = useAuth()
   const esEmpresa = profile?.rol === 'empresa'
 
-  const [cocheId] = useState(() => crypto.randomUUID())
+  // Crear un presupuesto crea un VEHÍCULO y un PRESUPUESTO. Ya no crea ninguna
+  // reparación: eso pasa solo cuando se pulsa "Crear ficha de reparación".
+  const [vehiculoId] = useState(() => crypto.randomUUID())
   const [paso, setPaso] = useState<Paso>(1)
 
   const [datos, setDatos] = useState<ReparacionFormulario>(reparacionVacia())
   const [porcentajeManual, setPorcentajeManual] = useState(false)
   const [clienteEntidad, setClienteEntidad] = useState<Entidad | null>(null)
-  // La fila de "reparaciones" todavía no existe, así que no se puede insertar
-  // en "adjuntos" (su FK apunta ahí). Los laterales se guardan en memoria y se
-  // suben al crear el presupuesto, igual que hace la ficha de reparación nueva.
+  // La fila de "vehiculos" todavía no existe, así que no se puede insertar en
+  // "adjuntos" (su FK apunta ahí). Los laterales se guardan en memoria y se
+  // suben justo después de crear el vehículo.
   const [archivoLateralIzq, setArchivoLateralIzq] = useState<File | null>(null)
   const [archivoLateralDer, setArchivoLateralDer] = useState<File | null>(null)
   const [extrayendoIA, setExtrayendoIA] = useState(false)
@@ -159,11 +162,11 @@ export function CrearPresupuesto() {
     if (!archivo) return
     try {
       const id = crypto.randomUUID()
-      const ruta = `adjuntos/${cocheId}/${categoria}/${id}.${extensionDe(archivo.name)}`
+      const ruta = `adjuntos/${vehiculoId}/${categoria}/${id}.${extensionDe(archivo.name)}`
       await subirArchivo(ruta, archivo)
       await supabase.from('adjuntos').insert({
         id,
-        coche_id: cocheId,
+        vehiculo_id: vehiculoId,
         archivo_url: ruta,
         categoria,
       })
@@ -181,28 +184,31 @@ export function CrearPresupuesto() {
     setGuardando(true)
     setError(null)
 
-    const payload = {
-      ...datos,
-      desmontado_por: datos.desmontaje_propio ? '' : datos.desmontado_por,
-      es_reparacion_activa: false,
-    }
-    const { error: errorCoche } = await supabase.from('reparaciones').insert({ id: cocheId, ...payload })
+    // upsert, no insert: si el guardado falló después de crear el vehículo (al
+    // crear el presupuesto, por ejemplo), reintentar chocaría contra la clave
+    // primaria en vez de continuar donde se quedó.
+    const { error: errorVehiculo } = await supabase
+      .from('vehiculos')
+      .upsert({ id: vehiculoId, ...separarVehiculo(datos) })
 
-    if (errorCoche) {
+    if (errorVehiculo) {
       setGuardando(false)
-      setError('No se pudo guardar el vehículo: ' + errorCoche.message)
+      setError('No se pudo guardar el vehículo: ' + errorVehiculo.message)
       return
     }
 
-    // Ya existe la fila del vehículo: las fotos laterales pendientes se suben
-    // contra su coche_id, que es el mismo que usará la ficha de reparación.
+    // Ya existe la fila del vehículo: las fotos laterales pendientes ya tienen
+    // dónde engancharse.
     await subirFotoLateral(archivoLateralIzq, 'lateral_izquierdo')
     await subirFotoLateral(archivoLateralDer, 'lateral_derecho')
 
     const { data: presupuesto, error: errorPresupuesto } = await supabase
       .from('presupuestos')
       .insert({
-        coche_id: cocheId,
+        vehiculo_id: vehiculoId,
+        cliente_id: datos.cliente_id,
+        empresa_id: datos.empresa_id,
+        campana: datos.campana,
         tarifa_hora: tarifaHora,
         total_horas: totalHoras,
         total_desmontaje: desmontaje,
@@ -313,7 +319,7 @@ export function CrearPresupuesto() {
           <CamposDatosVehiculo
             datos={datos}
             actualizar={actualizar}
-            cocheId={cocheId}
+            vehiculoId={vehiculoId}
             porcentajeManual={porcentajeManual}
             setPorcentajeManual={setPorcentajeManual}
             contexto="presupuesto"

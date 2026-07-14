@@ -33,15 +33,11 @@ export interface Profile {
   created_at: string
 }
 
-export interface Reparacion {
+// El coche, y solo el coche. Lo comparten presupuestos y reparaciones: un mismo
+// vehículo puede pasar por dos granizadas, cada una con su ficha.
+export interface Vehiculo {
   id: string
   created_at: string
-
-  campana: string | null
-  empresa_id: string | null
-  empresa_colaboradora_id: string | null
-  cliente_id: string | null
-  tipo_trabajo: TipoTrabajo
 
   marca: string | null
   modelo: string | null
@@ -49,17 +45,48 @@ export interface Reparacion {
   matricula: string | null
   bastidor: string | null
 
+  foto_frontal_url: string | null
+  foto_trasera_url: string | null
+  foto_bastidor_url: string | null
+}
+
+export type VehiculoCampos = Omit<Vehiculo, 'id' | 'created_at'>
+
+// El trabajo. Cuelga de un vehículo y, opcionalmente, de un presupuesto:
+// presupuesto_id es EL enlace, y desenlazar es ponerlo a null.
+export interface Reparacion {
+  id: string
+  created_at: string
+
+  // El vehículo lo determina el presupuesto enlazado: enlazar trae su coche,
+  // desenlazar se lo lleva. Por eso una reparación puede quedarse sin vehículo
+  // un rato — justo después de desenlazar, hasta que se enlaza otro presupuesto
+  // o se teclean los datos a mano (presupuesto externo).
+  vehiculo_id: string | null
+  presupuesto_id: string | null
+
+  campana: string | null
+  tipo_trabajo: TipoTrabajo
+
+  // El pagador: la empresa si la hay, si no el cliente (taller). Se hereda del
+  // presupuesto al enlazar, pero se puede cambiar (la ficha avisa si no coincide).
+  empresa_id: string | null
+  empresa_colaboradora_id: string | null
+  cliente_id: string | null
+  porcentaje: number
+
   horas_invertidas: number | null
 
+  // Presupuesto "clásico": el de una empresa que no usa HailTrack. Se sube el
+  // PDF y se mete el precio a mano.
   num_presupuesto: string | null
   precio_desmontaje: number | null
   precio_total: number | null
+  presupuesto_url: string | null
 
   desmontaje_propio: boolean | null
   desmontado_por: string | null
   observaciones: string | null
-
-  porcentaje: number
 
   facturado: boolean
   num_factura: string | null
@@ -67,17 +94,36 @@ export interface Reparacion {
   fecha_enviado: string | null
   pagado: boolean
   fecha_pagado: string | null
-
-  foto_frontal_url: string | null
-  foto_trasera_url: string | null
-  foto_bastidor_url: string | null
-  presupuesto_url: string | null
-
-  es_reparacion_activa: boolean
 }
 
-// Campos que rellena Pau al crear o editar una reparación a mano (sin id/created_at, que son automáticos)
-export type ReparacionFormulario = Omit<Reparacion, 'id' | 'created_at'>
+export type ReparacionCampos = Omit<Reparacion, 'id' | 'created_at' | 'vehiculo_id'>
+
+// Lo que manejan los formularios: vehículo y reparación en un solo objeto, como
+// siempre. La separación en dos tablas vive en lib/fichaReparacion.ts, no en la
+// interfaz — así CamposDatosVehiculo y compañía no se enteran.
+export type ReparacionFormulario = VehiculoCampos & ReparacionCampos
+
+// Una reparación tal y como llega de la base de datos, con su vehículo unido.
+export type ReparacionConVehiculo = Reparacion & { vehiculos: Vehiculo }
+
+// La misma, aplanada: lo que consumen las listas y los exportadores, que solo
+// pintan datos y no necesitan saber de dónde sale cada campo.
+export type ReparacionPlana = Reparacion & VehiculoCampos
+
+export function aplanar(fila: ReparacionConVehiculo): ReparacionPlana {
+  const { vehiculos, ...reparacion } = fila
+  return {
+    ...reparacion,
+    marca: vehiculos.marca,
+    modelo: vehiculos.modelo,
+    color: vehiculos.color,
+    matricula: vehiculos.matricula,
+    bastidor: vehiculos.bastidor,
+    foto_frontal_url: vehiculos.foto_frontal_url,
+    foto_trasera_url: vehiculos.foto_trasera_url,
+    foto_bastidor_url: vehiculos.foto_bastidor_url,
+  }
+}
 
 export interface Campana {
   id: string
@@ -138,7 +184,13 @@ export type EstadoTrabajo = 'en_reparacion' | 'reparado' | 'entregado'
 
 export interface Presupuesto {
   id: string
-  coche_id: string
+  vehiculo_id: string
+  // Cliente, empresa y campaña son del presupuesto: es para quien se hace, y es
+  // lo que sale impreso en el PDF. La reparación los hereda al enlazar, pero
+  // también puede elegirlos sola (presupuesto externo, sin nada que heredar).
+  cliente_id: string | null
+  empresa_id: string | null
+  campana: string | null
   num_presupuesto: string
   estado: EstadoPresupuesto
   trabajo_estado: EstadoTrabajo | null
@@ -214,6 +266,6 @@ export function reparacionVacia(): ReparacionFormulario {
     foto_trasera_url: null,
     foto_bastidor_url: null,
     presupuesto_url: null,
-    es_reparacion_activa: true,
+    presupuesto_id: null,
   }
 }

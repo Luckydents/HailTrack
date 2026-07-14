@@ -6,7 +6,7 @@ import type { Adjunto, CategoriaAdjunto } from '../lib/tipos'
 
 interface Props {
   label: string
-  cocheId?: string
+  vehiculoId?: string
   presupuestoId?: string
   categoria: CategoriaAdjunto
   soloLectura?: boolean
@@ -15,9 +15,9 @@ interface Props {
 // Cajón único por lado (igual que Foto frontal/trasera/bastidor): la foto se
 // ve dentro del propio cajón, sin lista ni descripción aparte. Subir una
 // nueva sustituye la anterior.
-export function CampoFotoLateral({ label, cocheId, presupuestoId, categoria, soloLectura = false }: Props) {
-  const columna = presupuestoId ? 'presupuesto_id' : 'coche_id'
-  const valor = presupuestoId ?? cocheId ?? ''
+export function CampoFotoLateral({ label, vehiculoId, presupuestoId, categoria, soloLectura = false }: Props) {
+  const columna = presupuestoId ? 'presupuesto_id' : 'vehiculo_id'
+  const valor = presupuestoId ?? vehiculoId ?? ''
 
   const [adjunto, setAdjunto] = useState<Adjunto | null>(null)
   const [url, setUrl] = useState<string | null>(null)
