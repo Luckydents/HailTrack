@@ -56,6 +56,9 @@ export function CrearPresupuesto() {
   const [panelAbierto, setPanelAbierto] = useState<string | null>(null)
   const [desmontaje, setDesmontaje] = useState(0)
   const [descuentoPct, setDescuentoPct] = useState(0)
+  // null = todavía no se ha tocado, así que manda la tarifa del perfil (que
+  // llega de forma asíncrona). En cuanto se edita, manda lo que ponga aquí.
+  const [tarifaElegida, setTarifaElegida] = useState<number | null>(null)
   const [colaboradoraId, setColaboradoraId] = useState<string | null>(null)
 
   const [guardando, setGuardando] = useState(false)
@@ -114,7 +117,7 @@ export function CrearPresupuesto() {
     }
   }
 
-  const tarifaHora = profile?.tarifa_hora ?? 80
+  const tarifaHora = tarifaElegida ?? profile?.tarifa_hora ?? 80
   const factoresValor: FactoresValor = {
     aluminum: profile?.factor_aluminum ?? 1.25,
     pushToPaint: profile?.factor_push_to_paint ?? 0.85,
@@ -474,6 +477,25 @@ export function CrearPresupuesto() {
                 </table>
               </div>
             )}
+          </fieldset>
+
+          <fieldset>
+            <legend>Tarifa</legend>
+            <label>
+              Precio por hora (€)
+              <input
+                type="number"
+                step="0.01"
+                min={0}
+                value={tarifaHora}
+                onChange={(e) => setTarifaElegida(Number(e.target.value))}
+                onFocus={(e) => e.target.select()}
+              />
+            </label>
+            <p className="nota-campo">
+              Los precios de todos los paneles se recalculan al cambiarla. Por defecto se usa la
+              tarifa de tu perfil.
+            </p>
           </fieldset>
 
           <fieldset>

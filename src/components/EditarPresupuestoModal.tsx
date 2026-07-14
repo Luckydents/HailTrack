@@ -53,6 +53,9 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
   const [panelAbierto, setPanelAbierto] = useState<string | null>(null)
   const [desmontaje, setDesmontaje] = useState(presupuesto.total_desmontaje)
   const [descuentoPct, setDescuentoPct] = useState(presupuesto.descuento_pct)
+  // La tarifa que se edita es la del presupuesto, no la del perfil: un
+  // presupuesto viejo debe seguir cuadrando con la tarifa a la que se hizo.
+  const [tarifaHora, setTarifaHora] = useState(presupuesto.tarifa_hora)
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -63,7 +66,6 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
       .then(({ data }) => setMatriz((data ?? []) as FilaMatriz[]))
   }, [])
 
-  const tarifaHora = profile?.tarifa_hora ?? 80
   const factoresValor: FactoresValor = {
     aluminum: profile?.factor_aluminum ?? 1.25,
     pushToPaint: profile?.factor_push_to_paint ?? 0.85,
@@ -106,6 +108,7 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
     const { error: errorUpdate } = await supabase
       .from('presupuestos')
       .update({
+        tarifa_hora: tarifaHora,
         total_horas: totalHoras,
         total_desmontaje: desmontaje,
         total_presupuesto: totalPresupuesto,
@@ -146,6 +149,7 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
 
     onGuardado({
       ...presupuesto,
+      tarifa_hora: tarifaHora,
       total_horas: totalHoras,
       total_desmontaje: desmontaje,
       total_presupuesto: totalPresupuesto,
@@ -198,6 +202,24 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
             </div>
           ))}
         </div>
+
+        <fieldset>
+          <legend>Tarifa</legend>
+          <label>
+            Precio por hora (€)
+            <input
+              type="number"
+              step="0.01"
+              min={0}
+              value={tarifaHora}
+              onChange={(e) => setTarifaHora(Number(e.target.value))}
+              onFocus={(e) => e.target.select()}
+            />
+          </label>
+          <p className="nota-campo">
+            Los precios de todos los paneles se recalculan al cambiarla.
+          </p>
+        </fieldset>
 
         <fieldset>
           <legend>Desmontaje</legend>
