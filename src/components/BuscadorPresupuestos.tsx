@@ -44,7 +44,10 @@ export function BuscadorPresupuestos() {
   async function vincular(p: ResultadoPresupuesto) {
     setVinculando(p.id)
     await supabase.from('reparaciones').update({ es_reparacion_activa: true }).eq('id', p.coche_id)
-    navigate(`/reparaciones/${p.coche_id}`, { replace: true })
+    // El presupuesto pertenece a otro vehículo, así que hay que ir a su ficha.
+    // El aviso deja que la ficha aterrice en la sección de presupuesto en vez de
+    // arriba del todo: es donde estaba mirando el usuario.
+    navigate(`/reparaciones/${p.coche_id}`, { replace: true, state: { verPresupuesto: true } })
   }
 
   return (

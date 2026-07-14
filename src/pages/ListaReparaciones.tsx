@@ -1,7 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
-import { calcularPrecioAFacturar, calcularTotales, formatearEuros } from '../lib/calculo'
+import {
+  calcularTotales,
+  formatearEuros,
+  precioAFacturarDe,
+  type TotalesPresupuesto,
+} from '../lib/calculo'
 import { exportarExcel } from '../lib/exportarExcel'
 import { exportarPDF } from '../lib/exportarPdf'
 import { borrarArchivo } from '../lib/storage'
@@ -33,7 +38,9 @@ export function ListaReparaciones() {
   const esEmpresa = profile?.rol === 'empresa'
 
   const [coches, setCoches] = useState<Reparacion[]>([])
-  const [presupuestosPorCoche, setPresupuestosPorCoche] = useState<Record<string, number>>({})
+  const [presupuestosPorCoche, setPresupuestosPorCoche] = useState<
+    Record<string, TotalesPresupuesto>
+  >({})
   const [empresas, setEmpresas] = useState<Entidad[]>([])
   const [clientes, setClientes] = useState<Entidad[]>([])
   const [cargando, setCargando] = useState(true)
@@ -87,13 +94,18 @@ export function ListaReparaciones() {
     if (ids.length > 0) {
       const { data: presupuestos } = await supabase
         .from('presupuestos')
-        .select('coche_id, total_facturar')
+        .select('coche_id, total_facturar, total_desmontaje')
         .in('coche_id', ids)
         .order('created_at', { ascending: false })
 
-      const porCoche: Record<string, number> = {}
+      const porCoche: Record<string, TotalesPresupuesto> = {}
       for (const p of presupuestos ?? []) {
-        if (!(p.coche_id in porCoche)) porCoche[p.coche_id] = p.total_facturar
+        if (!(p.coche_id in porCoche)) {
+          porCoche[p.coche_id] = {
+            total_facturar: p.total_facturar,
+            total_desmontaje: p.total_desmontaje,
+          }
+        }
       }
       setPresupuestosPorCoche(porCoche)
     } else {
@@ -113,7 +125,7 @@ export function ListaReparaciones() {
   }
 
   function precioEfectivo(c: Reparacion): number | null {
-    return presupuestosPorCoche[c.id] ?? calcularPrecioAFacturar(c)
+    return precioAFacturarDe(c, presupuestosPorCoche[c.id] ?? null)
   }
 
   const campanas = useMemo(

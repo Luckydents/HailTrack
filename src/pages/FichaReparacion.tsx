@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { useNavigate, useParams, Link } from 'react-router-dom'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { useLocation, useNavigate, useParams, Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
-import { calcularPrecioAFacturar, formatearEuros } from '../lib/calculo'
+import { precioAFacturarDe, formatearEuros } from '../lib/calculo'
 import { subirArchivo, extensionDe, borrarArchivo } from '../lib/storage'
 import { capitalizarPalabras } from '../lib/texto'
 import { aInputDate, deInputDate, hoyInputDate } from '../lib/fechas'
@@ -27,6 +27,8 @@ export function FichaReparacion() {
   const { id } = useParams()
   const esNuevo = !id
   const navigate = useNavigate()
+  const location = useLocation()
+  const seccionPresupuesto = useRef<HTMLFieldSetElement>(null)
   const { profile } = useAuth()
   const esEmpresa = profile?.rol === 'empresa'
 
@@ -111,6 +113,17 @@ export function FichaReparacion() {
     cargarPresupuestos()
   }, [cargarPresupuestos])
 
+  // Al vincular un presupuesto se navega a la ficha de su vehículo, y la ficha
+  // aterrizaría arriba del todo. Se devuelve al usuario a la sección donde
+  // estaba trabajando, ya con el presupuesto cargado.
+  const irAPresupuesto = Boolean((location.state as { verPresupuesto?: boolean } | null)?.verPresupuesto)
+
+  useEffect(() => {
+    if (!irAPresupuesto || cargando || !seccionPresupuesto.current) return
+    seccionPresupuesto.current.scrollIntoView({ block: 'center', behavior: 'auto' })
+    navigate(location.pathname, { replace: true, state: null })
+  }, [irAPresupuesto, cargando, navigate, location.pathname])
+
   function marcarEnviado(marcado: boolean) {
     if (marcado && !datos.facturado) {
       setError('Debe estar facturado primero')
@@ -192,9 +205,7 @@ export function FichaReparacion() {
   }
 
   const presupuestoVinculado = presupuestosVinculados[0] ?? null
-  const precioAFacturar = presupuestoVinculado
-    ? presupuestoVinculado.total_facturar
-    : calcularPrecioAFacturar(datos)
+  const precioAFacturar = precioAFacturarDe(datos, presupuestoVinculado)
   const tienePresupuesto = presupuestoVinculado != null || datos.precio_total != null
   const esReparacionActiva = datos.es_reparacion_activa
   // La empresa (catálogo o colaboradora) es siempre opcional — solo el
@@ -419,7 +430,7 @@ export function FichaReparacion() {
           }
         />
 
-        <fieldset disabled={esEmpresa}>
+        <fieldset disabled={esEmpresa} ref={seccionPresupuesto}>
           <legend>Presupuesto</legend>
 
           {!presupuestoVinculado && <BuscadorPresupuestos />}
