@@ -16,6 +16,14 @@ import { aplanar } from '../lib/tipos'
 import type { ReparacionPlana, ReparacionConVehiculo, Entidad } from '../lib/tipos'
 
 type AccionLote = 'facturado' | 'enviado' | 'pagado' | 'factura' | 'porcentaje' | null
+type OrdenColumna = 'fecha' | 'matricula' | 'coche' | 'total'
+
+const ETIQUETA_ORDEN: Record<OrdenColumna, string> = {
+  fecha: 'Fecha de creación',
+  matricula: 'Matrícula',
+  coche: 'Coche',
+  total: 'Total',
+}
 type CategoriaTotal = 'generado' | 'facturado' | 'cobrado' | 'porCobrar' | 'sinFacturar'
 
 const ETIQUETA_CATEGORIA_TOTAL: Record<CategoriaTotal, string> = {
@@ -54,8 +62,9 @@ export function ListaReparaciones() {
   const [soloSinPresupuesto, setSoloSinPresupuesto] = useState(false)
   const [filtroTotal, setFiltroTotal] = useState<string | null>(null)
   const [filtroCategoria, setFiltroCategoria] = useState<CategoriaTotal | null>(null)
-  const [ordenColumna, setOrdenColumna] = useState<'matricula' | 'coche' | 'total' | null>(null)
-  const [ordenAsc, setOrdenAsc] = useState(true)
+  // Por defecto, la más nueva arriba: es lo que se consulta casi siempre.
+  const [ordenColumna, setOrdenColumna] = useState<OrdenColumna>('fecha')
+  const [ordenAsc, setOrdenAsc] = useState(false)
 
   const [seleccionados, setSeleccionados] = useState<Set<string>>(new Set())
   const [accionPendiente, setAccionPendiente] = useState<AccionLote>(null)
@@ -189,19 +198,22 @@ export function ListaReparaciones() {
     setFiltroCategoria((actual) => (actual === categoria ? null : categoria))
   }
 
-  function alternarOrden(columna: 'matricula' | 'coche' | 'total') {
+  function alternarOrden(columna: OrdenColumna) {
     if (ordenColumna === columna) {
       setOrdenAsc((v) => !v)
-    } else {
-      setOrdenColumna(columna)
-      setOrdenAsc(true)
+      return
     }
+    setOrdenColumna(columna)
+    // La fecha empieza descendente (lo más nuevo arriba); el resto, ascendente.
+    setOrdenAsc(columna !== 'fecha')
   }
 
   const cochesOrdenados = useMemo(() => {
-    if (!ordenColumna) return cochesVisibles
     const factor = ordenAsc ? 1 : -1
     return [...cochesVisibles].sort((a, b) => {
+      if (ordenColumna === 'fecha') {
+        return a.created_at.localeCompare(b.created_at) * factor
+      }
       if (ordenColumna === 'matricula') {
         return (a.matricula ?? '').localeCompare(b.matricula ?? '') * factor
       }
@@ -216,7 +228,7 @@ export function ListaReparaciones() {
     })
   }, [cochesVisibles, ordenColumna, ordenAsc, presupuestosPorCoche])
 
-  function indicadorOrden(columna: 'matricula' | 'coche' | 'total') {
+  function indicadorOrden(columna: OrdenColumna) {
     if (ordenColumna !== columna) return null
     return ordenAsc ? ' ↑' : ' ↓'
   }
@@ -561,27 +573,17 @@ export function ListaReparaciones() {
       {!cargando && cochesVisibles.length > 0 && (
         <div className="orden-columnas">
           <span className="nota-campo">Ordenar por:</span>
-          <button
-            type="button"
-            className={ordenColumna === 'matricula' ? 'orden-boton activo' : 'orden-boton'}
-            onClick={() => alternarOrden('matricula')}
-          >
-            Matrícula{indicadorOrden('matricula')}
-          </button>
-          <button
-            type="button"
-            className={ordenColumna === 'coche' ? 'orden-boton activo' : 'orden-boton'}
-            onClick={() => alternarOrden('coche')}
-          >
-            Vehículo{indicadorOrden('coche')}
-          </button>
-          <button
-            type="button"
-            className={ordenColumna === 'total' ? 'orden-boton activo' : 'orden-boton'}
-            onClick={() => alternarOrden('total')}
-          >
-            Total{indicadorOrden('total')}
-          </button>
+          {(Object.keys(ETIQUETA_ORDEN) as OrdenColumna[]).map((columna) => (
+            <button
+              key={columna}
+              type="button"
+              className={ordenColumna === columna ? 'orden-boton activo' : 'orden-boton'}
+              onClick={() => alternarOrden(columna)}
+            >
+              {ETIQUETA_ORDEN[columna]}
+              {indicadorOrden(columna)}
+            </button>
+          ))}
         </div>
       )}
 
