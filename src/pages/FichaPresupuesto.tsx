@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useNavigate, useParams, Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../contexts/AuthContext'
+import { borrarArchivo } from '../lib/storage'
 import { formatearEuros } from '../lib/calculo'
 import { exportarPresupuestoPdf, previsualizarPresupuestoPdf } from '../lib/exportarPresupuestoPdf'
 import { CamposDatosVehiculo } from '../components/CamposDatosVehiculo'
@@ -152,6 +153,37 @@ export function FichaPresupuesto() {
   async function handleEliminar() {
     if (!presupuesto) return
     setEliminando(true)
+
+    // La base de datos solo guarda la ruta del fichero, no el fichero. Borrar la
+    // fila deja el archivo huérfano en el bucket, invisible pero facturable, así
+    // que hay que limpiarlo a mano antes.
+    const { data: adjuntosPresupuesto } = await supabase
+      .from('adjuntos')
+      .select('archivo_url')
+      .eq('presupuesto_id', presupuesto.id)
+
+    const rutas: (string | null)[] = (adjuntosPresupuesto ?? []).map((a) => a.archivo_url)
+
+    // Las fotos del vehículo solo se borran si la fila del vehículo también va a
+    // desaparecer. Si la reparación sigue activa, son suyas y se quedan.
+    if (!datos.es_reparacion_activa) {
+      const { data: adjuntosCoche } = await supabase
+        .from('adjuntos')
+        .select('archivo_url')
+        .eq('coche_id', presupuesto.coche_id)
+
+      rutas.push(
+        ...(adjuntosCoche ?? []).map((a) => a.archivo_url),
+        datos.foto_frontal_url,
+        datos.foto_trasera_url,
+        datos.foto_bastidor_url,
+        datos.presupuesto_url
+      )
+    }
+
+    await Promise.all(
+      rutas.filter((r): r is string => !!r).map((ruta) => borrarArchivo(ruta))
+    )
 
     await supabase.from('presupuesto_lineas').delete().eq('presupuesto_id', presupuesto.id)
     await supabase.from('presupuestos').delete().eq('id', presupuesto.id)
