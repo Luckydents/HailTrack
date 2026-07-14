@@ -117,7 +117,7 @@ export function SelectorEmpresaOColaboradora({
             <optgroup label="Empresas colaboradoras">
               {colaboradoras.map((c) => (
                 <option key={c.contraparte_id} value={`${PREFIJO_COLABORADORA}${c.contraparte_id}`}>
-                  🤝 {c.contraparte_email} (colaboradora)
+                  🤝 {c.contraparte_nombre || c.contraparte_email} (colaboradora)
                 </option>
               ))}
             </optgroup>
