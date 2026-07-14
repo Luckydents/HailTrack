@@ -37,6 +37,14 @@ function claseBadgeEstado(estado: EstadoPresupuesto): string {
   return 'badge badge-alerta'
 }
 
+type OrdenColumna = 'fecha' | 'matricula' | 'total'
+
+const ETIQUETA_ORDEN: Record<OrdenColumna, string> = {
+  fecha: 'Fecha de creación',
+  matricula: 'Matrícula',
+  total: 'Total',
+}
+
 function formatearFecha(iso: string): string {
   return new Date(iso).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' })
 }
@@ -47,6 +55,9 @@ export function Presupuestos() {
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [busqueda, setBusqueda] = useState('')
+  // Por defecto, el más nuevo arriba: es lo que se consulta el 90% de las veces.
+  const [ordenColumna, setOrdenColumna] = useState<OrdenColumna>('fecha')
+  const [ordenAsc, setOrdenAsc] = useState(false)
   const [creandoId, setCreandoId] = useState<string | null>(null)
   const [exportandoId, setExportandoId] = useState<string | null>(null)
 
@@ -111,20 +122,41 @@ export function Presupuestos() {
     setExportandoId(null)
   }
 
+  function alternarOrden(columna: OrdenColumna) {
+    if (ordenColumna === columna) {
+      setOrdenAsc((v) => !v)
+      return
+    }
+    setOrdenColumna(columna)
+    // La fecha empieza descendente (lo más nuevo arriba); el resto, ascendente.
+    setOrdenAsc(columna !== 'fecha')
+  }
+
   const presupuestosVisibles = useMemo(() => {
     const texto = busqueda.trim().toLowerCase()
-    if (!texto) return presupuestos
-    return presupuestos.filter((p) => {
-      const c = p.vehiculos
-      return (
-        (c?.matricula ?? '').toLowerCase().includes(texto) ||
-        (c?.marca ?? '').toLowerCase().includes(texto) ||
-        (c?.modelo ?? '').toLowerCase().includes(texto) ||
-        (c?.bastidor ?? '').toLowerCase().includes(texto) ||
-        p.num_presupuesto.toLowerCase().includes(texto)
-      )
+
+    const filtrados = !texto
+      ? presupuestos
+      : presupuestos.filter((p) => {
+          const c = p.vehiculos
+          return (
+            (c?.matricula ?? '').toLowerCase().includes(texto) ||
+            (c?.marca ?? '').toLowerCase().includes(texto) ||
+            (c?.modelo ?? '').toLowerCase().includes(texto) ||
+            (c?.bastidor ?? '').toLowerCase().includes(texto) ||
+            p.num_presupuesto.toLowerCase().includes(texto)
+          )
+        })
+
+    const signo = ordenAsc ? 1 : -1
+    return [...filtrados].sort((a, b) => {
+      if (ordenColumna === 'total') return signo * (a.total_facturar - b.total_facturar)
+      if (ordenColumna === 'matricula') {
+        return signo * (a.vehiculos?.matricula ?? '').localeCompare(b.vehiculos?.matricula ?? '')
+      }
+      return signo * a.created_at.localeCompare(b.created_at)
     })
-  }, [presupuestos, busqueda])
+  }, [presupuestos, busqueda, ordenColumna, ordenAsc])
 
   return (
     <div className="pantalla">
@@ -142,6 +174,23 @@ export function Presupuestos() {
           value={busqueda}
           onChange={(e) => setBusqueda(e.target.value)}
         />
+      )}
+
+      {presupuestos.length > 0 && (
+        <div className="orden-columnas">
+          <span>Ordenar por</span>
+          {(Object.keys(ETIQUETA_ORDEN) as OrdenColumna[]).map((columna) => (
+            <button
+              key={columna}
+              type="button"
+              className={ordenColumna === columna ? 'orden-boton activo' : 'orden-boton'}
+              onClick={() => alternarOrden(columna)}
+            >
+              {ETIQUETA_ORDEN[columna]}
+              {ordenColumna === columna && (ordenAsc ? ' ↑' : ' ↓')}
+            </button>
+          ))}
+        </div>
       )}
 
       {cargando && <p className="mensaje-carga">Cargando...</p>}
