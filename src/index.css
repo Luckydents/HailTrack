@@ -1,73 +1,139 @@
+/* ============================================================================
+   HailTrack — minimalismo suave
+
+   Nada de líneas duras. Los límites se insinúan, no se dibujan: superficies
+   con un tinte casi imperceptible, separadores que se desvanecen por los
+   extremos, y profundidad por sombra difusa en lugar de por borde.
+
+   Regla de color: la interfaz es neutra y silenciosa. El acento aparece solo
+   donde hay algo activo o algo que pulsar.
+   ========================================================================= */
+
 :root {
-  /* Paleta HailTrack (SISTEMA-DISEÑO-REACT-COMPLETO.md): light + cobre */
-  --text: #1a1a1a;
-  --text-suave: #5a5a5a;
-  --text-muted: #999999;
-  --bg: #f7f7f7;
-  --bg-terciario: #f5f5f5;
+  --text: #16171a;
+  --text-suave: #5f6169;
+  --text-muted: #9a9da5;
+  --bg: #fbfbfc;
+  --bg-terciario: #f3f4f6;
   --tarjeta-bg: #ffffff;
-  --border: #d5d5d5;
-  --border-suave: #e5e5e5;
-  --accent: #c0722e;
-  --accent-hover: #a05e1e;
-  --accent-texto: #fff;
-  --exito: #10b981;
-  --alerta: #f59e0b;
-  --error: #ef4444;
-  --info: #3b82f6;
-  --accent-bg: #fef8f4;
-  --accent-border: rgba(192, 114, 46, 0.25);
 
-  --sombra-sm: 0 1px 3px rgba(0, 0, 0, 0.04);
-  --sombra-md: 0 4px 12px rgba(0, 0, 0, 0.06);
-  --sombra-accent: 0 2px 8px rgba(192, 114, 46, 0.2);
+  /* Los "bordes" son tintes, no líneas: viven a baja opacidad para que el
+     límite se perciba sin llegar a leerse como un trazo. */
+  --border: rgba(22, 23, 26, 0.09);
+  --border-suave: rgba(22, 23, 26, 0.05);
 
-  font: 16px/145% -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --accent: #0f7b8a;
+  --accent-hover: #0b626f;
+  --accent-texto: #ffffff;
+  --accent-bg: rgba(15, 123, 138, 0.08);
+  --accent-border: rgba(15, 123, 138, 0.22);
+
+  --exito: #0f8a53;
+  --alerta: #b06a06;
+  --error: #d63d3d;
+  --info: #2f6fdb;
+
+  /* Superficies: un degradado vertical mínimo evita el plano muerto. */
+  --superficie: linear-gradient(180deg, #ffffff 0%, #fbfbfc 100%);
+  --accent-degradado: linear-gradient(180deg, #14909f 0%, #0f7b8a 100%);
+
+  /* Los campos van en color sólido a propósito: el select lleva el chevron
+     como imagen de fondo y un degradado encima obliga a reescribir la capa
+     entera en cada hover, lo que hace parpadear la flecha. */
+  --campo-bg: #f1f2f4;
+  --campo-bg-hover: #e8eaee;
+
+  /* Separador que se desvanece por los extremos: sugiere el límite sin cortarlo. */
+  --linea: linear-gradient(90deg, transparent 0%, var(--border) 12%, var(--border) 88%, transparent 100%);
+  --linea-accent: linear-gradient(
+    90deg,
+    var(--accent) 0%,
+    var(--accent-border) 35%,
+    transparent 90%
+  );
+
+  --sombra-sm: 0 1px 2px rgba(22, 23, 26, 0.04), 0 4px 16px rgba(22, 23, 26, 0.03);
+  --sombra-md: 0 4px 12px rgba(22, 23, 26, 0.06), 0 24px 56px rgba(22, 23, 26, 0.1);
+  --sombra-accent: 0 1px 2px rgba(15, 123, 138, 0.24), 0 6px 20px rgba(15, 123, 138, 0.18);
+
+  /* Capas que flotan sobre el contenido: cristal esmerilado, no panel opaco. */
+  --vidrio: color-mix(in srgb, var(--tarjeta-bg) 72%, transparent);
+  --desenfoque: saturate(180%) blur(20px);
+
+  --radio: 12px;
+  --radio-sm: 10px;
+
+  font: 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   color-scheme: light dark;
   color: var(--text);
   background: var(--bg);
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
 
-/* Tema oscuro explícito (elegido en el menú de perfil, guardado en profiles.tema) */
 :root[data-tema='oscuro'] {
-  --text: #f3f4f6;
-  --text-suave: #9ca3af;
-  --text-muted: #71717a;
-  --bg: #1c1917;
-  --bg-terciario: #201c19;
-  --tarjeta-bg: #242019;
-  --border: #3a3229;
-  --border-suave: #2e2822;
-  --accent: #d4925f;
-  --accent-hover: #e0a877;
-  --accent-texto: #1a1a1a;
-  --accent-bg: rgba(212, 146, 95, 0.14);
-  --accent-border: rgba(212, 146, 95, 0.3);
-  --sombra-sm: 0 1px 3px rgba(0, 0, 0, 0.2);
-  --sombra-md: 0 4px 12px rgba(0, 0, 0, 0.3);
-  --sombra-accent: 0 2px 8px rgba(212, 146, 95, 0.25);
+  --text: #f2f3f5;
+  --text-suave: #a0a3ac;
+  --text-muted: #6e727c;
+  --bg: #111214;
+  --bg-terciario: #1c1e22;
+  --tarjeta-bg: #17191c;
+
+  --border: rgba(255, 255, 255, 0.09);
+  --border-suave: rgba(255, 255, 255, 0.05);
+
+  --accent: #3fbccb;
+  --accent-hover: #59cfdc;
+  --accent-texto: #05242a;
+  --accent-bg: rgba(63, 188, 203, 0.1);
+  --accent-border: rgba(63, 188, 203, 0.28);
+
+  --exito: #34c77f;
+  --alerta: #e5a13a;
+  --error: #ef6b6b;
+  --info: #6296ee;
+
+  --superficie: linear-gradient(180deg, #1a1c20 0%, #16181b 100%);
+  --campo-bg: #22252a;
+  --campo-bg-hover: #2a2e34;
+  --accent-degradado: linear-gradient(180deg, #4bc9d8 0%, #3fbccb 100%);
+
+  --sombra-sm: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 16px rgba(0, 0, 0, 0.25);
+  --sombra-md: 0 4px 12px rgba(0, 0, 0, 0.5), 0 24px 56px rgba(0, 0, 0, 0.55);
+  --sombra-accent: 0 1px 2px rgba(0, 0, 0, 0.35), 0 6px 20px rgba(63, 188, 203, 0.2);
 }
 
-/* Sin elección explícita todavía (p.ej. pantalla de login): respeta el SO */
 @media (prefers-color-scheme: dark) {
   :root:not([data-tema='claro']) {
-    --text: #f3f4f6;
-    --text-suave: #9ca3af;
-    --text-muted: #71717a;
-    --bg: #1c1917;
-    --bg-terciario: #201c19;
-    --tarjeta-bg: #242019;
-    --border: #3a3229;
-    --border-suave: #2e2822;
-    --accent: #d4925f;
-    --accent-hover: #e0a877;
-    --accent-texto: #1a1a1a;
-    --accent-bg: rgba(212, 146, 95, 0.14);
-    --accent-border: rgba(212, 146, 95, 0.3);
-    --sombra-sm: 0 1px 3px rgba(0, 0, 0, 0.2);
-    --sombra-md: 0 4px 12px rgba(0, 0, 0, 0.3);
-    --sombra-accent: 0 2px 8px rgba(212, 146, 95, 0.25);
+    --text: #f2f3f5;
+    --text-suave: #a0a3ac;
+    --text-muted: #6e727c;
+    --bg: #111214;
+    --bg-terciario: #1c1e22;
+    --tarjeta-bg: #17191c;
+
+    --border: rgba(255, 255, 255, 0.09);
+    --border-suave: rgba(255, 255, 255, 0.05);
+
+    --accent: #3fbccb;
+    --accent-hover: #59cfdc;
+    --accent-texto: #05242a;
+    --accent-bg: rgba(63, 188, 203, 0.1);
+    --accent-border: rgba(63, 188, 203, 0.28);
+
+    --exito: #34c77f;
+    --alerta: #e5a13a;
+    --error: #ef6b6b;
+    --info: #6296ee;
+
+    --superficie: linear-gradient(180deg, #1a1c20 0%, #16181b 100%);
+    --campo-bg: #22252a;
+    --campo-bg-hover: #2a2e34;
+    --accent-degradado: linear-gradient(180deg, #4bc9d8 0%, #3fbccb 100%);
+
+    --sombra-sm: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 16px rgba(0, 0, 0, 0.25);
+    --sombra-md: 0 4px 12px rgba(0, 0, 0, 0.5), 0 24px 56px rgba(0, 0, 0, 0.55);
+    --sombra-accent: 0 1px 2px rgba(0, 0, 0, 0.35), 0 6px 20px rgba(63, 188, 203, 0.2);
   }
 }
 
@@ -75,60 +141,194 @@
   box-sizing: border-box;
 }
 
+/* Dos halos de acento, muy diluidos y fijos al viewport: tiñen la app sin
+   que llegue a leerse como un fondo de color. */
 body {
   margin: 0;
+  min-height: 100svh;
+  background-color: var(--bg);
+  background-image: radial-gradient(
+      70% 50% at 10% -5%,
+      color-mix(in srgb, var(--accent) 13%, transparent) 0%,
+      transparent 65%
+    ),
+    radial-gradient(
+      55% 45% at 100% 0%,
+      color-mix(in srgb, var(--accent) 9%, transparent) 0%,
+      transparent 60%
+    );
+  background-attachment: fixed;
+  background-repeat: no-repeat;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
 }
 
 h1 {
-  font-size: 22px;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
   margin: 0;
 }
+
+/* Higiene de texto: matrículas, modelos y nombres de empresa son largos e
+   impredecibles. Nada debe desbordar ni partirse a mitad de palabra. */
+h1,
+h2,
+h3,
+p,
+label,
+span,
+strong,
+td,
+th,
+li,
+button {
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+/* Los hijos de un flex no se encogen por debajo de su contenido salvo que se
+   les diga; sin esto, el texto largo empuja al precio fuera de la fila. */
+.fila-coche-principal > *,
+.fila-entidad > *,
+.adjunto > *,
+.cabecera-presupuesto > * {
+  min-width: 0;
+}
+
+/* Separador reutilizable: una línea que nace y muere en transparente. */
+.separador-suave {
+  height: 1px;
+  border: 0;
+  background: var(--linea);
+}
+
+/* Barras de scroll discretas, teñidas del acento al agarrarlas. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-clip: content-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-border);
+  background-clip: content-box;
+}
+
+/* ---------------------------------------------------------------- Acciones */
 
 button,
 .boton,
 .boton-secundario {
   font: inherit;
   cursor: pointer;
-  border-radius: 8px;
-  padding: 12px 16px;
+  border-radius: var(--radio-sm);
+  padding: 11px 18px;
   border: 1px solid transparent;
   text-decoration: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 6px;
+  line-height: 1.2;
 }
 
 button,
 .boton {
-  background: var(--accent);
+  background: var(--accent-degradado);
   color: var(--accent-texto);
-  font-weight: 600;
+  font-weight: 500;
   box-shadow: var(--sombra-accent);
-  transition: background 0.15s;
+  transition: filter 0.15s ease, box-shadow 0.15s ease, background 0.15s ease,
+    border-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
 }
 
 button:hover:not(:disabled):not(.boton-secundario):not(.boton-peligro):not(.boton-enlace):not(.boton-icono-usuario),
 .boton:hover {
-  background: var(--accent-hover);
+  filter: brightness(1.08);
+}
+
+button:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 button:disabled {
-  opacity: 0.6;
+  opacity: 0.4;
   cursor: not-allowed;
   box-shadow: none;
 }
 
 .boton-secundario {
-  background: transparent;
+  background: var(--campo-bg);
   border-color: var(--border);
   color: var(--text);
+  box-shadow: none;
 }
 
+.boton-secundario:hover:not(:disabled) {
+  background: var(--campo-bg-hover);
+}
+
+.boton-peligro {
+  background: none;
+  border-color: transparent;
+  color: var(--error);
+  box-shadow: none;
+}
+
+.boton-peligro:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--error) 10%, transparent);
+}
+
+.boton-pequeno {
+  padding: 7px 12px;
+  font-size: 12px;
+  border-radius: 8px;
+}
+
+.boton-enlace {
+  background: none;
+  border: none;
+  box-shadow: none;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 0;
+  align-self: flex-start;
+  line-height: 1.3;
+}
+
+.boton-enlace:hover {
+  color: var(--accent-hover);
+}
+
+button:focus-visible,
+.boton:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------- Estructura de página */
+
 .pantalla {
-  max-width: 640px;
+  max-width: 660px;
   margin: 0 auto;
   padding: 16px;
-  padding-bottom: 48px;
+  padding-bottom: 56px;
 }
 
 .pantalla-centrada {
@@ -144,83 +344,119 @@ button:disabled {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 16px;
+  margin-bottom: 20px;
 }
 
 .enlace-volver {
-  color: var(--text-suave);
+  color: var(--text-muted);
   text-decoration: none;
-  font-size: 14px;
+  font-size: 13px;
 }
 
+.enlace-volver:hover {
+  color: var(--text);
+}
+
+/* La tarjeta vuelve, pero sin borde: la define el tinte y la sombra difusa. */
 .tarjeta {
-  background: var(--tarjeta-bg);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 20px;
+  background: var(--superficie);
+  border: 1px solid var(--border-suave);
+  border-radius: 16px;
+  padding: 22px;
   box-shadow: var(--sombra-sm);
 }
 
+@media (max-width: 480px) {
+  .tarjeta {
+    padding: 16px;
+    border-radius: 14px;
+  }
+}
+
+/* -------------------------------------------------------------- Formularios */
+
 .formulario-login {
   width: 100%;
-  max-width: 360px;
+  max-width: 340px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 
 .formulario-login h1 {
   text-align: center;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 
 .formulario-ficha {
   display: flex;
   flex-direction: column;
+  gap: 20px;
+}
+
+/* Las secciones no se encierran en un marco: se abren con un título y una
+   línea que se difumina. */
+fieldset {
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
   gap: 14px;
 }
 
-fieldset {
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 14px;
+/* El título de sección lleva el color: es lo que da ritmo a una ficha larga. */
+legend {
   display: flex;
-  flex-direction: column;
-  gap: 12px;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 0 0 10px;
+  margin-bottom: 4px;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  border-bottom: 1px solid transparent;
+  border-image: var(--linea-accent) 1;
+}
+
+/* Un pequeño trazo de acento antes del título, como una pestaña de archivador. */
+legend::before {
+  content: '';
+  width: 3px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--accent-degradado);
+  flex: none;
 }
 
 .formulario-ficha fieldset {
-  padding: 10px 12px;
-  gap: 8px;
-}
-
-legend {
-  padding: 0 6px;
-  font-weight: 600;
-  color: var(--text-suave);
-  font-size: 14px;
+  padding: 0;
+  gap: 12px;
 }
 
 .formulario-ficha legend {
-  background: var(--accent-bg);
-  color: var(--accent);
-  padding: 3px 10px;
-  border-radius: 999px;
-  font-size: 12px;
+  background: none;
+  border-radius: 0;
+  font-size: 13px;
 }
 
 label {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  font-size: 14px;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 500;
   color: var(--text-suave);
 }
 
 .etiqueta-checkbox {
   flex-direction: row;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
+  font-weight: 400;
   color: var(--text);
 }
 
@@ -228,42 +464,113 @@ label {
   width: auto;
 }
 
-input,
+/* Campos: losa rellena de bordes muy redondeados, sin borde visible. */
+input:not([type='checkbox']):not([type='radio']),
 select,
 textarea {
   font: inherit;
-  padding: 10px 12px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--tarjeta-bg);
+  font-size: 14px;
   color: var(--text);
   width: 100%;
+  padding: 10px 13px;
+  background: var(--campo-bg);
+  border: 1px solid transparent;
+  border-radius: var(--radio-sm);
+  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+/* Solo se toca background-color: así el chevron del select sobrevive al hover
+   y al foco sin tener que redeclararse. */
+input:not([type='checkbox']):not([type='radio']):hover:not(:disabled),
+select:hover:not(:disabled),
+textarea:hover:not(:disabled) {
+  background-color: var(--campo-bg-hover);
+}
+
+/* Al enfocar, el campo se ilumina y lo rodea un halo difuso. */
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: none;
+  background-color: var(--tarjeta-bg);
+  border-color: var(--accent-border);
+  box-shadow: 0 0 0 4px var(--accent-bg);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-muted);
 }
 
 select {
-  padding-right: 28px;
+  appearance: none;
+  padding-right: 34px;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='7' fill='none'%3E%3Cpath d='M1 1.25 5.5 5.75 10 1.25' stroke='%239a9da5' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 13px center;
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: var(--accent);
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+}
+
+input[type='file'] {
+  font-size: 12px;
+  color: var(--text-suave);
+  background: none;
+  padding: 0;
 }
 
 .formulario-ficha label {
-  gap: 2px;
-  font-size: 13px;
+  gap: 4px;
+  font-size: 12px;
 }
 
 .formulario-ficha input:not([type='checkbox']):not([type='file']),
 .formulario-ficha select,
 .formulario-ficha textarea {
-  padding: 6px 9px;
+  padding: 8px 11px;
   font-size: 13px;
 }
 
 .formulario-ficha select {
-  padding-right: 24px;
+  padding-right: 30px;
 }
 
 .grid-campos {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 8px 10px;
+  gap: 12px 14px;
+  align-items: start;
+}
+
+/* Las celdas no tienen todas la misma forma: un <label> es "texto + campo",
+   pero un .selector-entidad es "texto + campo + enlace (+)". Con alturas
+   distintas, los campos de una misma fila caían a distinta altura.
+   Con subgrid las tres celdas comparten los mismos raíles —
+   [etiqueta] [campo] [enlace] — así que los campos siempre cuadran. */
+.grid-campos > label,
+.grid-campos > .selector-entidad {
+  grid-row: span 3;
+  display: grid;
+  grid-template-rows: subgrid;
+  row-gap: 5px;
+}
+
+.grid-campos > .selector-entidad > label {
+  grid-row: span 2;
+  display: grid;
+  grid-template-rows: subgrid;
+  row-gap: 5px;
+}
+
+.grid-campos > .selector-entidad > .boton-enlace {
+  align-self: start;
 }
 
 .grid-cabecera {
@@ -288,188 +595,249 @@ select {
 .checks-fila {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 18px;
+  gap: 8px 20px;
 }
 
 .nota-campo {
-  font-size: 13px;
-  color: var(--text-suave);
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--text-muted);
   margin: 0;
 }
 
+.selector-entidad {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.asterisco-requerido {
+  color: var(--error);
+}
+
+.mensaje-error {
+  color: var(--error);
+  font-size: 13px;
+  margin: 0;
+}
+
+.mensaje-carga {
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 14px;
+  padding: 56px 0;
+}
+
+/* ------------------------------------------------------------------ Números */
+
+/* El precio es la pieza fuerte de la ficha: superficie propia con un halo de
+   acento difuminado detrás, igual que el total principal de la lista. */
 .precio-destacado {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 4px;
   text-align: center;
+  padding: 22px 18px;
+  border: 1px solid var(--accent-border);
+  border-radius: 14px;
+  background: radial-gradient(
+      120% 140% at 50% 0%,
+      color-mix(in srgb, var(--accent) 14%, transparent) 0%,
+      transparent 70%
+    ),
+    var(--superficie);
+  box-shadow: var(--sombra-sm);
 }
 
 .precio-destacado span:first-child {
-  font-size: 13px;
-  color: var(--text-suave);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
 }
 
+/* El número que importa: teñido con el degradado del acento. */
 .precio-destacado strong {
-  font-size: 32px;
-}
-
-.etiqueta-pendiente {
-  background: color-mix(in srgb, var(--alerta) 15%, transparent);
-  color: var(--alerta);
-  padding: 2px 10px;
-  border-radius: 999px;
-  font-size: 13px;
+  font-size: 40px;
   font-weight: 600;
+  letter-spacing: -0.035em;
+  background: linear-gradient(
+    135deg,
+    var(--accent-hover) 0%,
+    var(--accent) 55%,
+    color-mix(in srgb, var(--accent) 70%, #ffffff) 100%
+  );
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
 }
 
-.mensaje-error {
-  color: var(--error);
-  font-size: 14px;
-  margin: 0;
-}
+/* --------------------------------------------------- Totales (barra de stats) */
 
-.mensaje-carga {
-  text-align: center;
-  color: var(--text-suave);
-  padding: 40px 0;
-}
-
+/* Cada total es una losa suave. El color no rellena la caja: tiñe el número
+   y una barra fina que corona la celda cuando está activa. */
 .barra-totales {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 8px;
-  margin-bottom: 12px;
+  margin-bottom: 20px;
 }
 
 .barra-totales .stat {
-  background: var(--accent-bg);
-  border: 1px solid var(--accent-border);
-  border-radius: 10px;
-  padding: 8px 10px;
+  position: relative;
+  overflow: hidden;
+  background: var(--campo-bg);
+  border: 1px solid var(--border-suave);
+  border-radius: var(--radio);
+  padding: 11px 13px;
   display: flex;
   flex-direction: column;
   gap: 2px;
+  align-items: flex-start;
   text-align: left;
   cursor: pointer;
+  box-shadow: none;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.barra-totales .stat:hover {
+  background: var(--campo-bg-hover);
+}
+
+.barra-totales .stat::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: currentColor;
+  opacity: 0;
+  transition: opacity 0.15s ease;
 }
 
 .barra-totales .stat.activo {
-  outline: 2px solid var(--text);
-  outline-offset: -1px;
+  border-color: var(--border);
+}
+
+.barra-totales .stat.activo::after {
+  opacity: 1;
 }
 
 .barra-totales .stat span {
   font-size: 11px;
-  color: var(--text-suave);
+  font-weight: 500;
+  color: var(--text-muted);
 }
 
 .barra-totales .stat strong {
-  font-size: 16px;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
   color: var(--text);
 }
 
+/* El total principal es la pieza fuerte de la pantalla: superficie propia,
+   halo de acento difuminado detrás y la cifra en degradado. */
 .barra-totales .stat-generado,
 .barra-totales .stat-destacado {
   grid-column: 1 / -1;
   align-items: center;
   text-align: center;
-  background: #d4edda;
-  border-color: #b7dfc2;
+  padding: 20px 13px;
+  background: radial-gradient(
+      120% 140% at 50% 0%,
+      color-mix(in srgb, var(--accent) 14%, transparent) 0%,
+      transparent 70%
+    ),
+    var(--superficie);
+  border-color: var(--accent-border);
+  box-shadow: var(--sombra-sm);
 }
 
-.barra-totales .stat-generado span,
 .barra-totales .stat-generado strong,
-.barra-totales .stat-destacado span,
 .barra-totales .stat-destacado strong {
-  color: #155724;
+  font-size: 36px;
+  letter-spacing: -0.035em;
+  background: linear-gradient(
+    135deg,
+    var(--accent-hover) 0%,
+    var(--accent) 55%,
+    color-mix(in srgb, var(--accent) 70%, #ffffff) 100%
+  );
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
 }
 
-.barra-totales .stat-generado strong,
-.barra-totales .stat-destacado strong {
-  font-size: 22px;
+.barra-totales .stat-generado,
+.barra-totales .stat-destacado {
+  color: var(--accent);
 }
 
 .barra-totales .stat-cobrado {
-  background: #d4edda;
-  border-color: #b7dfc2;
-}
-
-.barra-totales .stat-cobrado span,
-.barra-totales .stat-cobrado strong {
-  color: #155724;
+  color: var(--exito);
 }
 
 .barra-totales .stat-facturado {
-  background: #ffe8cc;
-  border-color: #ffcc80;
-}
-
-.barra-totales .stat-facturado span,
-.barra-totales .stat-facturado strong {
-  color: #e65100;
+  color: var(--alerta);
 }
 
 .barra-totales .stat-por-cobrar {
-  background: #f8d7da;
-  border-color: #f1aeb5;
-}
-
-.barra-totales .stat-por-cobrar span,
-.barra-totales .stat-por-cobrar strong {
-  color: #842029;
+  color: var(--error);
 }
 
 .barra-totales .stat-sin-facturar {
-  background: #e9ecef;
-  border-color: #ced4da;
+  color: var(--text-suave);
 }
 
-.barra-totales .stat-sin-facturar span,
-.barra-totales .stat-sin-facturar strong {
-  color: #495057;
+.barra-totales .stat-cobrado strong,
+.barra-totales .stat-facturado strong,
+.barra-totales .stat-por-cobrar strong {
+  color: currentColor;
 }
+
+/* --------------------------------------------------------- Filtros y listas */
 
 .contador-sin-presupuesto {
   display: block;
   width: 100%;
   margin-bottom: 16px;
-  background: color-mix(in srgb, var(--alerta) 12%, transparent);
+  padding: 10px 14px;
+  background: color-mix(in srgb, var(--alerta) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--alerta) 22%, transparent);
+  border-radius: var(--radio);
   color: var(--alerta);
-  border: 1px solid color-mix(in srgb, var(--alerta) 40%, transparent);
-  font-weight: 600;
-  font-size: 14px;
+  font-weight: 500;
+  font-size: 13px;
+  box-shadow: none;
 }
 
 .contador-sin-presupuesto.activo {
-  background: var(--alerta);
-  color: #fff;
+  background: color-mix(in srgb, var(--alerta) 16%, transparent);
+  border-color: color-mix(in srgb, var(--alerta) 45%, transparent);
 }
 
 .filtros-lista {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin-bottom: 12px;
+  gap: 8px;
+  margin-bottom: 16px;
 }
 
 .filtros-dropdowns {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
+  gap: 8px;
+}
+
+.filtros-dropdowns select,
+.filtros-lista input[type='search'] {
+  height: auto;
+  padding: 8px 12px;
+  font-size: 13px;
 }
 
 .filtros-dropdowns select {
-  padding: 5px 8px;
-  padding-right: 24px;
-  height: 32px;
-  font-size: 13px;
-}
-
-.filtros-lista input[type='search'] {
-  padding: 6px 10px;
-  height: 34px;
-  font-size: 13px;
+  padding-right: 30px;
 }
 
 @media (max-width: 480px) {
@@ -485,39 +853,111 @@ select {
 .acciones-lista {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
   margin-bottom: 16px;
 }
 
-.lista-coches {
+/* Chips de orden: píldoras suaves, sin borde en reposo. */
+.orden-columnas {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.orden-boton {
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 5px 12px;
+  box-shadow: none;
+}
+
+.orden-boton:hover:not(:disabled) {
+  background: var(--campo-bg);
+  color: var(--text);
+}
+
+.orden-boton.activo {
+  background: var(--accent-bg);
+  border-color: var(--accent-border);
+  color: var(--accent);
+}
+
+.badge-filtro-total {
+  display: inline-flex;
+  align-self: flex-start;
+  margin-bottom: 16px;
+  padding: 6px 14px;
+  background: var(--accent-bg);
+  border: 1px solid var(--accent-border);
+  border-radius: 999px;
+  color: var(--accent);
+  font-weight: 500;
+  font-size: 12px;
+}
+
+/* Las filas son losas suaves que se elevan al pasar por encima. */
+.lista-coches,
+.lista-entidades,
+.lista-presupuestos {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .fila-coche {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  padding: 14px 16px;
   color: inherit;
   text-decoration: none;
+  background: var(--superficie);
+  border: 1px solid var(--border-suave);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra-sm);
+  transition: box-shadow 0.16s ease, transform 0.16s ease, border-color 0.16s ease;
+}
+
+a.fila-coche:hover {
+  border-color: var(--accent-border);
+  box-shadow: var(--sombra-md), 0 0 0 4px var(--accent-bg);
+  transform: translateY(-1px);
 }
 
 .fila-coche-principal {
   display: flex;
   justify-content: space-between;
   gap: 12px;
+  align-items: baseline;
 }
 
 .fila-coche-principal span {
-  color: var(--text-suave);
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+/* El precio nunca se parte ni se encoge: es el ancla derecha de la fila. */
+.fila-coche-precio {
+  flex: none;
+  text-align: right;
+  white-space: nowrap;
 }
 
 .fila-coche-precio strong {
   font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
 
 .total-clickeable {
@@ -528,133 +968,135 @@ select {
   color: var(--accent);
 }
 
-.badge-filtro-total {
-  display: inline-flex;
-  align-self: flex-start;
-  margin-bottom: 16px;
-  background: var(--accent-bg);
-  color: var(--accent);
-  border: 1px solid var(--accent-border);
-  font-weight: 600;
-  font-size: 13px;
-  padding: 6px 12px;
-  border-radius: 999px;
-}
-
-.orden-columnas {
+.fila-coche-contenedor {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
-  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px;
 }
 
-.orden-boton {
-  background: none;
-  border: 1px solid var(--border);
-  color: var(--text-suave);
-  font-size: 13px;
-  font-weight: 600;
-  padding: 5px 12px;
-  border-radius: 999px;
+.fila-coche-contenedor > input[type='checkbox'] {
+  width: auto;
+  margin-top: 20px;
 }
 
-.orden-boton:hover:not(:disabled) {
-  background: var(--bg-terciario);
+.fila-coche-contenedor > .fila-coche {
+  flex: 1;
+  min-width: 0;
 }
 
-.orden-boton.activo {
-  border-color: var(--accent);
-  background: var(--accent-bg);
-  color: var(--accent);
-}
+/* ------------------------------------------------------- Estados y etiquetas */
 
 .fila-coche-estados {
   display: flex;
-  gap: 10px;
-  font-size: 12px;
+  gap: 6px;
+  flex-wrap: wrap;
 }
 
 .estado-on,
-.estado-off {
-  padding: 2px 8px;
+.estado-off,
+.badge,
+.etiqueta-pendiente {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
   border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.estado-on::before,
+.estado-off::before,
+.badge::before,
+.etiqueta-pendiente::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: currentColor;
+  flex: none;
 }
 
 .estado-on {
-  background: color-mix(in srgb, var(--exito) 15%, transparent);
+  background: color-mix(in srgb, var(--exito) 10%, transparent);
   color: var(--exito);
-  font-weight: 600;
 }
 
 .estado-off {
-  background: color-mix(in srgb, var(--text-suave) 12%, transparent);
-  color: var(--text-suave);
+  background: var(--campo-bg);
+  color: var(--text-muted);
 }
 
-.badge {
-  display: inline-block;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
+.etiqueta-pendiente {
+  background: color-mix(in srgb, var(--alerta) 12%, transparent);
+  color: var(--alerta);
 }
 
 .badge-exito {
-  background: color-mix(in srgb, var(--exito) 15%, transparent);
+  background: color-mix(in srgb, var(--exito) 10%, transparent);
   color: var(--exito);
 }
 
 .badge-alerta {
-  background: color-mix(in srgb, var(--alerta) 15%, transparent);
+  background: color-mix(in srgb, var(--alerta) 12%, transparent);
   color: var(--alerta);
 }
 
 .badge-error {
-  background: color-mix(in srgb, var(--error) 15%, transparent);
+  background: color-mix(in srgb, var(--error) 10%, transparent);
   color: var(--error);
 }
 
 .badge-info {
-  background: color-mix(in srgb, var(--info) 15%, transparent);
+  background: color-mix(in srgb, var(--info) 10%, transparent);
   color: var(--info);
 }
 
-.lista-presupuestos {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
+/* -------------------------------------------------------------- Presupuestos */
 
 .tarjeta-presupuesto {
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 14px;
+  background: var(--superficie);
+  border: 1px solid var(--border-suave);
+  border-radius: var(--radio);
+  padding: 16px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
+  box-shadow: var(--sombra-sm);
 }
 
 a.tarjeta-presupuesto {
   color: inherit;
   text-decoration: none;
-  transition: border-color 0.15s;
+  transition: box-shadow 0.16s ease, transform 0.16s ease, border-color 0.16s ease;
 }
 
 a.tarjeta-presupuesto:hover {
-  border-color: var(--accent);
+  border-color: var(--accent-border);
+  box-shadow: var(--sombra-md), 0 0 0 4px var(--accent-bg);
+  transform: translateY(-1px);
 }
+
+.cabecera-presupuesto {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* ------------------------------------------------------------------ Paneles */
 
 .grid-paneles {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 10px;
+  gap: 8px;
 }
 
 .grupos-paneles {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 20px;
+  gap: 24px;
   align-items: start;
 }
 
@@ -665,9 +1107,13 @@ a.tarjeta-presupuesto:hover {
 }
 
 .grupo-paneles h3 {
-  font-size: 14px;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--accent);
   margin: 0 0 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid transparent;
+  border-image: var(--linea-accent) 1;
 }
 
 .grupo-paneles .grid-paneles {
@@ -677,39 +1123,36 @@ a.tarjeta-presupuesto:hover {
 .panel-boton {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 14px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--tarjeta-bg);
-  color: var(--text);
-  font-weight: 600;
-  text-align: center;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 11px 14px;
+  border: 1px solid var(--border-suave);
+  border-radius: var(--radio-sm);
+  background: var(--campo-bg);
+  color: var(--text-suave);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
   box-shadow: none;
 }
 
 .panel-boton:hover:not(:disabled) {
-  background: var(--bg-terciario);
+  background: var(--campo-bg-hover);
+  color: var(--text);
 }
 
 .panel-boton.activo {
-  border-color: var(--accent);
   background: var(--accent-bg);
+  border-color: var(--accent-border);
   color: var(--accent);
 }
 
-.cabecera-presupuesto {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
+/* --------------------------------------------------------------- Fotos y PDF */
 
 .fotos-coche {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
+  gap: 8px;
 }
 
 @media (max-width: 480px) {
@@ -722,20 +1165,20 @@ a.tarjeta-presupuesto:hover {
   display: block;
   font-size: 13px;
   font-weight: 600;
-  color: var(--text-suave);
-  margin-bottom: 6px;
+  color: var(--accent);
+  margin-bottom: 8px;
 }
 
 .campo-foto {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  font-size: 13px;
+  font-size: 12px;
   color: var(--text-suave);
 }
 
 .etiqueta-campo-foto {
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .zona-dropzone {
@@ -744,47 +1187,41 @@ a.tarjeta-presupuesto:hover {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 110px;
+  min-height: 108px;
   padding: 14px;
-  border: 2px dashed var(--border);
-  border-radius: 10px;
-  background: var(--accent-bg);
-  color: var(--text-suave);
+  border: 1px dashed var(--border);
+  border-radius: var(--radio);
+  background: var(--campo-bg);
+  color: var(--text-muted);
   text-align: center;
   cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
 }
 
 .zona-dropzone:hover,
 .zona-dropzone.activa {
-  border-color: var(--accent);
-  background: var(--accent-border);
+  border-color: var(--accent-border);
+  background: var(--accent-bg);
+  color: var(--accent);
 }
 
 .zona-dropzone.deshabilitada {
   cursor: not-allowed;
-  opacity: 0.6;
+  opacity: 0.45;
 }
 
 .zona-dropzone.con-preview {
-  padding: 8px;
+  padding: 6px;
   min-height: unset;
 }
 
 .dropzone-icono {
-  color: var(--accent);
+  color: currentColor;
 }
 
 .dropzone-texto {
   font-size: 12px;
-  line-height: 1.3;
-}
-
-.dropzone-preview-img {
-  max-width: 100%;
-  max-height: 110px;
-  border-radius: 6px;
-  object-fit: cover;
+  line-height: 1.35;
 }
 
 .dropzone-preview-boton,
@@ -797,19 +1234,28 @@ a.tarjeta-presupuesto:hover {
   display: block;
 }
 
+.dropzone-preview-img {
+  max-width: 100%;
+  max-height: 110px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
 .dropzone-preview-pdf {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 500;
   color: var(--accent);
 }
 
 .miniatura-foto-pequena {
   width: 40px;
   height: 40px;
-  border-radius: 6px;
+  border-radius: 8px;
   object-fit: cover;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-suave);
 }
+
+/* ----------------------------------------------------------------- Adjuntos */
 
 .galeria-adjuntos {
   display: flex;
@@ -823,7 +1269,7 @@ a.tarjeta-presupuesto:hover {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .adjunto {
@@ -831,21 +1277,31 @@ a.tarjeta-presupuesto:hover {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 8px 10px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  padding: 10px 12px;
+  background: var(--campo-bg);
+  border: 1px solid var(--border-suave);
+  border-radius: var(--radio-sm);
   font-size: 13px;
 }
 
+/* Los nombres de archivo son largos: se recortan con puntos suspensivos en
+   vez de empujar el botón de descarga fuera de la fila. */
 .adjunto-info {
   display: flex;
   flex-direction: column;
   flex: 1;
+  min-width: 0;
 }
 
-.boton-pequeno {
-  padding: 6px 10px;
-  font-size: 12px;
+.adjunto-info > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.adjunto > button,
+.adjunto > a {
+  flex: none;
 }
 
 .anadir-adjunto {
@@ -854,18 +1310,13 @@ a.tarjeta-presupuesto:hover {
   gap: 8px;
 }
 
-/* Layout premium (SISTEMA-DISEÑO-REACT-COMPLETO.md): sidebar fijo de
-   escritorio a partir de 1024px. Por debajo, el mismo contenido del
-   sidebar (SidebarContenido) se muestra como un cajón deslizante que se
-   abre al tocar "HailTrack" — los técnicos usan la app sobre todo desde
-   el móvil en el taller, así que el contenido de navegación es idéntico
-   en ambos casos, solo cambia el envoltorio. */
+/* ------------------------------------------------------------------- Shell */
 
 .app-shell-main {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
-  background: var(--bg);
+  background: none;
 }
 
 .app-shell-contenido {
@@ -878,80 +1329,95 @@ a.tarjeta-presupuesto:hover {
 }
 
 .sidebar-logo {
-  padding: 0 24px;
-  margin-bottom: 24px;
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: -0.5px;
-  color: var(--text);
+  padding: 0 20px;
+  margin-bottom: 28px;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  background: linear-gradient(135deg, var(--text) 0%, var(--accent) 130%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
 }
 
 .sidebar-seccion {
-  margin-bottom: 20px;
+  margin-bottom: 22px;
 }
 
 .sidebar-etiqueta-seccion {
-  padding: 0 24px;
+  padding: 0 20px;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.8px;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 
+/* Ítem activo: píldora suave, no una franja con barra lateral. */
 .sidebar-item {
   display: block;
-  padding: 8px 24px;
+  margin: 1px 10px;
+  padding: 8px 12px;
+  border-radius: 8px;
   font-size: 13px;
   font-weight: 500;
   color: var(--text-suave);
   text-decoration: none;
-  border-left: 2px solid transparent;
+  transition: background 0.14s ease, color 0.14s ease;
 }
 
 .sidebar-item:hover {
-  background: var(--bg-terciario);
+  background: var(--campo-bg);
+  color: var(--text);
 }
 
 .sidebar-item.activo {
+  background: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--accent) 18%, transparent) 0%,
+    color-mix(in srgb, var(--accent) 6%, transparent) 100%
+  );
   color: var(--accent);
-  background: var(--accent-bg);
-  border-left-color: var(--accent);
   font-weight: 600;
 }
 
 .sidebar-perfil {
   margin-top: auto;
-  padding: 16px 24px 0;
+  padding: 14px 20px 0;
   border-top: 1px solid var(--border-suave);
 }
 
+/* Cabecera pegajosa: el contenido se desliza por debajo y se ve desenfocado. */
 .menu-lateral-movil {
   position: sticky;
   top: 0;
   z-index: 20;
   margin-bottom: 16px;
-  border-bottom: 1px solid var(--border);
-  background: var(--bg);
+  border-bottom: 1px solid var(--border-suave);
+  background: var(--vidrio);
+  backdrop-filter: var(--desenfoque);
+  -webkit-backdrop-filter: var(--desenfoque);
 }
 
 .menu-lateral-movil-disparador {
   width: 100%;
   text-align: left;
-  padding: 12px 0;
+  padding: 14px 0;
   background: none;
   border: none;
+  border-radius: 0;
   box-shadow: none;
   font-size: 18px;
-  font-weight: 700;
+  font-weight: 600;
+  letter-spacing: -0.02em;
   color: var(--text);
 }
 
 .menu-lateral-fondo {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(10, 11, 13, 0.3);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   z-index: 90;
 }
 
@@ -960,16 +1426,18 @@ a.tarjeta-presupuesto:hover {
   top: 0;
   left: 0;
   bottom: 0;
-  width: 260px;
-  max-width: 82vw;
-  background: var(--tarjeta-bg);
+  width: 268px;
+  max-width: 84vw;
+  background: var(--vidrio);
+  backdrop-filter: var(--desenfoque);
+  -webkit-backdrop-filter: var(--desenfoque);
   z-index: 91;
   display: flex;
   flex-direction: column;
-  padding: 24px 0;
+  padding: 22px 0;
   overflow-y: auto;
-  box-shadow: 0 0 24px rgba(0, 0, 0, 0.25);
-  animation: menu-lateral-deslizar 0.2s ease-out;
+  box-shadow: var(--sombra-md);
+  animation: menu-lateral-deslizar 0.22s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 @keyframes menu-lateral-deslizar {
@@ -984,7 +1452,7 @@ a.tarjeta-presupuesto:hover {
 @media (min-width: 1024px) {
   .app-shell {
     display: grid;
-    grid-template-columns: 260px 1fr;
+    grid-template-columns: 248px 1fr;
   }
 
   .app-shell-contenido {
@@ -998,7 +1466,9 @@ a.tarjeta-presupuesto:hover {
   .sidebar {
     display: flex;
     flex-direction: column;
-    background: var(--tarjeta-bg);
+    background: var(--vidrio);
+    backdrop-filter: var(--desenfoque);
+    -webkit-backdrop-filter: var(--desenfoque);
     border-right: 1px solid var(--border-suave);
     padding: 24px 0;
     position: sticky;
@@ -1007,6 +1477,8 @@ a.tarjeta-presupuesto:hover {
     overflow-y: auto;
   }
 }
+
+/* ------------------------------------------------------------ Menú usuario */
 
 .menu-usuario {
   position: relative;
@@ -1026,42 +1498,46 @@ a.tarjeta-presupuesto:hover {
   border-radius: 999px;
   border: none;
   overflow: hidden;
-  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-hover) 100%);
-  color: #fff;
-  font-weight: 700;
-  font-size: 14px;
+  background: var(--accent-degradado);
+  color: var(--accent-texto);
+  font-weight: 600;
+  font-size: 13px;
   box-shadow: var(--sombra-accent);
 }
 
 .menu-usuario-desplegable {
   position: absolute;
-  bottom: calc(100% + 6px);
+  bottom: calc(100% + 8px);
   left: 0;
   z-index: 50;
   display: flex;
   flex-direction: column;
-  min-width: 180px;
-  background: var(--tarjeta-bg);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 6px;
-  gap: 2px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+  min-width: 196px;
+  background: var(--vidrio);
+  backdrop-filter: var(--desenfoque);
+  -webkit-backdrop-filter: var(--desenfoque);
+  border: 1px solid var(--border-suave);
+  border-radius: var(--radio);
+  padding: 5px;
+  gap: 1px;
+  box-shadow: var(--sombra-md);
 }
 
 .menu-usuario-desplegable button {
   background: none;
   border: none;
+  border-radius: 7px;
   color: var(--text);
   font-weight: 400;
+  font-size: 13px;
   text-align: left;
   padding: 8px 10px;
-  border-radius: 6px;
   justify-content: flex-start;
+  box-shadow: none;
 }
 
 .menu-usuario-desplegable button:hover {
-  background: var(--accent-bg);
+  background: var(--campo-bg);
 }
 
 .menu-usuario-tema {
@@ -1070,65 +1546,78 @@ a.tarjeta-presupuesto:hover {
   justify-content: space-between;
   padding: 8px 10px;
   gap: 8px;
-  font-size: 14px;
+  font-size: 13px;
+  color: var(--text-suave);
 }
 
 .toggle-tema {
   display: flex;
-  border: 1px solid var(--border);
+  background: var(--campo-bg);
+  border: 1px solid var(--border-suave);
   border-radius: 999px;
   padding: 2px;
   gap: 2px;
 }
 
 .toggle-tema button {
-  padding: 4px 10px;
+  padding: 4px 11px;
   border-radius: 999px;
-  font-size: 12px;
-  color: var(--text-suave);
+  background: none;
+  box-shadow: none;
+  font-size: 11px;
+  color: var(--text-muted);
 }
 
 .toggle-tema button.activo {
-  background: var(--accent);
-  color: var(--accent-texto);
+  background: var(--tarjeta-bg);
+  color: var(--text);
+  box-shadow: var(--sombra-sm);
 }
+
+/* ---------------------------------------------------------------- Pestañas */
 
 .pestanas-ajustes {
   display: flex;
   gap: 4px;
-  border-bottom: 1px solid var(--border);
-  margin-bottom: 14px;
+  padding: 4px;
+  background: var(--campo-bg);
+  border-radius: var(--radio-sm);
+  margin-bottom: 20px;
 }
 
+/* Pestañas tipo segmentado: la activa se eleva sobre el carril. */
 .pestanas-ajustes button {
-  padding: 8px 4px;
-  border-bottom: 2px solid transparent;
+  flex: 1;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  box-shadow: none;
   color: var(--text-suave);
-  font-weight: 600;
-  font-size: 14px;
+  font-weight: 500;
+  font-size: 13px;
+}
+
+.pestanas-ajustes button:hover:not(.activa) {
+  color: var(--text);
 }
 
 .pestanas-ajustes button.activa {
-  color: var(--accent);
-  border-bottom-color: var(--accent);
+  background: var(--tarjeta-bg);
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: var(--sombra-sm);
 }
 
 .formulario-login .boton-enlace {
   align-self: center;
-  font-size: 13px;
+  font-size: 12px;
 }
 
-.lista-entidades {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
+/* --------------------------------------------------------------- Entidades */
 
 .buscador-entidades {
-  margin-bottom: 12px;
+  margin-bottom: 14px;
 }
 
 .fila-entidad {
@@ -1137,6 +1626,11 @@ a.tarjeta-presupuesto:hover {
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
+  padding: 12px 14px;
+  background: var(--superficie);
+  border: 1px solid var(--border-suave);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra-sm);
 }
 
 .fila-entidad-info {
@@ -1148,56 +1642,68 @@ a.tarjeta-presupuesto:hover {
 .fila-entidad-acciones {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
   flex-wrap: wrap;
 }
 
-.boton-peligro {
-  background: var(--error);
-  color: #fff;
-  border-radius: 8px;
-  border: none;
-}
-
-.selector-entidad {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.boton-enlace {
-  background: none;
-  border: none;
-  color: var(--accent);
-  font-size: 11px;
-  font-weight: 600;
-  padding: 0;
-  align-self: flex-start;
-  line-height: 1.3;
-}
-
-.asterisco-requerido {
-  color: var(--error);
-}
+/* ------------------------------------------------------------------ Modales */
 
 .modal-fondo {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(10, 11, 13, 0.3);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding: 24px 16px;
+  padding: 32px 16px;
   overflow-y: auto;
   z-index: 100;
+  animation: fundido-entrada 0.18s ease;
 }
 
 .modal-caja {
-  background: var(--tarjeta-bg);
-  border-radius: 12px;
-  padding: 16px;
+  position: relative;
+  overflow: hidden;
+  background: var(--superficie);
+  border: 1px solid var(--border-suave);
+  border-radius: 16px;
+  padding: 22px;
   width: 100%;
   max-width: 480px;
+  box-shadow: var(--sombra-md);
+  animation: modal-entrada 0.22s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* Un filo de acento difuminado corona el modal. */
+.modal-caja::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  opacity: 0.6;
+}
+
+@keyframes fundido-entrada {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modal-entrada {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .modal-pdf-caja {
@@ -1212,23 +1718,58 @@ a.tarjeta-presupuesto:hover {
   padding: 0;
   position: relative;
   background: transparent;
+  border: none;
   box-shadow: none;
 }
 
 .modal-imagen-cerrar {
   position: absolute;
-  top: -36px;
+  top: -38px;
   right: 0;
+  background: none;
+  box-shadow: none;
   color: #fff;
-  font-size: 28px;
+  font-size: 26px;
+  padding: 0;
 }
 
 .visor-imagen {
   display: block;
   max-width: 90vw;
   max-height: 85vh;
-  border-radius: 8px;
+  border-radius: 10px;
   box-shadow: var(--sombra-md);
+}
+
+.modal-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.modal-cabecera h2 {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+
+.modal-cerrar {
+  background: none;
+  border: none;
+  border-radius: 8px;
+  box-shadow: none;
+  color: var(--text-muted);
+  font-size: 20px;
+  line-height: 1;
+  padding: 2px 6px;
+  cursor: pointer;
+}
+
+.modal-cerrar:hover {
+  background: var(--campo-bg);
+  color: var(--text);
 }
 
 .pdf-preview-paginas {
@@ -1241,37 +1782,18 @@ a.tarjeta-presupuesto:hover {
   gap: 16px;
   padding: 12px;
   background: var(--bg-terciario);
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  border: 1px solid var(--border-suave);
+  border-radius: var(--radio);
 }
 
 .pdf-preview-pagina {
   max-width: 100%;
   height: auto;
-  box-shadow: var(--sombra-md);
+  border-radius: 4px;
+  box-shadow: var(--sombra-sm);
 }
 
-.modal-cabecera {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 10px;
-}
-
-.modal-cabecera h2 {
-  font-size: 16px;
-  margin: 0;
-}
-
-.modal-cerrar {
-  background: none;
-  border: none;
-  color: var(--text-suave);
-  font-size: 22px;
-  line-height: 1;
-  padding: 0;
-  cursor: pointer;
-}
+/* --------------------------------------------------------- Acciones en lote */
 
 .seleccionar-todos {
   margin-bottom: 10px;
@@ -1279,31 +1801,21 @@ a.tarjeta-presupuesto:hover {
   font-size: 13px;
 }
 
-.fila-coche-contenedor {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-}
-
-.fila-coche-contenedor > input[type='checkbox'] {
-  width: auto;
-  margin-top: 16px;
-}
-
-.fila-coche-contenedor > .fila-coche {
-  flex: 1;
-  min-width: 0;
-}
-
 .barra-acciones-lote {
-  background: var(--accent-bg);
+  background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--accent) 14%, transparent) 0%,
+      color-mix(in srgb, var(--accent) 4%, transparent) 100%
+    ),
+    var(--superficie);
   border: 1px solid var(--accent-border);
-  border-radius: 10px;
-  padding: 10px;
-  margin-bottom: 12px;
+  border-radius: var(--radio);
+  padding: 12px 14px;
+  margin-bottom: 14px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
+  box-shadow: var(--sombra-sm);
 }
 
 .acciones-lote-botones {
@@ -1325,20 +1837,26 @@ a.tarjeta-presupuesto:hover {
   min-width: 140px;
 }
 
+/* ------------------------------------------------------------------- Tablas */
+
 .desglose-empresas {
-  margin-top: 24px;
+  margin-top: 32px;
 }
 
 .desglose-empresas h2 {
   font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   margin: 0 0 4px;
 }
 
 .tabla-scroll {
   overflow-x: auto;
-  margin-top: 10px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
+  margin-top: 12px;
+  background: var(--superficie);
+  border: 1px solid var(--border-suave);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra-sm);
 }
 
 .tabla-empresas {
@@ -1350,15 +1868,16 @@ a.tarjeta-presupuesto:hover {
 
 .tabla-empresas th,
 .tabla-empresas td {
-  padding: 8px 12px;
+  padding: 11px 14px;
   text-align: left;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-suave);
 }
 
 .tabla-empresas thead th {
-  background: var(--accent-bg);
-  color: var(--accent);
-  font-weight: 600;
+  background: none;
+  color: var(--text-muted);
+  font-weight: 500;
+  font-size: 12px;
 }
 
 .tabla-empresas tbody tr:last-child td {
@@ -1368,4 +1887,13 @@ a.tarjeta-presupuesto:hover {
 .texto-debido {
   color: var(--error);
   font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
