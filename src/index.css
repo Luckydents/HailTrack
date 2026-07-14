@@ -1085,6 +1085,46 @@ a.tarjeta-presupuesto:hover {
   flex-wrap: wrap;
 }
 
+/* El total es el dato que se consulta de un vistazo: no puede ser una nota
+   gris perdida entre los controles. */
+.total-presupuesto {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radio-sm);
+  background: radial-gradient(
+      140% 180% at 100% 0%,
+      color-mix(in srgb, var(--accent) 12%, transparent) 0%,
+      transparent 70%
+    ),
+    var(--superficie);
+}
+
+.total-presupuesto span {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.total-presupuesto strong {
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  background: linear-gradient(
+    135deg,
+    var(--accent-hover) 0%,
+    var(--accent) 55%,
+    color-mix(in srgb, var(--accent) 70%, #ffffff) 100%
+  );
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
 /* ------------------------------------------------------------------ Paneles */
 
 .grid-paneles {

@@ -5,15 +5,43 @@ interface Props {
   url: string
   onCerrar: () => void
   onDescargar: () => void
+  // El PDF ya generado. Sin él no hay nada que pasarle a la hoja de compartir.
+  archivo?: File | null
+  titulo?: string
+}
+
+// La hoja nativa (guardar en Archivos, WhatsApp, correo...) solo existe en
+// móvil. En escritorio no hay API, así que Compartir se comporta como Descargar.
+function puedeCompartir(archivo: File | null | undefined): archivo is File {
+  if (!archivo) return false
+  return typeof navigator.canShare === 'function' && navigator.canShare({ files: [archivo] })
 }
 
 // Se renderiza a <canvas> con pdf.js en vez de un <iframe> con el visor
 // nativo del navegador: ese visor no siempre se activa dentro de un iframe
 // con una blob URL (queda en negro), y así funciona igual en cualquier
 // navegador sin depender de su plugin de PDF.
-export function PdfPreviewModal({ url, onCerrar, onDescargar }: Props) {
+export function PdfPreviewModal({
+  url,
+  onCerrar,
+  onDescargar,
+  archivo = null,
+  titulo = 'Presupuesto',
+}: Props) {
   const contenedorRef = useRef<HTMLDivElement>(null)
   const [error, setError] = useState<string | null>(null)
+
+  async function compartir() {
+    if (!puedeCompartir(archivo)) {
+      onDescargar()
+      return
+    }
+    try {
+      await navigator.share({ files: [archivo], title: titulo })
+    } catch {
+      // El usuario cerró la hoja de compartir: no es un error que mostrar.
+    }
+  }
 
   useEffect(() => {
     let cancelado = false
@@ -59,7 +87,7 @@ export function PdfPreviewModal({ url, onCerrar, onDescargar }: Props) {
     <div className="modal-fondo" onClick={onCerrar}>
       <div className="modal-caja modal-pdf-caja" onClick={(e) => e.stopPropagation()}>
         <header className="modal-cabecera">
-          <h2>Previsualización del presupuesto</h2>
+          <h2>{titulo}</h2>
           <button type="button" className="modal-cerrar" onClick={onCerrar} aria-label="Cerrar">
             ×
           </button>
@@ -67,8 +95,11 @@ export function PdfPreviewModal({ url, onCerrar, onDescargar }: Props) {
         <div className="pdf-preview-paginas" ref={contenedorRef} />
         {error && <p className="mensaje-error">{error}</p>}
         <div className="acciones-lista">
-          <button type="button" onClick={onDescargar}>
-            Descargar PDF
+          <button type="button" onClick={compartir}>
+            Compartir
+          </button>
+          <button type="button" className="boton-secundario" onClick={onDescargar}>
+            Descargar
           </button>
           <button type="button" className="boton-secundario" onClick={onCerrar}>
             Cerrar

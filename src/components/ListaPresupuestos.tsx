@@ -1,8 +1,13 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { formatearEuros } from '../lib/calculo'
-import { exportarPresupuestoPdf } from '../lib/exportarPresupuestoPdf'
+import {
+  archivoPresupuestoPdf,
+  exportarPresupuestoPdf,
+  previsualizarPresupuestoPdf,
+} from '../lib/exportarPresupuestoPdf'
 import { Modal } from './Modal'
+import { PdfPreviewModal } from './PdfPreviewModal'
 import type {
   Reparacion,
   Entidad,
@@ -50,6 +55,11 @@ export function ListaPresupuestos({
   const [exportandoId, setExportandoId] = useState<string | null>(null)
   const [borrando, setBorrando] = useState<Presupuesto | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [vista, setVista] = useState<{
+    presupuesto: Presupuesto
+    url: string
+    archivo: File
+  } | null>(null)
 
   async function actualizar(id: string, cambios: Partial<Presupuesto>) {
     setError(null)
@@ -69,27 +79,45 @@ export function ListaPresupuestos({
     onCambio()
   }
 
-  async function exportar(presupuesto: Presupuesto, vistaCliente: boolean) {
+  async function datosPdf(presupuesto: Presupuesto) {
+    const [{ data: lineas }, { data: perfilCreador }] = await Promise.all([
+      supabase.from('presupuesto_lineas').select('*').eq('presupuesto_id', presupuesto.id),
+      supabase.from('profiles').select('*').eq('id', presupuesto.creado_por).maybeSingle(),
+    ])
+    return [lineas ?? [], (perfilCreador as Profile) ?? null] as const
+  }
+
+  // El PDF se enseña antes de nada: desde la previsualización se comparte o se
+  // descarga. Antes se descargaba a ciegas de dos botones distintos.
+  async function abrirPdf(presupuesto: Presupuesto) {
     setExportandoId(presupuesto.id)
     setError(null)
     try {
-      const [{ data: lineas }, { data: perfilCreador }] = await Promise.all([
-        supabase.from('presupuesto_lineas').select('*').eq('presupuesto_id', presupuesto.id),
-        supabase.from('profiles').select('*').eq('id', presupuesto.creado_por).maybeSingle(),
+      const [lineas, perfilCreador] = await datosPdf(presupuesto)
+      const [url, archivo] = await Promise.all([
+        previsualizarPresupuestoPdf(presupuesto, lineas, coche, cliente, perfilCreador, false),
+        archivoPresupuestoPdf(presupuesto, lineas, coche, cliente, perfilCreador, false),
       ])
-
-      await exportarPresupuestoPdf(
-        presupuesto,
-        lineas ?? [],
-        coche,
-        cliente,
-        (perfilCreador as Profile) ?? null,
-        vistaCliente
-      )
+      setVista({ presupuesto, url, archivo })
     } catch {
       setError('No se pudo generar el PDF.')
     } finally {
       setExportandoId(null)
+    }
+  }
+
+  function cerrarPdf() {
+    if (vista) URL.revokeObjectURL(vista.url)
+    setVista(null)
+  }
+
+  async function descargarPdf(presupuesto: Presupuesto) {
+    setError(null)
+    try {
+      const [lineas, perfilCreador] = await datosPdf(presupuesto)
+      await exportarPresupuestoPdf(presupuesto, lineas, coche, cliente, perfilCreador, false)
+    } catch {
+      setError('No se pudo generar el PDF.')
     }
   }
 
@@ -160,24 +188,19 @@ export function ListaPresupuestos({
             </label>
           </div>
 
-          <p className="nota-campo">Total: <strong>{formatearEuros(p.total_facturar)}</strong></p>
+          <div className="total-presupuesto">
+            <span>Total del presupuesto</span>
+            <strong>{formatearEuros(p.total_facturar)}</strong>
+          </div>
 
           <div className="acciones-lista">
             <button
               type="button"
               className="boton-secundario boton-pequeno"
               disabled={exportandoId === p.id}
-              onClick={() => exportar(p, false)}
+              onClick={() => abrirPdf(p)}
             >
-              {exportandoId === p.id ? 'Generando...' : 'PDF completo'}
-            </button>
-            <button
-              type="button"
-              className="boton-secundario boton-pequeno"
-              disabled={exportandoId === p.id}
-              onClick={() => exportar(p, true)}
-            >
-              PDF para cliente
+              {exportandoId === p.id ? 'Generando...' : 'PDF'}
             </button>
             <button
               type="button"
@@ -202,6 +225,16 @@ export function ListaPresupuestos({
             </button>
           </div>
         </Modal>
+      )}
+
+      {vista && (
+        <PdfPreviewModal
+          url={vista.url}
+          archivo={vista.archivo}
+          titulo={`Presupuesto ${vista.presupuesto.num_presupuesto}`}
+          onCerrar={cerrarPdf}
+          onDescargar={() => descargarPdf(vista.presupuesto)}
+        />
       )}
 
       {error && <p className="mensaje-error">{error}</p>}

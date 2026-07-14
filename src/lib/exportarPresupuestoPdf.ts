@@ -13,9 +13,13 @@ import type { Reparacion, Entidad, Presupuesto, PresupuestoLinea, Profile } from
 // los datos fiscales que se muestran son los del perfil que crea el
 // presupuesto (perfilCreador.datos_fiscales), no los de la empresa cliente.
 
-const COBRE: [number, number, number] = [192, 114, 46]
-const CHARCOAL: [number, number, number] = [26, 26, 26]
-const BORDE: [number, number, number] = [213, 213, 213]
+// Los mismos tokens que la app (src/index.css, tema claro): el PDF es la cara
+// que ve el cliente y no puede ir con la paleta vieja.
+const ACENTO: [number, number, number] = [15, 123, 138] // --accent  #0f7b8a
+const TEXTO: [number, number, number] = [22, 23, 26] // --text    #16171a
+const TEXTO_SUAVE: [number, number, number] = [95, 97, 105] // --text-suave
+const TEXTO_TENUE: [number, number, number] = [154, 157, 165] // --text-muted
+const BORDE: [number, number, number] = [230, 230, 233] // --border
 
 const ETIQUETAS_ESTADO: Record<string, string> = {
   esperando_aprobacion: 'Esperando aprobación',
@@ -91,25 +95,25 @@ async function construirPresupuestoPdf(
     y += 32
   }
 
-  doc.setTextColor(...CHARCOAL)
+  doc.setTextColor(...TEXTO)
   doc.setFontSize(18)
   doc.setFont('helvetica', 'bold')
   doc.text(`Presupuesto ${presupuesto.num_presupuesto}`, margen, y)
   y += 7
   doc.setFontSize(10)
   doc.setFont('helvetica', 'normal')
-  doc.setTextColor(90, 90, 90)
+  doc.setTextColor(...TEXTO_SUAVE)
   doc.text(new Date(presupuesto.created_at).toLocaleDateString('es-ES'), margen, y)
   y += 8
 
   function seccion(titulo: string, x = margen, yPos = y) {
     doc.setFontSize(10)
     doc.setFont('helvetica', 'bold')
-    doc.setTextColor(...COBRE)
+    doc.setTextColor(...ACENTO)
     doc.text(titulo.toUpperCase(), x, yPos)
     yPos += 5
     doc.setFont('helvetica', 'normal')
-    doc.setTextColor(...CHARCOAL)
+    doc.setTextColor(...TEXTO)
     doc.setFontSize(11)
     return yPos
   }
@@ -192,8 +196,8 @@ async function construirPresupuestoPdf(
       factoresAbreviados(l),
       formatearEuros(l.subtotal_panel),
     ]),
-    styles: { fontSize: 8, textColor: CHARCOAL, lineColor: BORDE },
-    headStyles: { fillColor: COBRE, textColor: [255, 255, 255] },
+    styles: { fontSize: 8, textColor: TEXTO, lineColor: BORDE },
+    headStyles: { fillColor: ACENTO, textColor: [255, 255, 255] },
   })
 
   y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 8
@@ -208,7 +212,7 @@ async function construirPresupuestoPdf(
     const bruto = presupuesto.total_presupuesto + presupuesto.total_desmontaje
     const importeDescuento = bruto * (presupuesto.descuento_pct / 100)
     doc.setFontSize(10)
-    doc.setTextColor(90, 90, 90)
+    doc.setTextColor(...TEXTO_SUAVE)
     doc.text(
       `Descuento (${presupuesto.descuento_pct}%): -${formatearEuros(importeDescuento)}`,
       margen,
@@ -217,12 +221,8 @@ async function construirPresupuestoPdf(
     y += 7
   }
 
-  if (!vistaCliente) {
-    doc.setFontSize(10)
-    doc.setTextColor(90, 90, 90)
-    doc.text(`Tarifa: ${formatearEuros(presupuesto.tarifa_hora)}/h`, margen, y)
-    y += 7
-  }
+  // La tarifa por hora no aparece en el PDF: es un dato interno de cómo se
+  // calcula el precio, no algo que el destinatario deba leer.
 
   const impuestosPct = perfilCreador?.impuestos_pct ?? 0
   const importeImpuestos = presupuesto.total_facturar * (impuestosPct / 100)
@@ -230,7 +230,7 @@ async function construirPresupuestoPdf(
 
   if (impuestosPct > 0) {
     doc.setFontSize(10)
-    doc.setTextColor(90, 90, 90)
+    doc.setTextColor(...TEXTO_SUAVE)
     doc.text(`Subtotal: ${formatearEuros(presupuesto.total_facturar)}`, margen, y)
     y += 6
     doc.text(`Impuestos (${impuestosPct}%): ${formatearEuros(importeImpuestos)}`, margen, y)
@@ -243,16 +243,16 @@ async function construirPresupuestoPdf(
 
   doc.setFontSize(12)
   doc.setFont('helvetica', 'bold')
-  doc.setTextColor(...CHARCOAL)
+  doc.setTextColor(...TEXTO)
   doc.text('TOTAL A FACTURAR', margen, y)
   doc.setFontSize(18)
-  doc.setTextColor(...COBRE)
+  doc.setTextColor(...ACENTO)
   doc.text(formatearEuros(totalConImpuestos), margen, y + 8)
   y += 18
 
   doc.setFont('helvetica', 'normal')
   doc.setFontSize(10)
-  doc.setTextColor(90, 90, 90)
+  doc.setTextColor(...TEXTO_SUAVE)
   if (!vistaCliente && perfilCreador?.nombre) {
     doc.text(`Creado por: ${perfilCreador.nombre}`, margen, y)
     y += 5
@@ -261,10 +261,15 @@ async function construirPresupuestoPdf(
   y += 10
 
   doc.setFontSize(8)
-  doc.setTextColor(150, 150, 150)
+  doc.setTextColor(...TEXTO_TENUE)
   doc.text('HailTrack © 2026', margen, 287)
 
   return doc
+}
+
+function nombreArchivo(presupuesto: Presupuesto, vistaCliente: boolean): string {
+  const fecha = presupuesto.created_at.slice(0, 10)
+  return `${presupuesto.num_presupuesto}-${fecha}${vistaCliente ? '-cliente' : ''}.pdf`
 }
 
 export async function exportarPresupuestoPdf(
@@ -276,8 +281,22 @@ export async function exportarPresupuestoPdf(
   vistaCliente: boolean
 ) {
   const doc = await construirPresupuestoPdf(presupuesto, lineas, coche, cliente, perfilCreador, vistaCliente)
-  const fecha = presupuesto.created_at.slice(0, 10)
-  doc.save(`${presupuesto.num_presupuesto}-${fecha}${vistaCliente ? '-cliente' : ''}.pdf`)
+  doc.save(nombreArchivo(presupuesto, vistaCliente))
+}
+
+// Para compartir con la hoja nativa del sistema (navigator.share necesita un
+// File, no una blob URL).
+export async function archivoPresupuestoPdf(
+  presupuesto: Presupuesto,
+  lineas: PresupuestoLinea[],
+  coche: DatosVehiculo,
+  cliente: Entidad | null,
+  perfilCreador: Profile | null,
+  vistaCliente: boolean
+): Promise<File> {
+  const doc = await construirPresupuestoPdf(presupuesto, lineas, coche, cliente, perfilCreador, vistaCliente)
+  const blob = doc.output('blob') as Blob
+  return new File([blob], nombreArchivo(presupuesto, vistaCliente), { type: 'application/pdf' })
 }
 
 // Para previsualizar en un <iframe> sin descargar: devuelve una blob URL.
