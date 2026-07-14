@@ -195,7 +195,7 @@ export function FichaPresupuesto() {
     // borra con él.
     if (datos.es_reparacion_activa) {
       setEliminando(false)
-      navigate(`/reparaciones/${presupuesto.coche_id}`)
+      navigate('/presupuestos')
       return
     }
 
