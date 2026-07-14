@@ -49,7 +49,6 @@ export function BuscadorPresupuestos() {
 
   return (
     <fieldset>
-      <legend>Presupuesto existente</legend>
       <p className="nota-campo">
         Si ya tienes un presupuesto para este vehículo, búscalo aquí para crear la ficha de reparación
         vinculada. Si no, rellena los datos manualmente más abajo.

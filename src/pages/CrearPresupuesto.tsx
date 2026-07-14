@@ -4,12 +4,20 @@ import { supabase } from '../lib/supabaseClient'
 import { formatearEuros } from '../lib/calculo'
 import { useAuth } from '../contexts/AuthContext'
 import { CamposDatosVehiculo } from '../components/CamposDatosVehiculo'
+import { CampoFotoLateralPendiente } from '../components/CampoFotoLateralPendiente'
 import { SelectorColaboradora } from '../components/SelectorColaboradora'
 import { ModalDanosPanel, type DanosPanel } from '../components/ModalDanosPanel'
 import { exportarPresupuestoPdf, previsualizarPresupuestoPdf } from '../lib/exportarPresupuestoPdf'
 import { PdfPreviewModal } from '../components/PdfPreviewModal'
 import { extraerDatosCoche } from '../lib/extraerDatosCoche'
-import { reparacionVacia, type ReparacionFormulario, type Entidad, type Presupuesto } from '../lib/tipos'
+import { subirArchivo, extensionDe } from '../lib/storage'
+import {
+  reparacionVacia,
+  type ReparacionFormulario,
+  type Entidad,
+  type Presupuesto,
+  type CategoriaAdjunto,
+} from '../lib/tipos'
 import {
   calcularSubtotalPanel,
   horasPorPanel,
@@ -35,6 +43,11 @@ export function CrearPresupuesto() {
   const [datos, setDatos] = useState<ReparacionFormulario>(reparacionVacia())
   const [porcentajeManual, setPorcentajeManual] = useState(false)
   const [clienteEntidad, setClienteEntidad] = useState<Entidad | null>(null)
+  // La fila de "reparaciones" todavía no existe, así que no se puede insertar
+  // en "adjuntos" (su FK apunta ahí). Los laterales se guardan en memoria y se
+  // suben al crear el presupuesto, igual que hace la ficha de reparación nueva.
+  const [archivoLateralIzq, setArchivoLateralIzq] = useState<File | null>(null)
+  const [archivoLateralDer, setArchivoLateralDer] = useState<File | null>(null)
   const [extrayendoIA, setExtrayendoIA] = useState(false)
   const [errorIA, setErrorIA] = useState<string | null>(null)
 
@@ -139,6 +152,23 @@ export function CrearPresupuesto() {
     setPanelAbierto(null)
   }
 
+  async function subirFotoLateral(archivo: File | null, categoria: CategoriaAdjunto) {
+    if (!archivo) return
+    try {
+      const id = crypto.randomUUID()
+      const ruta = `adjuntos/${cocheId}/${categoria}/${id}.${extensionDe(archivo.name)}`
+      await subirArchivo(ruta, archivo)
+      await supabase.from('adjuntos').insert({
+        id,
+        coche_id: cocheId,
+        archivo_url: ruta,
+        categoria,
+      })
+    } catch {
+      // Se ignora: el presupuesto ya quedó guardado, la foto se puede reintentar desde su ficha.
+    }
+  }
+
   async function handleGuardar() {
     if (!profile?.nombre_fiscal?.trim()) {
       setError('Debes completar tu nombre fiscal para crear presupuestos.')
@@ -160,6 +190,11 @@ export function CrearPresupuesto() {
       setError('No se pudo guardar el vehículo: ' + errorCoche.message)
       return
     }
+
+    // Ya existe la fila del vehículo: las fotos laterales pendientes se suben
+    // contra su coche_id, que es el mismo que usará la ficha de reparación.
+    await subirFotoLateral(archivoLateralIzq, 'lateral_izquierdo')
+    await subirFotoLateral(archivoLateralDer, 'lateral_derecho')
 
     const { data: presupuesto, error: errorPresupuesto } = await supabase
       .from('presupuestos')
@@ -283,6 +318,20 @@ export function CrearPresupuesto() {
               !esEmpresa ? (
                 <SelectorColaboradora valor={colaboradoraId} onCambiar={setColaboradoraId} />
               ) : undefined
+            }
+            extraFotos={
+              <div className="fotos-coche">
+                <CampoFotoLateralPendiente
+                  label="Foto lateral izquierdo"
+                  archivo={archivoLateralIzq}
+                  onCambiar={setArchivoLateralIzq}
+                />
+                <CampoFotoLateralPendiente
+                  label="Foto lateral derecho"
+                  archivo={archivoLateralDer}
+                  onCambiar={setArchivoLateralDer}
+                />
+              </div>
             }
           />
           <div className="acciones-lista">
