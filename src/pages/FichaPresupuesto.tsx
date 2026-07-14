@@ -152,8 +152,21 @@ export function FichaPresupuesto() {
   async function handleEliminar() {
     if (!presupuesto) return
     setEliminando(true)
+
     await supabase.from('presupuesto_lineas').delete().eq('presupuesto_id', presupuesto.id)
     await supabase.from('presupuestos').delete().eq('id', presupuesto.id)
+
+    // El presupuesto y la reparación comparten la fila de "reparaciones". Si la
+    // reparación ya está en marcha, esa fila no se toca: borrarla se llevaría la
+    // ficha de reparación con sus horas, fotos y adjuntos. Solo desaparece el
+    // presupuesto. Sin reparación activa, la fila no le sirve a nadie más y se
+    // borra con él.
+    if (datos.es_reparacion_activa) {
+      setEliminando(false)
+      navigate(`/reparaciones/${presupuesto.coche_id}`)
+      return
+    }
+
     await supabase.from('reparaciones').delete().eq('id', presupuesto.coche_id)
     setEliminando(false)
     navigate('/presupuestos')
@@ -208,7 +221,15 @@ export function FichaPresupuesto() {
 
       {confirmandoEliminar && (
         <Modal titulo="Eliminar ficha de presupuesto" onCerrar={() => setConfirmandoEliminar(false)}>
-          <p>¿Eliminar ficha y presupuesto? Esta acción no se puede deshacer.</p>
+          {datos.es_reparacion_activa ? (
+            <p>
+              Este vehículo tiene una ficha de reparación activa, y <strong>seguirá activa</strong>:
+              conserva sus datos, fotos y adjuntos. Solo se elimina el presupuesto{' '}
+              <strong>{presupuesto.num_presupuesto}</strong>. Esta acción no se puede deshacer.
+            </p>
+          ) : (
+            <p>¿Eliminar ficha y presupuesto? Esta acción no se puede deshacer.</p>
+          )}
           <div className="acciones-lista">
             <button type="button" className="boton-peligro" disabled={eliminando} onClick={handleEliminar}>
               {eliminando ? 'Eliminando...' : 'Sí, eliminar'}

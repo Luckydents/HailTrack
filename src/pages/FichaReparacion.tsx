@@ -142,6 +142,28 @@ export function FichaReparacion() {
 
     setEliminando(true)
 
+    // El presupuesto y la reparación son la misma fila de "reparaciones" (crear
+    // la ficha solo pone es_reparacion_activa = true). Borrar la fila arrastraría
+    // el presupuesto y todas sus fotos. Cuando hay presupuesto, eliminar la
+    // reparación solo revierte el vehículo a su estado anterior: presupuesto.
+    if (presupuestoVinculado) {
+      const { error: errorRevertir } = await supabase
+        .from('reparaciones')
+        .update({ es_reparacion_activa: false })
+        .eq('id', cocheId)
+
+      setEliminando(false)
+      setConfirmandoEliminar(false)
+
+      if (errorRevertir) {
+        setError('No se pudo eliminar la ficha: ' + errorRevertir.message)
+        return
+      }
+
+      navigate(`/presupuestos/${presupuestoVinculado.id}`)
+      return
+    }
+
     const { data: adjuntos } = await supabase
       .from('adjuntos')
       .select('archivo_url')
@@ -318,7 +340,18 @@ export function FichaReparacion() {
 
       {confirmandoEliminar && (
         <Modal titulo="Eliminar reparación" onCerrar={() => setConfirmandoEliminar(false)}>
-          <p>¿Eliminar esta reparación? Se borrarán también sus adjuntos. Esta acción no se puede deshacer.</p>
+          {presupuestoVinculado ? (
+            <p>
+              El vehículo volverá a su ficha de presupuesto{' '}
+              <strong>{presupuestoVinculado.num_presupuesto}</strong>. Se conservan el presupuesto,
+              las fotos y los adjuntos; solo se elimina la ficha de reparación.
+            </p>
+          ) : (
+            <p>
+              ¿Eliminar esta reparación? Se borrarán también sus adjuntos. Esta acción no se puede
+              deshacer.
+            </p>
+          )}
           <div className="acciones-lista">
             <button type="button" className="boton-peligro" disabled={eliminando} onClick={handleEliminar}>
               {eliminando ? 'Eliminando...' : 'Sí, eliminar'}
