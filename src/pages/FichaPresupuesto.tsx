@@ -41,6 +41,9 @@ export function FichaPresupuesto() {
   // ¿Este vehículo tiene ya una reparación en marcha? Decide si el coche
   // sobrevive al borrar el presupuesto, y si se ofrece crear la ficha.
   const [reparacionId, setReparacionId] = useState<string | null>(null)
+  // Quién hizo el presupuesto. Es información interna: sale de la ficha, no del
+  // PDF que ve el cliente.
+  const [creadoPor, setCreadoPor] = useState<string | null>(null)
   const [vehiculoTieneReparaciones, setVehiculoTieneReparaciones] = useState(false)
 
   const cargar = useCallback(async () => {
@@ -97,6 +100,19 @@ export function FichaPresupuesto() {
       .select('id', { count: 'exact', head: true })
       .eq('vehiculo_id', pres.vehiculo_id)
     setVehiculoTieneReparaciones((reparacionesDelVehiculo ?? 0) > 0)
+
+    const { data: perfilCreador } = await supabase
+      .from('profiles')
+      .select('nombre, nombre_comercial, nombre_fiscal')
+      .eq('id', pres.creado_por)
+      .maybeSingle()
+
+    setCreadoPor(
+      perfilCreador?.nombre_comercial?.trim() ||
+        perfilCreador?.nombre_fiscal?.trim() ||
+        perfilCreador?.nombre?.trim() ||
+        null
+    )
 
     const { data: lineasData } = await supabase
       .from('presupuesto_lineas')
@@ -401,6 +417,7 @@ export function FichaPresupuesto() {
 
         <fieldset>
           <legend>Presupuesto</legend>
+          {creadoPor && <p className="nota-campo">Creado por {creadoPor}</p>}
           {lineas.length === 0 ? (
             <p className="nota-campo">No se ha añadido ningún daño.</p>
           ) : (

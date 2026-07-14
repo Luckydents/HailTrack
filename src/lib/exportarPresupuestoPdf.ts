@@ -250,13 +250,11 @@ async function construirPresupuestoPdf(
   doc.text(formatearEuros(totalConImpuestos), margen, y + 8)
   y += 18
 
+  // "Creado por" no va en el PDF: al destinatario no le dice nada. Vive en la
+  // ficha de presupuesto, dentro de la app, que es donde importa.
   doc.setFont('helvetica', 'normal')
   doc.setFontSize(10)
   doc.setTextColor(...TEXTO_SUAVE)
-  if (!vistaCliente && perfilCreador?.nombre) {
-    doc.text(`Creado por: ${perfilCreador.nombre}`, margen, y)
-    y += 5
-  }
   doc.text(`Estado: ${etiquetaEstado(presupuesto.estado)}`, margen, y)
   y += 10
 
