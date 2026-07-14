@@ -211,6 +211,9 @@ export function FichaPresupuesto() {
       empresa_id: presupuesto.empresa_id,
       empresa_colaboradora_id: presupuesto.empresa_colaboradora_id,
       tipo_trabajo: 'Granizo',
+      // Sin esto queda a NULL, y la fórmula trata el NULL como "no es propio":
+      // restaría el desmontaje del total antes de aplicar el porcentaje.
+      desmontaje_propio: true,
       campana: presupuesto.campana,
       porcentaje: clienteEntidad?.porcentaje ?? 50,
     })
