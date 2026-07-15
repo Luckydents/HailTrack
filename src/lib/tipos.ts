@@ -157,8 +157,9 @@ export interface ColaboracionConContraparte {
   created_at: string
   contraparte_id: string
   contraparte_nombre: string | null
-  contraparte_nombre_cuenta: string | null
   contraparte_nombre_comercial: string | null
+  contraparte_nombre_fiscal: string | null
+  contraparte_nombre_personal: string | null
   contraparte_email: string
   soy_invitado: boolean
 }

@@ -2,12 +2,22 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../contexts/AuthContext'
+import { Modal } from '../components/Modal'
 import type { ColaboracionConContraparte, EstadoColaboracion } from '../lib/tipos'
 
 const ETIQUETAS_ESTADO: Record<EstadoColaboracion, string> = {
   pendiente: 'Pendiente',
   confirmada: 'Confirmada',
   rechazada: 'Rechazada',
+}
+
+// Título en grande: nombre comercial + guión + nombre del perfil. Sin comercial,
+// el mejor nombre disponible.
+function tituloContraparte(c: ColaboracionConContraparte): string {
+  const comercial = c.contraparte_nombre_comercial
+  const personal = c.contraparte_nombre_personal
+  if (comercial) return personal ? `${comercial} - ${personal}` : comercial
+  return personal || c.contraparte_nombre_fiscal || c.contraparte_email
 }
 
 export function Colaboradores() {
@@ -24,6 +34,7 @@ export function Colaboradores() {
   const [errorForm, setErrorForm] = useState<string | null>(null)
 
   const [procesandoId, setProcesandoId] = useState<string | null>(null)
+  const [cancelando, setCancelando] = useState<ColaboracionConContraparte | null>(null)
 
   const cargar = useCallback(async () => {
     setCargando(true)
@@ -52,6 +63,7 @@ export function Colaboradores() {
     setProcesandoId(c.id)
     await supabase.from('colaboraciones').delete().eq('id', c.id)
     setProcesandoId(null)
+    setCancelando(null)
     await cargar()
   }
 
@@ -137,9 +149,9 @@ export function Colaboradores() {
             {colaboraciones.map((c) => (
               <li key={c.id} className="tarjeta fila-entidad">
                 <div className="fila-entidad-info">
-                  <strong>{c.contraparte_nombre_cuenta || c.contraparte_email}</strong>
-                  {c.contraparte_nombre_comercial && (
-                    <span className="nota-campo">Nombre comercial: {c.contraparte_nombre_comercial}</span>
+                  <strong>{tituloContraparte(c)}</strong>
+                  {c.contraparte_nombre_fiscal && (
+                    <span className="nota-campo">{c.contraparte_nombre_fiscal}</span>
                   )}
                   <span className="nota-campo">{c.contraparte_email}</span>
                   <span
@@ -179,7 +191,7 @@ export function Colaboradores() {
                       type="button"
                       className="boton-secundario boton-pequeno"
                       disabled={procesandoId === c.id}
-                      onClick={() => cancelar(c)}
+                      onClick={() => setCancelando(c)}
                     >
                       Cancelar
                     </button>
@@ -189,6 +201,28 @@ export function Colaboradores() {
             ))}
           </ul>
         </>
+      )}
+
+      {cancelando && (
+        <Modal titulo="Cancelar colaboración" onCerrar={() => setCancelando(null)}>
+          <p>
+            ¿Seguro que quieres cancelar la colaboración con{' '}
+            <strong>{tituloContraparte(cancelando)}</strong>? Esta acción no se puede deshacer.
+          </p>
+          <div className="acciones-lista">
+            <button
+              type="button"
+              className="boton-peligro"
+              disabled={procesandoId === cancelando.id}
+              onClick={() => cancelar(cancelando)}
+            >
+              {procesandoId === cancelando.id ? 'Cancelando...' : 'Sí, cancelar'}
+            </button>
+            <button type="button" className="boton-secundario" onClick={() => setCancelando(null)}>
+              No
+            </button>
+          </div>
+        </Modal>
       )}
     </div>
   )
