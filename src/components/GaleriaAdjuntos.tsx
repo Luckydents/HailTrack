@@ -84,9 +84,32 @@ export function GaleriaAdjuntos({
     }
   }
 
+  async function handleNota() {
+    if (!descripcion.trim()) return
+    setError(null)
+    setSubiendo(true)
+    try {
+      const id = crypto.randomUUID()
+      const { error } = await supabase.from('adjuntos').insert({
+        id,
+        [columna]: valor,
+        archivo_url: null,
+        descripcion: descripcion.trim(),
+        categoria: categoria ?? null,
+      })
+      if (error) throw error
+      setDescripcion('')
+      await cargar()
+    } catch {
+      setError('No se pudo guardar la nota.')
+    } finally {
+      setSubiendo(false)
+    }
+  }
+
   async function eliminar(adjunto: Adjunto) {
     await supabase.from('adjuntos').delete().eq('id', adjunto.id)
-    await borrarArchivo(adjunto.archivo_url)
+    if (adjunto.archivo_url) await borrarArchivo(adjunto.archivo_url)
     await cargar()
   }
 
@@ -97,7 +120,7 @@ export function GaleriaAdjuntos({
           {adjuntos.map((a) => (
             <li key={a.id} className="adjunto">
               {urls[a.id] &&
-                (a.archivo_url.toLowerCase().endsWith('.pdf') ? (
+                (a.archivo_url?.toLowerCase().endsWith('.pdf') ? (
                   <a href={urls[a.id]} target="_blank" rel="noreferrer">
                     📄 Ver PDF
                   </a>
@@ -131,12 +154,27 @@ export function GaleriaAdjuntos({
       {!soloLectura && (
         <div className="anadir-adjunto">
           {!categoria && (
-            <input
-              type="text"
-              placeholder="Descripción breve (opcional)"
-              value={descripcion}
-              onChange={(e) => setDescripcion(e.target.value)}
-            />
+            <div className="nota-adjunto">
+              <input
+                type="text"
+                placeholder="Descripción breve (opcional)"
+                value={descripcion}
+                onChange={(e) => setDescripcion(e.target.value)}
+              />
+              <button
+                type="button"
+                className="boton-secundario boton-pequeno"
+                disabled={!descripcion.trim() || subiendo}
+                onClick={handleNota}
+              >
+                Añadir nota
+              </button>
+            </div>
+          )}
+          {!categoria && (
+            <p className="nota-campo">
+              Escribe una nota y pulsa "Añadir nota", o adjunta un archivo (con o sin descripción).
+            </p>
           )}
           <CampoArchivo
             accept={{ 'image/*': [], 'application/pdf': ['.pdf'] }}

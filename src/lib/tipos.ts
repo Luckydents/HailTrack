@@ -166,7 +166,7 @@ export interface Adjunto {
   id: string
   coche_id: string | null
   presupuesto_id: string | null
-  archivo_url: string
+  archivo_url: string | null
   descripcion: string | null
   categoria: CategoriaAdjunto | null
   created_at: string

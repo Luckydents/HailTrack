@@ -47,7 +47,7 @@ export function CampoFotoLateral({ label, vehiculoId, presupuestoId, categoria, 
     try {
       if (adjunto) {
         await supabase.from('adjuntos').delete().eq('id', adjunto.id)
-        await borrarArchivo(adjunto.archivo_url)
+        if (adjunto.archivo_url) await borrarArchivo(adjunto.archivo_url)
       }
       const id = crypto.randomUUID()
       const carpeta = presupuestoId ? 'presupuestos' : 'adjuntos'
@@ -71,7 +71,7 @@ export function CampoFotoLateral({ label, vehiculoId, presupuestoId, categoria, 
   async function eliminar() {
     if (!adjunto) return
     await supabase.from('adjuntos').delete().eq('id', adjunto.id)
-    await borrarArchivo(adjunto.archivo_url)
+    if (adjunto.archivo_url) await borrarArchivo(adjunto.archivo_url)
     setAdjunto(null)
     setUrl(null)
   }
