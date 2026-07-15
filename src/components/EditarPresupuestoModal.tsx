@@ -40,7 +40,8 @@ function lineaADano(l: PresupuestoLinea): DanosPanel {
 function lineaAGolpe(l: PresupuestoLinea): Golpe {
   const golpe = {
     tamano: (l.tamano ?? 'pequeno') as Golpe['tamano'],
-    clavado: l.clavado ?? false,
+    // Compatibilidad con líneas antiguas sin intensidad: se deriva del booleano clavado.
+    intensidad: (l.intensidad ?? (l.clavado ? 'clavado' : 'normal')) as Golpe['intensidad'],
     acceso: (l.acceso ?? 'buen_acceso') as Golpe['acceso'],
     nivel: (l.nivel ?? 1) as Golpe['nivel'],
     horasAdicionales: l.horas_adicionales ?? 0,
@@ -52,7 +53,6 @@ function lineaAGolpe(l: PresupuestoLinea): Golpe {
       soloVarilla: l.extra_solo_varilla ?? false,
       estirado: l.extra_estirado ?? false,
       accesoTecnico: l.extra_acceso_tecnico ?? false,
-      dificultadExtraordinaria: l.extra_dificultad_extraordinaria ?? false,
     },
   }
   return { ...golpe, subtotal: subtotalGolpe(golpe) }
@@ -213,7 +213,7 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
             panel: p.panel,
             nivel: g.nivel,
             tamano: g.tamano,
-            clavado: g.clavado,
+            intensidad: g.intensidad,
             acceso: g.acceso,
             horas_adicionales: g.horasAdicionales,
             precio_manual: g.precioManual,
@@ -223,7 +223,6 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
             extra_solo_varilla: g.extras.soloVarilla,
             extra_estirado: g.extras.estirado,
             extra_acceso_tecnico: g.extras.accesoTecnico,
-            extra_dificultad_extraordinaria: g.extras.dificultadExtraordinaria,
             subtotal_panel: g.subtotal,
           }))
         )

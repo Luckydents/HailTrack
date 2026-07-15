@@ -4,23 +4,29 @@ import {
   precioNivel,
   porcentajeExtras,
   extrasVacios,
+  porcentajeIntensidad,
   porcentajeDescuentoNombrado,
 } from './precioGolpes'
 
 describe('calcularNivelSugerido', () => {
   it('mapea el tamaño a su nivel base', () => {
-    expect(calcularNivelSugerido({ tamano: 'pequeno', clavado: false })).toBe(1)
-    expect(calcularNivelSugerido({ tamano: 'mediano', clavado: false })).toBe(2)
-    expect(calcularNivelSugerido({ tamano: 'grande', clavado: false })).toBe(3)
-    expect(calcularNivelSugerido({ tamano: 'muy_grande', clavado: false })).toBe(4)
+    expect(calcularNivelSugerido({ tamano: 'pequeno', intensidad: 'normal' })).toBe(1)
+    expect(calcularNivelSugerido({ tamano: 'mediano', intensidad: 'normal' })).toBe(2)
+    expect(calcularNivelSugerido({ tamano: 'grande', intensidad: 'normal' })).toBe(3)
+    expect(calcularNivelSugerido({ tamano: 'muy_grande', intensidad: 'normal' })).toBe(4)
   })
 
-  it('sube N1 a N2 si el golpe está clavado', () => {
-    expect(calcularNivelSugerido({ tamano: 'pequeno', clavado: true })).toBe(2)
+  it('sube N1 a N2 si es clavado o dificultad extraordinaria', () => {
+    expect(calcularNivelSugerido({ tamano: 'pequeno', intensidad: 'clavado' })).toBe(2)
+    expect(calcularNivelSugerido({ tamano: 'pequeno', intensidad: 'dificultad_extraordinaria' })).toBe(2)
   })
 
-  it('no baja de nivel por estar clavado en niveles altos', () => {
-    expect(calcularNivelSugerido({ tamano: 'grande', clavado: true })).toBe(3)
+  it('leve/normal no suben el nivel', () => {
+    expect(calcularNivelSugerido({ tamano: 'pequeno', intensidad: 'leve' })).toBe(1)
+  })
+
+  it('no baja de nivel por la intensidad en niveles altos', () => {
+    expect(calcularNivelSugerido({ tamano: 'grande', intensidad: 'clavado' })).toBe(3)
   })
 })
 
@@ -59,7 +65,6 @@ describe('porcentajeExtras', () => {
     expect(porcentajeExtras({ ...extrasVacios(), soloVarilla: true })).toBe(20)
     expect(porcentajeExtras({ ...extrasVacios(), estirado: true })).toBe(20)
     expect(porcentajeExtras({ ...extrasVacios(), accesoTecnico: true })).toBe(5)
-    expect(porcentajeExtras({ ...extrasVacios(), dificultadExtraordinaria: true })).toBe(20)
   })
 
   it('línea/nervio suma según su gravedad', () => {
@@ -77,6 +82,15 @@ describe('porcentajeExtras', () => {
         lineaNervio: 'medio',
       })
     ).toBe(55)
+  })
+})
+
+describe('porcentajeIntensidad', () => {
+  it('leve y normal 0, clavado 15, dificultad extraordinaria 20', () => {
+    expect(porcentajeIntensidad('leve')).toBe(0)
+    expect(porcentajeIntensidad('normal')).toBe(0)
+    expect(porcentajeIntensidad('clavado')).toBe(15)
+    expect(porcentajeIntensidad('dificultad_extraordinaria')).toBe(20)
   })
 })
 

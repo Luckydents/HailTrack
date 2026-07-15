@@ -13,17 +13,44 @@ const NIVEL_BASE: Record<TamanoGolpe, Nivel> = {
   muy_grande: 4,
 }
 
+// Intensidad del golpe: reemplaza al antiguo "clavado" e integra la dificultad
+// extraordinaria. Aporta porcentaje (extra técnico) y decide el salto de nivel.
+export type Intensidad = 'leve' | 'normal' | 'clavado' | 'dificultad_extraordinaria'
+
+export function porcentajeIntensidad(i: Intensidad): number {
+  if (i === 'clavado') return 15
+  if (i === 'dificultad_extraordinaria') return 20
+  return 0
+}
+
+export function etiquetaIntensidad(i: string | null): string {
+  switch (i) {
+    case 'leve':
+      return 'Leve'
+    case 'normal':
+      return 'Normal'
+    case 'clavado':
+      return 'Clavado'
+    case 'dificultad_extraordinaria':
+      return 'Dificultad extraordinaria'
+    default:
+      return ''
+  }
+}
+
 // El nivel sugerido a partir de criterios objetivos. El técnico puede cambiarlo
 // a mano en el modal ("el tiempo manda"), esto solo propone. Cada golpe se
 // itemiza por separado, así que el nivel se calcula golpe a golpe.
 export function calcularNivelSugerido(args: {
   tamano: TamanoGolpe
-  clavado: boolean
+  intensidad: Intensidad
 }): Nivel {
   let nivel = NIVEL_BASE[args.tamano]
 
-  // N1 exige "no clavado": si está clavado, sube a N2.
-  if (args.clavado && nivel === 1) nivel = 2
+  // N1 exige "no clavado": clavado (o más) sube a N2.
+  const clavadoOMas =
+    args.intensidad === 'clavado' || args.intensidad === 'dificultad_extraordinaria'
+  if (clavadoOMas && nivel === 1) nivel = 2
 
   return nivel
 }
@@ -58,7 +85,6 @@ export interface ExtrasGolpe {
   soloVarilla: boolean
   estirado: boolean
   accesoTecnico: boolean
-  dificultadExtraordinaria: boolean
 }
 
 export function extrasVacios(): ExtrasGolpe {
@@ -69,7 +95,6 @@ export function extrasVacios(): ExtrasGolpe {
     soloVarilla: false,
     estirado: false,
     accesoTecnico: false,
-    dificultadExtraordinaria: false,
   }
 }
 
@@ -84,7 +109,6 @@ export function porcentajeExtras(e: ExtrasGolpe): number {
   if (e.soloVarilla) p += 20
   if (e.estirado) p += 20
   if (e.accesoTecnico) p += 5
-  if (e.dificultadExtraordinaria) p += 20
   return p
 }
 

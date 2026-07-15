@@ -96,14 +96,18 @@ golpe", quitar por golpe). Cada golpe tiene:
 1. **Tamaño del golpe**: Pequeño (hasta 5 cm de diámetro o 12,5 cm de largo) ·
    Mediano (hasta 15 cm / 25 cm) · Grande (de 15 a 30 cm de diámetro o hasta
    45 cm de largo) · Muy grande (más de 30 cm de diámetro o más de 45 cm de largo).
-2. **¿Clavado?**: No / Sí.
+2. **Intensidad** (extra técnico, reemplaza a "¿clavado?"): Leve +0% · Normal +0%
+   · Clavado +15% · Dificultad extraordinaria +20%. Guardado en
+   `presupuesto_lineas.intensidad` (migración `0051`).
 3. **Acceso / desmontaje**: Buen acceso · Panelado interior (puerta/maletero/capó)
    · Desmontaje complejo (puerta entera, maletero, techo).
 4. (solo si el nivel es N4) **Horas estimadas por encima de 3 h**: número.
 
-**Nivel sugerido por golpe** (`calcularNivelSugerido({ tamano, clavado })`):
+**Nivel sugerido por golpe** (`calcularNivelSugerido({ tamano, intensidad })`):
 - Base por tamaño: pequeño→1, mediano→2, grande→3, muy grande→4.
-- Clavado + base N1 → sube a N2 (N1 exige "no clavado").
+- Intensidad clavado o dificultad extraordinaria + base N1 → sube a N2.
+
+La intensidad aporta su % igual que los demás extras, sobre el precio base.
 
 El subtotal de la pieza = suma del precio de cada golpe.
 

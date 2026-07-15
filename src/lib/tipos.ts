@@ -238,7 +238,7 @@ export interface PresupuestoLinea {
   extra_solo_varilla: boolean | null
   extra_estirado: boolean | null
   extra_acceso_tecnico: boolean | null
-  extra_dificultad_extraordinaria: boolean | null
+  intensidad: string | null
 }
 
 export function entidadVacia(): EntidadFormulario {

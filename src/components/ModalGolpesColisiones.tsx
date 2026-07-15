@@ -4,12 +4,14 @@ import {
   calcularNivelSugerido,
   precioNivel,
   porcentajeExtras,
+  porcentajeIntensidad,
   extrasVacios,
   type TamanoGolpe,
   type Acceso,
   type Nivel,
   type ExtrasGolpe,
   type LineaNervio,
+  type Intensidad,
 } from '../lib/precioGolpes'
 import { Modal } from './Modal'
 
@@ -21,7 +23,7 @@ function seleccionarAlEnfocar(e: FocusEvent<HTMLInputElement>) {
 // con su nivel y su precio.
 export interface Golpe {
   tamano: TamanoGolpe
-  clavado: boolean
+  intensidad: Intensidad
   acceso: Acceso
   nivel: Nivel
   horasAdicionales: number
@@ -61,6 +63,7 @@ const ACCESOS: { valor: Acceso; etiqueta: string }[] = [
 // más los extras técnicos acumulables aplicados sobre esa base.
 export function subtotalGolpe(g: {
   nivel: Nivel
+  intensidad: Intensidad
   acceso: Acceso
   horasAdicionales: number
   precioManual: number | null
@@ -70,13 +73,14 @@ export function subtotalGolpe(g: {
     g.precioManual != null
       ? g.precioManual
       : precioNivel({ nivel: g.nivel, acceso: g.acceso, horasAdicionales: g.horasAdicionales })
-  return base * (1 + porcentajeExtras(g.extras) / 100)
+  const pct = porcentajeExtras(g.extras) + porcentajeIntensidad(g.intensidad)
+  return base * (1 + pct / 100)
 }
 
 function golpeVacio(): GolpeEdit {
   return {
     tamano: 'pequeno',
-    clavado: false,
+    intensidad: 'normal',
     acceso: 'buen_acceso',
     nivel: 1,
     horasAdicionales: 0,
@@ -93,12 +97,13 @@ function aEdit(g: Golpe): GolpeEdit {
 
 // El nivel efectivo de un golpe: el sugerido mientras no se toque a mano.
 function nivelDe(g: GolpeEdit): Nivel {
-  return g.nivelManual ? g.nivel : calcularNivelSugerido({ tamano: g.tamano, clavado: g.clavado })
+  return g.nivelManual ? g.nivel : calcularNivelSugerido({ tamano: g.tamano, intensidad: g.intensidad })
 }
 
 function subtotalDe(g: GolpeEdit): number {
   return subtotalGolpe({
     nivel: nivelDe(g),
+    intensidad: g.intensidad,
     acceso: g.acceso,
     horasAdicionales: g.horasAdicionales,
     precioManual: g.precioManual,
@@ -145,7 +150,7 @@ export function ModalGolpesColisiones({ panel, valorInicial, onGuardar, onCerrar
       const nivel = nivelDe(g)
       return {
         tamano: g.tamano,
-        clavado: g.clavado,
+        intensidad: g.intensidad,
         acceso: g.acceso,
         nivel,
         horasAdicionales: g.horasAdicionales,
@@ -161,7 +166,7 @@ export function ModalGolpesColisiones({ panel, valorInicial, onGuardar, onCerrar
     <Modal titulo={panel} onCerrar={onCerrar}>
       <div className="formulario-ficha">
         {golpes.map((g, i) => {
-          const nivelSugerido = calcularNivelSugerido({ tamano: g.tamano, clavado: g.clavado })
+          const nivelSugerido = calcularNivelSugerido({ tamano: g.tamano, intensidad: g.intensidad })
           const nivel = nivelDe(g)
           return (
             <fieldset key={i}>
@@ -183,13 +188,17 @@ export function ModalGolpesColisiones({ panel, valorInicial, onGuardar, onCerrar
                 </select>
               </label>
 
-              <label className="etiqueta-checkbox">
-                <input
-                  type="checkbox"
-                  checked={g.clavado}
-                  onChange={(e) => actualizar(i, 'clavado', e.target.checked)}
-                />
-                Está clavado
+              <label>
+                Intensidad
+                <select
+                  value={g.intensidad}
+                  onChange={(e) => actualizar(i, 'intensidad', e.target.value as Intensidad)}
+                >
+                  <option value="leve">Leve (+0%)</option>
+                  <option value="normal">Normal (+0%)</option>
+                  <option value="clavado">Clavado (+15%)</option>
+                  <option value="dificultad_extraordinaria">Dificultad extraordinaria (+20%)</option>
+                </select>
               </label>
 
               <label>
@@ -296,14 +305,6 @@ export function ModalGolpesColisiones({ panel, valorInicial, onGuardar, onCerrar
                       onChange={(e) => actualizarExtra(i, 'accesoTecnico', e.target.checked)}
                     />
                     Acceso técnico controlado (+5%)
-                  </label>
-                  <label className="etiqueta-checkbox">
-                    <input
-                      type="checkbox"
-                      checked={g.extras.dificultadExtraordinaria}
-                      onChange={(e) => actualizarExtra(i, 'dificultadExtraordinaria', e.target.checked)}
-                    />
-                    Dificultad extraordinaria (+20%)
                   </label>
                 </div>
                 <label>
