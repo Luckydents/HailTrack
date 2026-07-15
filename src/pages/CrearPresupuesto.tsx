@@ -317,6 +317,9 @@ export function CrearPresupuesto() {
             extra_acceso_tecnico: g.extras.accesoTecnico,
             extra_doble_chapa: g.extras.dobleChapa,
             extra_aislamiento_acustico: g.extras.aislamientoAcustico,
+            foto1_url: g.foto1Url,
+            foto2_url: g.foto2Url,
+            video_url: g.videoUrl,
             subtotal_panel: g.subtotal,
           }))
         )
@@ -531,6 +534,7 @@ export function CrearPresupuesto() {
           {panelAbierto && !esGranizo && (
             <ModalGolpesColisiones
               panel={PANELES_CON_ID.find((p) => p.id === panelAbierto)?.nombre ?? ''}
+              carpetaId={vehiculoId}
               valorInicial={golpes[panelAbierto] ?? null}
               onGuardar={guardarGolpe}
               onCerrar={() => setPanelAbierto(null)}

@@ -1,5 +1,8 @@
-import { useState, type FocusEvent } from 'react'
+import { useEffect, useState, type FocusEvent } from 'react'
 import { formatearEuros } from '../lib/calculo'
+import { CampoFoto } from './CampoFoto'
+import { CampoArchivo } from './CampoArchivo'
+import { subirArchivo, urlFirmada, extensionDe } from '../lib/storage'
 import {
   calcularNivelSugerido,
   precioNivel,
@@ -23,6 +26,9 @@ function seleccionarAlEnfocar(e: FocusEvent<HTMLInputElement>) {
 // Un golpe suelto dentro de una pieza. Una pieza puede tener varios, cada uno
 // con su nivel y su precio.
 export interface Golpe {
+  // id de cliente, solo para nombrar las rutas de subida de fotos/vídeo. No se
+  // persiste como tal (la línea tiene su propio id en la base de datos).
+  id: string
   tamano: TamanoGolpe
   intensidad: Intensidad
   desmontaje: DesmontajeNivel
@@ -30,6 +36,9 @@ export interface Golpe {
   horasAdicionales: number
   precioManual: number | null
   extras: ExtrasGolpe
+  foto1Url: string | null
+  foto2Url: string | null
+  videoUrl: string | null
   subtotal: number
 }
 
@@ -84,6 +93,7 @@ export function subtotalGolpe(g: {
 
 function golpeVacio(): GolpeEdit {
   return {
+    id: crypto.randomUUID(),
     tamano: 'pequeno',
     intensidad: 'normal',
     desmontaje: 'ninguno',
@@ -91,6 +101,9 @@ function golpeVacio(): GolpeEdit {
     horasAdicionales: 0,
     precioManual: null,
     extras: extrasVacios(),
+    foto1Url: null,
+    foto2Url: null,
+    videoUrl: null,
     subtotal: 150,
     nivelManual: false,
   }
@@ -116,14 +129,65 @@ function subtotalDe(g: GolpeEdit): number {
   })
 }
 
+// Subida de un vídeo suelto (una toma por golpe). Guarda la ruta en el bucket.
+function CampoVideoGolpe({
+  ruta,
+  carpeta,
+  onSubido,
+}: {
+  ruta: string | null
+  carpeta: string
+  onSubido: (ruta: string) => void
+}) {
+  const [urlVista, setUrlVista] = useState<string | null>(null)
+  const [subiendo, setSubiendo] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let activo = true
+    urlFirmada(ruta).then((url) => activo && setUrlVista(url))
+    return () => {
+      activo = false
+    }
+  }, [ruta])
+
+  async function handleArchivo(archivo: File) {
+    setError(null)
+    setSubiendo(true)
+    try {
+      const destino = `${carpeta}/video.${extensionDe(archivo.name)}`
+      await subirArchivo(destino, archivo)
+      onSubido(destino)
+    } catch {
+      setError('No se pudo subir el vídeo.')
+    } finally {
+      setSubiendo(false)
+    }
+  }
+
+  return (
+    <div className="campo-foto">
+      <span className="etiqueta-campo-foto">Vídeo</span>
+      {urlVista && (
+        <video src={urlVista} controls className="miniatura-foto-pequena" style={{ maxWidth: '100%' }} />
+      )}
+      <CampoArchivo accept={{ 'video/*': [] }} disabled={subiendo} onArchivo={handleArchivo} />
+      {subiendo && <span className="nota-campo">Subiendo...</span>}
+      {error && <p className="mensaje-error">{error}</p>}
+    </div>
+  )
+}
+
 interface Props {
   panel: string
+  // Base de las rutas de subida de fotos/vídeo (normalmente el id del vehículo).
+  carpetaId: string
   valorInicial: PiezaGolpes | null
   onGuardar: (pieza: PiezaGolpes) => void
   onCerrar: () => void
 }
 
-export function ModalGolpesColisiones({ panel, valorInicial, onGuardar, onCerrar }: Props) {
+export function ModalGolpesColisiones({ panel, carpetaId, valorInicial, onGuardar, onCerrar }: Props) {
   const [golpes, setGolpes] = useState<GolpeEdit[]>(() =>
     valorInicial && valorInicial.golpes.length > 0
       ? valorInicial.golpes.map(aEdit)
@@ -154,6 +218,7 @@ export function ModalGolpesColisiones({ panel, valorInicial, onGuardar, onCerrar
     const golpesFinales: Golpe[] = golpes.map((g) => {
       const nivel = nivelDe(g)
       return {
+        id: g.id,
         tamano: g.tamano,
         intensidad: g.intensidad,
         desmontaje: g.desmontaje,
@@ -161,6 +226,9 @@ export function ModalGolpesColisiones({ panel, valorInicial, onGuardar, onCerrar
         horasAdicionales: g.horasAdicionales,
         precioManual: g.precioManual,
         extras: g.extras,
+        foto1Url: g.foto1Url,
+        foto2Url: g.foto2Url,
+        videoUrl: g.videoUrl,
         subtotal: subtotalDe(g),
       }
     })
@@ -341,6 +409,33 @@ export function ModalGolpesColisiones({ panel, valorInicial, onGuardar, onCerrar
                   </select>
                 </label>
                 <p className="nota-campo">Extras: +{porcentajeExtras(g.extras)}%</p>
+              </fieldset>
+
+              <fieldset>
+                <legend>Fotos y vídeo</legend>
+                <div className="fotos-coche">
+                  <CampoFoto
+                    label="Foto 1"
+                    ruta={g.foto1Url}
+                    carpetaBase="presupuestos"
+                    carpetaId={`${carpetaId}/golpes/${g.id}`}
+                    nombreArchivo="foto1"
+                    onSubido={(r) => actualizar(i, 'foto1Url', r)}
+                  />
+                  <CampoFoto
+                    label="Foto 2"
+                    ruta={g.foto2Url}
+                    carpetaBase="presupuestos"
+                    carpetaId={`${carpetaId}/golpes/${g.id}`}
+                    nombreArchivo="foto2"
+                    onSubido={(r) => actualizar(i, 'foto2Url', r)}
+                  />
+                  <CampoVideoGolpe
+                    ruta={g.videoUrl}
+                    carpeta={`presupuestos/${carpetaId}/golpes/${g.id}`}
+                    onSubido={(r) => actualizar(i, 'videoUrl', r)}
+                  />
+                </div>
               </fieldset>
 
               {golpes.length > 1 && (

@@ -39,6 +39,7 @@ function lineaADano(l: PresupuestoLinea): DanosPanel {
 
 function lineaAGolpe(l: PresupuestoLinea): Golpe {
   const golpe = {
+    id: crypto.randomUUID(),
     tamano: (l.tamano ?? 'pequeno') as Golpe['tamano'],
     // Compatibilidad con líneas antiguas sin intensidad: se deriva del booleano clavado.
     intensidad: (l.intensidad ?? (l.clavado ? 'clavado' : 'normal')) as Golpe['intensidad'],
@@ -56,6 +57,9 @@ function lineaAGolpe(l: PresupuestoLinea): Golpe {
       dobleChapa: l.extra_doble_chapa ?? false,
       aislamientoAcustico: l.extra_aislamiento_acustico ?? false,
     },
+    foto1Url: l.foto1_url,
+    foto2Url: l.foto2_url,
+    videoUrl: l.video_url,
   }
   return { ...golpe, subtotal: subtotalGolpe(golpe) }
 }
@@ -229,6 +233,9 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
             extra_acceso_tecnico: g.extras.accesoTecnico,
             extra_doble_chapa: g.extras.dobleChapa,
             extra_aislamiento_acustico: g.extras.aislamientoAcustico,
+            foto1_url: g.foto1Url,
+            foto2_url: g.foto2Url,
+            video_url: g.videoUrl,
             subtotal_panel: g.subtotal,
           }))
         )
@@ -447,6 +454,7 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
       {panelAbierto && !esGranizo && (
         <ModalGolpesColisiones
           panel={PANELES_CON_ID.find((p) => p.id === panelAbierto)?.nombre ?? ''}
+          carpetaId={presupuesto.vehiculo_id}
           valorInicial={golpes[panelAbierto] ?? null}
           onGuardar={guardarGolpe}
           onCerrar={() => setPanelAbierto(null)}

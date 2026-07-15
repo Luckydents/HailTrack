@@ -319,6 +319,40 @@ async function construirPresupuestoPdf(
   doc.text(`Estado: ${etiquetaEstado(presupuesto.estado)}`, margen, y)
   y += 10
 
+  // Fotos por pieza: cada foto lleva encima el nombre de la pieza.
+  const lineasConFotos = lineas.filter((l) => l.foto1_url || l.foto2_url)
+  if (lineasConFotos.length > 0) {
+    doc.addPage()
+    let yf = seccion('Fotos', margen, 16)
+    const anchoFoto = 82
+    const altoFoto = 60
+    for (const l of lineasConFotos) {
+      const rutas = [l.foto1_url, l.foto2_url].filter((r): r is string => !!r)
+      if (yf + 6 + altoFoto > 285) {
+        doc.addPage()
+        yf = 16
+      }
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(11)
+      doc.setTextColor(...TEXTO)
+      doc.text(l.panel, margen, yf)
+      yf += 5
+      let x = margen
+      for (const ruta of rutas) {
+        const dataUrl = await dataUrlDeRuta(ruta)
+        if (dataUrl) {
+          try {
+            doc.addImage(dataUrl, x, yf, anchoFoto, altoFoto)
+          } catch {
+            // Formato no soportado: se omite esa foto.
+          }
+        }
+        x += anchoFoto + 6
+      }
+      yf += altoFoto + 10
+    }
+  }
+
   doc.setFontSize(8)
   doc.setTextColor(...TEXTO_TENUE)
   doc.text('HailTrack © 2026', margen, 287)
