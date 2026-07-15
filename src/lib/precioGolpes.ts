@@ -52,7 +52,7 @@ export function precioNivel(args: { nivel: Nivel; horasAdicionales: number }): n
     case 2:
       return 250
     case 3:
-      return 450
+      return 350
     case 4:
       return 550 + 100 * Math.max(0, args.horasAdicionales)
   }
@@ -119,6 +119,8 @@ export interface ExtrasGolpe {
   soloVarilla: boolean
   estirado: boolean
   accesoTecnico: boolean
+  dobleChapa: boolean
+  aislamientoAcustico: boolean
 }
 
 export function extrasVacios(): ExtrasGolpe {
@@ -129,6 +131,8 @@ export function extrasVacios(): ExtrasGolpe {
     soloVarilla: false,
     estirado: false,
     accesoTecnico: false,
+    dobleChapa: false,
+    aislamientoAcustico: false,
   }
 }
 
@@ -143,6 +147,8 @@ export function porcentajeExtras(e: ExtrasGolpe): number {
   if (e.soloVarilla) p += 20
   if (e.estirado) p += 20
   if (e.accesoTecnico) p += 5
+  if (e.dobleChapa) p += 15
+  if (e.aislamientoAcustico) p += 15
   return p
 }
 

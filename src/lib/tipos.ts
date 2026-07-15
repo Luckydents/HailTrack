@@ -239,6 +239,8 @@ export interface PresupuestoLinea {
   extra_solo_varilla: boolean | null
   extra_estirado: boolean | null
   extra_acceso_tecnico: boolean | null
+  extra_doble_chapa: boolean | null
+  extra_aislamiento_acustico: boolean | null
   intensidad: string | null
 }
 

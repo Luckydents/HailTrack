@@ -27,8 +27,8 @@ describe('precioNivel', () => {
     expect(precioNivel({ nivel: 2, horasAdicionales: 0 })).toBe(250)
   })
 
-  it('N3 = 450', () => {
-    expect(precioNivel({ nivel: 3, horasAdicionales: 0 })).toBe(450)
+  it('N3 = 350', () => {
+    expect(precioNivel({ nivel: 3, horasAdicionales: 0 })).toBe(350)
   })
 
   it('N4 = 550 base, +100 por hora adicional', () => {
@@ -59,6 +59,8 @@ describe('porcentajeExtras', () => {
     expect(porcentajeExtras({ ...extrasVacios(), soloVarilla: true })).toBe(20)
     expect(porcentajeExtras({ ...extrasVacios(), estirado: true })).toBe(20)
     expect(porcentajeExtras({ ...extrasVacios(), accesoTecnico: true })).toBe(5)
+    expect(porcentajeExtras({ ...extrasVacios(), dobleChapa: true })).toBe(15)
+    expect(porcentajeExtras({ ...extrasVacios(), aislamientoAcustico: true })).toBe(15)
   })
 
   it('línea/nervio suma según su gravedad', () => {

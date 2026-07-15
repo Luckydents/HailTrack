@@ -231,7 +231,7 @@ export function ModalGolpesColisiones({ panel, valorInicial, onGuardar, onCerrar
                 >
                   <option value={1}>Nivel 1 — 150 €</option>
                   <option value={2}>Nivel 2 — 250 €</option>
-                  <option value={3}>Nivel 3 — 450 €</option>
+                  <option value={3}>Nivel 3 — 350 €</option>
                   <option value={4}>Nivel 4 — desde 550 €</option>
                 </select>
                 <span className="nota-campo">Cambia el nivel a mano si el tiempo lo pide.</span>
@@ -310,6 +310,22 @@ export function ModalGolpesColisiones({ panel, valorInicial, onGuardar, onCerrar
                       onChange={(e) => actualizarExtra(i, 'accesoTecnico', e.target.checked)}
                     />
                     Acceso técnico controlado (+5%)
+                  </label>
+                  <label className="etiqueta-checkbox">
+                    <input
+                      type="checkbox"
+                      checked={g.extras.dobleChapa}
+                      onChange={(e) => actualizarExtra(i, 'dobleChapa', e.target.checked)}
+                    />
+                    Doble chapa / refuerzo (+15%)
+                  </label>
+                  <label className="etiqueta-checkbox">
+                    <input
+                      type="checkbox"
+                      checked={g.extras.aislamientoAcustico}
+                      onChange={(e) => actualizarExtra(i, 'aislamientoAcustico', e.target.checked)}
+                    />
+                    Aislamiento acústico (+15%)
                   </label>
                 </div>
                 <label>

@@ -299,6 +299,8 @@ export function CrearPresupuesto() {
             extra_solo_varilla: g.extras.soloVarilla,
             extra_estirado: g.extras.estirado,
             extra_acceso_tecnico: g.extras.accesoTecnico,
+            extra_doble_chapa: g.extras.dobleChapa,
+            extra_aislamiento_acustico: g.extras.aislamientoAcustico,
             subtotal_panel: g.subtotal,
           }))
         )

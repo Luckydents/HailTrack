@@ -6,7 +6,12 @@
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import { formatearEuros } from './calculo'
-import { porcentajeDescuentoNombrado, etiquetaIntensidad, etiquetaDesmontaje } from './precioGolpes'
+import {
+  porcentajeDescuentoNombrado,
+  etiquetaDesmontaje,
+  precioDesmontaje,
+  type DesmontajeNivel,
+} from './precioGolpes'
 import { urlFirmada } from './storage'
 import type { Vehiculo, Entidad, Presupuesto, PresupuestoLinea, Profile } from './tipos'
 
@@ -41,6 +46,30 @@ function factoresAbreviados(l: PresupuestoLinea): string {
   if (l.factor_push_to_paint) partes.push('PTP')
   if (l.factor_pegamento) partes.push('GPR')
   return partes.join(' ')
+}
+
+// Nombres de los extras técnicos activos de una línea (incluida la intensidad),
+// sin porcentajes ni importes: es lo que ve el cliente en el PDF.
+function nombresExtras(l: PresupuestoLinea): string {
+  const partes: string[] = []
+  if (l.extra_aluminio) partes.push('Aluminio')
+  if (l.extra_linea_nervio) partes.push(`Línea/nervio ${l.extra_linea_nervio}`)
+  if (l.extra_gpr_only) partes.push('GPR only')
+  if (l.extra_solo_varilla) partes.push('Solo varilla')
+  if (l.extra_estirado) partes.push('Estirado')
+  if (l.extra_acceso_tecnico) partes.push('Acceso técnico')
+  if (l.extra_doble_chapa) partes.push('Doble chapa/refuerzo')
+  if (l.extra_aislamiento_acustico) partes.push('Aislamiento acústico')
+  if (l.intensidad === 'clavado') partes.push('Clavado')
+  if (l.intensidad === 'dificultad_extraordinaria') partes.push('Dificultad extraordinaria')
+  return partes.join(', ')
+}
+
+// El desmontaje sí muestra su precio en el PDF.
+function desmontajeConPrecio(desmontaje: string | null): string {
+  if (!desmontaje || desmontaje === 'ninguno') return ''
+  const precio = precioDesmontaje(desmontaje as DesmontajeNivel)
+  return `${etiquetaDesmontaje(desmontaje)} (${formatearEuros(precio)})`
 }
 
 function etiquetaTamano(tamano: string | null): string {
@@ -222,13 +251,13 @@ async function construirPresupuestoPdf(
     autoTable(doc, {
       startY: y,
       margin: { left: margen, right: margen },
-      head: [['Pieza', 'Nivel', 'Tamaño', 'Intensidad', 'Desmontaje', 'Subtotal']],
+      head: [['Pieza', 'Nivel', 'Tamaño', 'Extras técnicos', 'Desmontaje', 'Subtotal']],
       body: lineas.map((l) => [
         l.panel,
         l.nivel != null ? `N${l.nivel}` : '',
         etiquetaTamano(l.tamano),
-        etiquetaIntensidad(l.intensidad),
-        etiquetaDesmontaje(l.desmontaje),
+        nombresExtras(l),
+        desmontajeConPrecio(l.desmontaje),
         formatearEuros(l.subtotal_panel),
       ]),
       styles: { fontSize: 8, textColor: TEXTO, lineColor: BORDE },
