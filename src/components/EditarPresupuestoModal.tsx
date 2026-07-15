@@ -5,7 +5,7 @@ import { formatearEuros } from '../lib/calculo'
 import { GRUPOS_PANELES, PANELES_CON_ID } from '../lib/paneles'
 import { ModalDanosPanel, type DanosPanel } from './ModalDanosPanel'
 import { ModalGolpesColisiones, subtotalGolpe, type Golpe, type PiezaGolpes } from './ModalGolpesColisiones'
-import { porcentajeDescuentoNombrado, type ExtrasGolpe, type DescuentoTipo } from '../lib/precioGolpes'
+import { type ExtrasGolpe } from '../lib/precioGolpes'
 import { Modal } from './Modal'
 import {
   calcularSubtotalPanel,
@@ -13,7 +13,7 @@ import {
   type FactoresValor,
   type FilaMatriz,
 } from '../lib/precioMatriz'
-import type { Presupuesto, PresupuestoLinea } from '../lib/tipos'
+import type { Presupuesto, PresupuestoLinea, Descuento } from '../lib/tipos'
 
 // Reconstruye el id único (vista::nombre) de cada línea guardada a partir de
 // su nombre de panel. "Tapa de combustible o carga" existe en los 2
@@ -101,8 +101,9 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
   const [panelAbierto, setPanelAbierto] = useState<string | null>(null)
   const [desmontaje, setDesmontaje] = useState(presupuesto.total_desmontaje)
   const [descuentoPct, setDescuentoPct] = useState(presupuesto.descuento_pct)
-  const [descuentoTipo, setDescuentoTipo] = useState<DescuentoTipo>(
-    presupuesto.descuento_tipo ?? 'ninguno'
+  const [descuentos, setDescuentos] = useState<Descuento[]>([])
+  const [descuentoOficialId, setDescuentoOficialId] = useState<string | null>(
+    presupuesto.descuento_oficial_id
   )
   // La tarifa que se edita es la del presupuesto, no la del perfil: un
   // presupuesto viejo debe seguir cuadrando con la tarifa a la que se hizo.
@@ -115,6 +116,14 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
       .from('precio_matriz')
       .select('*')
       .then(({ data }) => setMatriz((data ?? []) as FilaMatriz[]))
+  }, [])
+
+  useEffect(() => {
+    supabase
+      .from('descuentos')
+      .select('*')
+      .order('nombre', { ascending: true })
+      .then(({ data }) => setDescuentos((data ?? []) as Descuento[]))
   }, [])
 
   const factoresValor: FactoresValor = {
@@ -139,7 +148,13 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
     ? subtotales.reduce((a, b) => a + b, 0)
     : piezasGolpes.reduce((a, p) => a + p.subtotal, 0)
   const totalBruto = totalPresupuesto + desmontaje
-  const descuentoPctTotal = descuentoPct + porcentajeDescuentoNombrado(descuentoTipo)
+  const descuentoOficial = descuentos.find((d) => d.id === descuentoOficialId) ?? null
+  // Ninguno = 0. Elegido pero lista aún sin cargar = el snapshot guardado.
+  const descuentoOficialPct =
+    descuentoOficialId == null
+      ? 0
+      : descuentoOficial?.porcentaje ?? presupuesto.descuento_oficial_pct
+  const descuentoPctTotal = descuentoPct + descuentoOficialPct
   const importeDescuento = totalBruto * (descuentoPctTotal / 100)
   const totalFacturar = totalBruto - importeDescuento
   const totalHoras = esGranizo
@@ -245,7 +260,8 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
         total_desmontaje: desmontaje,
         total_presupuesto: totalPresupuesto,
         descuento_pct: descuentoPct,
-        descuento_tipo: descuentoTipo === 'ninguno' ? null : descuentoTipo,
+        descuento_oficial_id: descuentoOficialId,
+        descuento_oficial_pct: descuentoOficialPct,
         total_facturar: totalFacturar,
       })
       .eq('id', presupuesto.id)
@@ -264,7 +280,8 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
       total_desmontaje: desmontaje,
       total_presupuesto: totalPresupuesto,
       descuento_pct: descuentoPct,
-      descuento_tipo: descuentoTipo === 'ninguno' ? null : descuentoTipo,
+      descuento_oficial_id: descuentoOficialId,
+      descuento_oficial_pct: descuentoOficialPct,
       total_facturar: totalFacturar,
     })
   }
@@ -372,14 +389,17 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
           <legend>Descuento</legend>
           <p className="nota-campo">Se aplica después de los extras técnicos.</p>
           <label>
-            Descuento con nombre
+            Descuentos oficiales
             <select
-              value={descuentoTipo}
-              onChange={(e) => setDescuentoTipo(e.target.value as DescuentoTipo)}
+              value={descuentoOficialId ?? ''}
+              onChange={(e) => setDescuentoOficialId(e.target.value || null)}
             >
-              <option value="ninguno">Ninguno</option>
-              <option value="compra_venta">Compra-venta (−20%)</option>
-              <option value="referidos">Referidos (−5%)</option>
+              <option value="">Ninguno</option>
+              {descuentos.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.nombre} (−{d.porcentaje}%)
+                </option>
+              ))}
             </select>
           </label>
           <label>

@@ -20,6 +20,7 @@ import {
   type Entidad,
   type Presupuesto,
   type CategoriaAdjunto,
+  type Descuento,
 } from '../lib/tipos'
 import {
   calcularSubtotalPanel,
@@ -28,12 +29,7 @@ import {
   type FilaMatriz,
 } from '../lib/precioMatriz'
 import { GRUPOS_PANELES, PANELES_CON_ID } from '../lib/paneles'
-import {
-  porcentajeDescuentoNombrado,
-  etiquetaIntensidad,
-  etiquetaDesmontaje,
-  type DescuentoTipo,
-} from '../lib/precioGolpes'
+import { etiquetaIntensidad, etiquetaDesmontaje } from '../lib/precioGolpes'
 
 type Paso = 1 | 2 | 3 | 4
 
@@ -69,7 +65,8 @@ export function CrearPresupuesto() {
   const [panelAbierto, setPanelAbierto] = useState<string | null>(null)
   const [desmontaje, setDesmontaje] = useState(0)
   const [descuentoPct, setDescuentoPct] = useState(0)
-  const [descuentoTipo, setDescuentoTipo] = useState<DescuentoTipo>('ninguno')
+  const [descuentos, setDescuentos] = useState<Descuento[]>([])
+  const [descuentoOficialId, setDescuentoOficialId] = useState<string | null>(null)
   // null = todavía no se ha tocado, así que manda la tarifa del perfil (que
   // llega de forma asíncrona). En cuanto se edita, manda lo que ponga aquí.
   const [tarifaElegida, setTarifaElegida] = useState<number | null>(null)
@@ -94,6 +91,14 @@ export function CrearPresupuesto() {
       .from('precio_matriz')
       .select('*')
       .then(({ data }) => setMatriz((data ?? []) as FilaMatriz[]))
+  }, [])
+
+  useEffect(() => {
+    supabase
+      .from('descuentos')
+      .select('*')
+      .order('nombre', { ascending: true })
+      .then(({ data }) => setDescuentos((data ?? []) as Descuento[]))
   }, [])
 
   useEffect(() => {
@@ -164,8 +169,10 @@ export function CrearPresupuesto() {
 
   const totalBruto = totalPresupuesto + desmontaje
   // Los descuentos se aplican DESPUÉS de los extras (ya incluidos en cada golpe):
-  // % libre + el descuento con nombre (compra-venta o referidos, excluyentes).
-  const descuentoPctTotal = descuentoPct + porcentajeDescuentoNombrado(descuentoTipo)
+  // % libre + el descuento oficial elegido (excluyente).
+  const descuentoOficial = descuentos.find((d) => d.id === descuentoOficialId) ?? null
+  const descuentoOficialPct = descuentoOficial?.porcentaje ?? 0
+  const descuentoPctTotal = descuentoPct + descuentoOficialPct
   const importeDescuento = totalBruto * (descuentoPctTotal / 100)
   const totalFacturar = totalBruto - importeDescuento
   const totalHoras = esGranizo
@@ -260,7 +267,8 @@ export function CrearPresupuesto() {
         empresa_id: datos.empresa_id,
         campana: datos.campana,
         tipo_trabajo: datos.tipo_trabajo,
-        descuento_tipo: descuentoTipo === 'ninguno' ? null : descuentoTipo,
+        descuento_oficial_id: descuentoOficialId,
+        descuento_oficial_pct: descuentoOficialPct,
         tarifa_hora: tarifaHora,
         total_horas: totalHoras,
         total_desmontaje: desmontaje,
@@ -660,14 +668,17 @@ export function CrearPresupuesto() {
             <legend>Descuento</legend>
             <p className="nota-campo">Se aplica después de los extras técnicos.</p>
             <label>
-              Descuento con nombre
+              Descuentos oficiales
               <select
-                value={descuentoTipo}
-                onChange={(e) => setDescuentoTipo(e.target.value as DescuentoTipo)}
+                value={descuentoOficialId ?? ''}
+                onChange={(e) => setDescuentoOficialId(e.target.value || null)}
               >
-                <option value="ninguno">Ninguno</option>
-                <option value="compra_venta">Compra-venta (−20%)</option>
-                <option value="referidos">Referidos (−5%)</option>
+                <option value="">Ninguno</option>
+                {descuentos.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.nombre} (−{d.porcentaje}%)
+                  </option>
+                ))}
               </select>
             </label>
             <label>

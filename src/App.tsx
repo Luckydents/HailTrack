@@ -12,6 +12,7 @@ import { PresupuestoForm } from './pages/PresupuestoForm'
 import { Presupuestos } from './pages/Presupuestos'
 import { CrearPresupuesto } from './pages/CrearPresupuesto'
 import { GestionCampanas } from './pages/GestionCampanas'
+import { GestionDescuentos } from './pages/GestionDescuentos'
 import { Colaboradores } from './pages/Colaboradores'
 import { EmpresasColaboradoras } from './pages/EmpresasColaboradoras'
 import { FichaPresupuesto } from './pages/FichaPresupuesto'
@@ -109,6 +110,14 @@ function App() {
             element={
               <RutaProtegida>
                 <GestionCampanas />
+              </RutaProtegida>
+            }
+          />
+          <Route
+            path="/descuentos"
+            element={
+              <RutaProtegida>
+                <GestionDescuentos />
               </RutaProtegida>
             }
           />

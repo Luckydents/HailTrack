@@ -25,6 +25,7 @@ export function SidebarContenido({ onNavegar }: { onNavegar?: () => void }) {
     { ruta: '/empresas', etiqueta: 'Empresas' },
     { ruta: '/clientes', etiqueta: 'Clientes' },
     { ruta: '/campanas', etiqueta: 'Campañas' },
+    { ruta: '/descuentos', etiqueta: 'Descuentos' },
     esEmpresa
       ? { ruta: '/colaboradores', etiqueta: 'Colaboradores' }
       : { ruta: '/empresas-colaboradoras', etiqueta: 'Empresas colaboradoras' },

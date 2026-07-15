@@ -133,6 +133,14 @@ export interface Campana {
   created_at: string
 }
 
+export interface Descuento {
+  id: string
+  nombre: string
+  porcentaje: number
+  creado_por: string
+  created_at: string
+}
+
 export type EstadoColaboracion = 'pendiente' | 'confirmada' | 'rechazada'
 
 export interface Colaboracion {
@@ -205,6 +213,8 @@ export interface Presupuesto {
   total_presupuesto: number
   descuento_pct: number
   descuento_tipo: DescuentoTipo | null
+  descuento_oficial_id: string | null
+  descuento_oficial_pct: number
   total_facturar: number
   empresa_colaboradora_id: string | null
   observaciones: string | null
