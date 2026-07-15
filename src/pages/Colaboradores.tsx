@@ -23,17 +23,37 @@ export function Colaboradores() {
   const [guardando, setGuardando] = useState(false)
   const [errorForm, setErrorForm] = useState<string | null>(null)
 
+  const [procesandoId, setProcesandoId] = useState<string | null>(null)
+
   const cargar = useCallback(async () => {
     setCargando(true)
     const { data, error } = await supabase.rpc('listar_colaboraciones')
 
     if (error) setError('No se pudo cargar la lista.')
-    else {
-      const filas = (data ?? []) as ColaboracionConContraparte[]
-      setColaboraciones(filas.filter((c) => c.estado !== 'rechazada'))
-    }
+    else setColaboraciones((data ?? []) as ColaboracionConContraparte[])
     setCargando(false)
   }, [])
+
+  async function aceptar(c: ColaboracionConContraparte) {
+    setProcesandoId(c.id)
+    await supabase.from('colaboraciones').update({ estado: 'confirmada' }).eq('id', c.id)
+    setProcesandoId(null)
+    await cargar()
+  }
+
+  async function denegar(c: ColaboracionConContraparte) {
+    setProcesandoId(c.id)
+    await supabase.from('colaboraciones').update({ estado: 'rechazada' }).eq('id', c.id)
+    setProcesandoId(null)
+    await cargar()
+  }
+
+  async function cancelar(c: ColaboracionConContraparte) {
+    setProcesandoId(c.id)
+    await supabase.from('colaboraciones').delete().eq('id', c.id)
+    setProcesandoId(null)
+    await cargar()
+  }
 
   useEffect(() => {
     cargar()
@@ -136,9 +156,48 @@ export function Colaboradores() {
                     <span className="nota-campo">Nombre comercial: {c.contraparte_nombre_comercial}</span>
                   )}
                   <span className="nota-campo">{c.contraparte_email}</span>
-                  <span className={c.estado === 'confirmada' ? 'badge badge-exito' : 'badge badge-alerta'}>
+                  <span
+                    className={
+                      c.estado === 'confirmada'
+                        ? 'badge badge-exito'
+                        : c.estado === 'rechazada'
+                          ? 'badge badge-error'
+                          : 'badge badge-alerta'
+                    }
+                  >
                     {ETIQUETAS_ESTADO[c.estado]}
                   </span>
+                </div>
+                <div className="fila-entidad-acciones">
+                  {c.estado === 'pendiente' && c.soy_invitado ? (
+                    <>
+                      <button
+                        type="button"
+                        className="boton-pequeno"
+                        disabled={procesandoId === c.id}
+                        onClick={() => aceptar(c)}
+                      >
+                        Aceptar
+                      </button>
+                      <button
+                        type="button"
+                        className="boton-secundario boton-pequeno"
+                        disabled={procesandoId === c.id}
+                        onClick={() => denegar(c)}
+                      >
+                        Denegar
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      className="boton-secundario boton-pequeno"
+                      disabled={procesandoId === c.id}
+                      onClick={() => cancelar(c)}
+                    >
+                      Cancelar
+                    </button>
+                  )}
                 </div>
               </li>
             ))}

@@ -48,6 +48,13 @@ export function EmpresasColaboradoras() {
     await cargar()
   }
 
+  async function cancelar(c: ColaboracionConContraparte) {
+    setProcesandoId(c.id)
+    await supabase.from('colaboraciones').delete().eq('id', c.id)
+    setProcesandoId(null)
+    await cargar()
+  }
+
   return (
     <div className="pantalla">
       <header className="cabecera-pagina">
@@ -74,26 +81,37 @@ export function EmpresasColaboradoras() {
               <span className="nota-campo">{c.contraparte_email}</span>
               <span className={claseBadge(c.estado)}>{ETIQUETAS_ESTADO[c.estado]}</span>
             </div>
-            {c.estado === 'pendiente' && (
-              <div className="fila-entidad-acciones">
-                <button
-                  type="button"
-                  className="boton-pequeno"
-                  disabled={procesandoId === c.id}
-                  onClick={() => confirmar(c)}
-                >
-                  Confirmar
-                </button>
+            <div className="fila-entidad-acciones">
+              {c.estado === 'pendiente' && c.soy_invitado ? (
+                <>
+                  <button
+                    type="button"
+                    className="boton-pequeno"
+                    disabled={procesandoId === c.id}
+                    onClick={() => confirmar(c)}
+                  >
+                    Aceptar
+                  </button>
+                  <button
+                    type="button"
+                    className="boton-secundario boton-pequeno"
+                    disabled={procesandoId === c.id}
+                    onClick={() => rechazar(c)}
+                  >
+                    Denegar
+                  </button>
+                </>
+              ) : (
                 <button
                   type="button"
                   className="boton-secundario boton-pequeno"
                   disabled={procesandoId === c.id}
-                  onClick={() => rechazar(c)}
+                  onClick={() => cancelar(c)}
                 >
-                  Rechazar
+                  Cancelar
                 </button>
-              </div>
-            )}
+              )}
+            </div>
           </li>
         ))}
       </ul>

@@ -160,6 +160,7 @@ export interface ColaboracionConContraparte {
   contraparte_nombre_cuenta: string | null
   contraparte_nombre_comercial: string | null
   contraparte_email: string
+  soy_invitado: boolean
 }
 
 export type CategoriaAdjunto = 'lateral_izquierdo' | 'lateral_derecho'
