@@ -1,5 +1,4 @@
 import { NavLink } from 'react-router-dom'
-import { useAuth } from '../contexts/AuthContext'
 import { MenuUsuario } from './MenuUsuario'
 
 interface ItemNav {
@@ -17,25 +16,17 @@ const SECCION_OPERACIONES: ItemNav[] = [
 // deslizante de móvil — mismo marcado, mismas clases, para que ambos se
 // vean y se comporten exactamente igual.
 export function SidebarContenido({ onNavegar }: { onNavegar?: () => void }) {
-  const { profile } = useAuth()
-  const esEmpresa = profile?.rol === 'empresa'
-
   const seccionNegocio: ItemNav[] = [
     { ruta: '/estadisticas', etiqueta: 'Estadísticas' },
     { ruta: '/empresas', etiqueta: 'Empresas' },
     { ruta: '/clientes', etiqueta: 'Clientes' },
     { ruta: '/campanas', etiqueta: 'Campañas' },
     { ruta: '/descuentos', etiqueta: 'Descuentos' },
-    esEmpresa
-      ? { ruta: '/colaboradores', etiqueta: 'Colaboradores' }
-      : { ruta: '/empresas-colaboradoras', etiqueta: 'Empresas colaboradoras' },
+    // Una sola pantalla de colaboraciones para todos: invitar (solo empresa),
+    // aceptar/denegar/cancelar. Antes había dos (Colaboradores / Empresas
+    // colaboradoras) que acabaron mostrando lo mismo.
+    { ruta: '/colaboradores', etiqueta: 'Colaboraciones' },
   ]
-
-  // Una cuenta empresa que también trabaja como técnico necesita las dos: invitar
-  // (Colaboradores) y confirmar invitaciones de otras empresas (Empresas colaboradoras).
-  if (esEmpresa) {
-    seccionNegocio.push({ ruta: '/empresas-colaboradoras', etiqueta: 'Empresas colaboradoras' })
-  }
 
   const secciones = [
     { titulo: 'Operaciones', items: SECCION_OPERACIONES },

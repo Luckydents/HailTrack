@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, useParams } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, useParams } from 'react-router-dom'
 import { AuthProvider } from './contexts/AuthContext'
 import { RutaProtegida } from './components/RutaProtegida'
 import { Login } from './pages/Login'
@@ -14,7 +14,6 @@ import { CrearPresupuesto } from './pages/CrearPresupuesto'
 import { GestionCampanas } from './pages/GestionCampanas'
 import { GestionDescuentos } from './pages/GestionDescuentos'
 import { Colaboradores } from './pages/Colaboradores'
-import { EmpresasColaboradoras } from './pages/EmpresasColaboradoras'
 import { FichaPresupuesto } from './pages/FichaPresupuesto'
 
 // FichaReparacion congela su cocheId al montar. Sin una key por vehículo, React
@@ -129,14 +128,8 @@ function App() {
               </RutaProtegida>
             }
           />
-          <Route
-            path="/empresas-colaboradoras"
-            element={
-              <RutaProtegida>
-                <EmpresasColaboradoras />
-              </RutaProtegida>
-            }
-          />
+          {/* Pantalla unificada: la vieja ruta redirige a Colaboraciones. */}
+          <Route path="/empresas-colaboradoras" element={<Navigate to="/colaboradores" replace />} />
           <Route
             path="/reparaciones/:reparacionId/presupuesto/nuevo"
             element={

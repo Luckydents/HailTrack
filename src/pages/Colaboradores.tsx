@@ -78,33 +78,19 @@ export function Colaboradores() {
     await cargar()
   }
 
-  if (!esEmpresa) {
-    return (
-      <div className="pantalla">
-        <header className="cabecera-pagina">
-          <Link to="/" className="enlace-volver">
-            ← Volver
-          </Link>
-          <h1>Colaboradores</h1>
-        </header>
-        <p className="mensaje-error">No tienes permiso para ver esta pantalla.</p>
-      </div>
-    )
-  }
-
   return (
     <div className="pantalla">
       <header className="cabecera-pagina">
         <Link to="/" className="enlace-volver">
           ← Volver
         </Link>
-        <h1>Colaboradores</h1>
+        <h1>Colaboraciones</h1>
       </header>
 
-      {!formularioAbierto && (
+      {esEmpresa && !formularioAbierto && (
         <div className="acciones-lista">
           <button type="button" onClick={() => setFormularioAbierto(true)}>
-            + Nuevo colaborador
+            + Nueva colaboración
           </button>
         </div>
       )}
@@ -145,7 +131,7 @@ export function Colaboradores() {
       {!formularioAbierto && (
         <>
           {cargando && <p className="mensaje-carga">Cargando...</p>}
-          {!cargando && colaboraciones.length === 0 && <p>Todavía no tienes colaboradores.</p>}
+          {!cargando && colaboraciones.length === 0 && <p>Todavía no tienes colaboraciones.</p>}
 
           <ul className="lista-entidades">
             {colaboraciones.map((c) => (
