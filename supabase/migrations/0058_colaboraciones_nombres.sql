@@ -3,7 +3,11 @@
 -- comercial por separado, para poder mostrarlos ambos en las listas de
 -- colaboradores / empresas colaboradoras.
 
-create or replace function public.listar_colaboraciones()
+-- Cambia el tipo de retorno (añade columnas), así que hay que soltar la función
+-- antes: create or replace no permite cambiar la firma de retorno.
+drop function if exists public.listar_colaboraciones();
+
+create function public.listar_colaboraciones()
 returns table (
   id                          uuid,
   estado                      text,
