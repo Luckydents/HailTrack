@@ -173,27 +173,6 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
     setGuardando(true)
     setError(null)
 
-    const { error: errorUpdate } = await supabase
-      .from('presupuestos')
-      .update({
-        tarifa_hora: tarifaHora,
-        total_horas: totalHoras,
-        total_desmontaje: desmontaje,
-        total_presupuesto: totalPresupuesto,
-        descuento_pct: descuentoPct,
-        descuento_tipo: descuentoTipo === 'ninguno' ? null : descuentoTipo,
-        total_facturar: totalFacturar,
-      })
-      .eq('id', presupuesto.id)
-
-    if (errorUpdate) {
-      setGuardando(false)
-      setError('No se pudo guardar: ' + errorUpdate.message)
-      return
-    }
-
-    await supabase.from('presupuesto_lineas').delete().eq('presupuesto_id', presupuesto.id)
-
     const filas: Record<string, unknown>[] = esGranizo
       ? lineasGranizo.map((l, i) => ({
           presupuesto_id: presupuesto.id,
@@ -227,12 +206,42 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
           }))
         )
 
-    const { error: errorLineas } = await supabase.from('presupuesto_lineas').insert(filas)
+    // Insertar las líneas nuevas ANTES de borrar las viejas: si el insert falla
+    // (p. ej. un desajuste de esquema), el desglose actual sigue intacto y no se
+    // pierde nada. Antes se borraba primero y un insert fallido dejaba el
+    // presupuesto sin daños.
+    if (filas.length > 0) {
+      const { error: errorInsert } = await supabase.from('presupuesto_lineas').insert(filas)
+      if (errorInsert) {
+        setGuardando(false)
+        setError('No se pudieron guardar los daños (no se ha borrado nada): ' + errorInsert.message)
+        return
+      }
+    }
+
+    // Ya insertadas las nuevas, borrar solo las que había al abrir (por id).
+    const idsViejos = lineasIniciales.map((l) => l.id)
+    if (idsViejos.length > 0) {
+      await supabase.from('presupuesto_lineas').delete().in('id', idsViejos)
+    }
+
+    const { error: errorUpdate } = await supabase
+      .from('presupuestos')
+      .update({
+        tarifa_hora: tarifaHora,
+        total_horas: totalHoras,
+        total_desmontaje: desmontaje,
+        total_presupuesto: totalPresupuesto,
+        descuento_pct: descuentoPct,
+        descuento_tipo: descuentoTipo === 'ninguno' ? null : descuentoTipo,
+        total_facturar: totalFacturar,
+      })
+      .eq('id', presupuesto.id)
 
     setGuardando(false)
 
-    if (errorLineas) {
-      setError('Se guardó el total pero hubo un error con los paneles: ' + errorLineas.message)
+    if (errorUpdate) {
+      setError('Los daños se guardaron, pero no se pudo actualizar el total: ' + errorUpdate.message)
       return
     }
 
