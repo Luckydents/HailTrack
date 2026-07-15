@@ -7,7 +7,7 @@ import { CamposDatosVehiculo } from '../components/CamposDatosVehiculo'
 import { CampoFotoLateralPendiente } from '../components/CampoFotoLateralPendiente'
 import { SelectorColaboradora } from '../components/SelectorColaboradora'
 import { ModalDanosPanel, type DanosPanel } from '../components/ModalDanosPanel'
-import { ModalGolpesColisiones, type GolpeColision } from '../components/ModalGolpesColisiones'
+import { ModalGolpesColisiones, type PiezaGolpes } from '../components/ModalGolpesColisiones'
 import { exportarPresupuestoPdf, previsualizarPresupuestoPdf } from '../lib/exportarPresupuestoPdf'
 import { PdfPreviewModal } from '../components/PdfPreviewModal'
 import { extraerDatosCoche } from '../lib/extraerDatosCoche'
@@ -58,7 +58,7 @@ export function CrearPresupuesto() {
 
   const [matriz, setMatriz] = useState<FilaMatriz[]>([])
   const [danos, setDanos] = useState<Record<string, DanosPanel>>({})
-  const [golpes, setGolpes] = useState<Record<string, GolpeColision>>({})
+  const [golpes, setGolpes] = useState<Record<string, PiezaGolpes>>({})
   const [panelAbierto, setPanelAbierto] = useState<string | null>(null)
   const [desmontaje, setDesmontaje] = useState(0)
   const [descuentoPct, setDescuentoPct] = useState(0)
@@ -140,11 +140,11 @@ export function CrearPresupuesto() {
       tarifaHora
     )
   )
-  const lineasGolpes = Object.values(golpes)
+  const piezasGolpes = Object.values(golpes)
 
   const totalPresupuesto = esGranizo
     ? subtotales.reduce((a, b) => a + b, 0)
-    : lineasGolpes.reduce((a, g) => a + g.subtotal, 0)
+    : piezasGolpes.reduce((a, p) => a + p.subtotal, 0)
 
   const totalBruto = totalPresupuesto + desmontaje
   const importeDescuento = totalBruto * (descuentoPct / 100)
@@ -168,8 +168,16 @@ export function CrearPresupuesto() {
     setPanelAbierto(null)
   }
 
-  function guardarGolpe(g: GolpeColision) {
-    if (panelAbierto) setGolpes((prev) => ({ ...prev, [panelAbierto]: g }))
+  function guardarGolpe(pieza: PiezaGolpes) {
+    if (panelAbierto) {
+      setGolpes((prev) => {
+        const siguiente = { ...prev }
+        // Una pieza sin golpes se quita del presupuesto.
+        if (pieza.golpes.length === 0) delete siguiente[panelAbierto]
+        else siguiente[panelAbierto] = pieza
+        return siguiente
+      })
+    }
     setPanelAbierto(null)
   }
 
@@ -255,18 +263,19 @@ export function CrearPresupuesto() {
           factor_pegamento: l.pegamento,
           subtotal_panel: subtotales[i],
         }))
-      : lineasGolpes.map((g) => ({
-          presupuesto_id: presupuesto.id,
-          panel: g.panel,
-          nivel: g.nivel,
-          tamano: g.tamano,
-          clavado: g.clavado,
-          num_golpes: g.numGolpes,
-          acceso: g.acceso,
-          horas_adicionales: g.horasAdicionales,
-          precio_manual: g.precioManual,
-          subtotal_panel: g.subtotal,
-        }))
+      : piezasGolpes.flatMap((p) =>
+          p.golpes.map((g) => ({
+            presupuesto_id: presupuesto.id,
+            panel: p.panel,
+            nivel: g.nivel,
+            tamano: g.tamano,
+            clavado: g.clavado,
+            acceso: g.acceso,
+            horas_adicionales: g.horasAdicionales,
+            precio_manual: g.precioManual,
+            subtotal_panel: g.subtotal,
+          }))
+        )
 
     const { error: errorLineas } = await supabase.from('presupuesto_lineas').insert(filas)
 
@@ -427,7 +436,8 @@ export function CrearPresupuesto() {
                         )}
                         {!esGranizo && g && (
                           <span className="nota-campo">
-                            N{g.nivel} · {formatearEuros(g.subtotal)}
+                            {g.golpes.length} {g.golpes.length === 1 ? 'golpe' : 'golpes'} ·{' '}
+                            {formatearEuros(g.subtotal)}
                           </span>
                         )}
                       </button>
@@ -529,7 +539,7 @@ export function CrearPresupuesto() {
                 </div>
               ))}
             {!esGranizo &&
-              (lineasGolpes.length === 0 ? (
+              (piezasGolpes.length === 0 ? (
                 <p className="nota-campo">No se ha añadido ninguna pieza.</p>
               ) : (
                 <div className="tabla-scroll">
@@ -540,21 +550,21 @@ export function CrearPresupuesto() {
                         <th>Nivel</th>
                         <th>Tamaño</th>
                         <th>Clavado</th>
-                        <th>Nº</th>
                         <th>Subtotal</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {lineasGolpes.map((g) => (
-                        <tr key={g.panel}>
-                          <td>{g.panel}</td>
-                          <td>N{g.nivel}</td>
-                          <td>{g.tamano}</td>
-                          <td>{g.clavado ? 'Sí' : ''}</td>
-                          <td>{g.numGolpes}</td>
-                          <td>{formatearEuros(g.subtotal)}</td>
-                        </tr>
-                      ))}
+                      {piezasGolpes.flatMap((p) =>
+                        p.golpes.map((g, i) => (
+                          <tr key={`${p.panel}::${i}`}>
+                            <td>{p.panel}</td>
+                            <td>N{g.nivel}</td>
+                            <td>{g.tamano}</td>
+                            <td>{g.clavado ? 'Sí' : ''}</td>
+                            <td>{formatearEuros(g.subtotal)}</td>
+                          </tr>
+                        ))
+                      )}
                     </tbody>
                   </table>
                 </div>

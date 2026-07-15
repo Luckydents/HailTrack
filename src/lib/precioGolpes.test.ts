@@ -3,31 +3,18 @@ import { calcularNivelSugerido, precioNivel } from './precioGolpes'
 
 describe('calcularNivelSugerido', () => {
   it('mapea el tamaño a su nivel base', () => {
-    expect(calcularNivelSugerido({ tamano: 'pequeno', clavado: false, numGolpes: 1 })).toBe(1)
-    expect(calcularNivelSugerido({ tamano: 'mediano', clavado: false, numGolpes: 1 })).toBe(2)
-    expect(calcularNivelSugerido({ tamano: 'grande', clavado: false, numGolpes: 1 })).toBe(3)
-    expect(calcularNivelSugerido({ tamano: 'muy_grande', clavado: false, numGolpes: 1 })).toBe(4)
+    expect(calcularNivelSugerido({ tamano: 'pequeno', clavado: false })).toBe(1)
+    expect(calcularNivelSugerido({ tamano: 'mediano', clavado: false })).toBe(2)
+    expect(calcularNivelSugerido({ tamano: 'grande', clavado: false })).toBe(3)
+    expect(calcularNivelSugerido({ tamano: 'muy_grande', clavado: false })).toBe(4)
   })
 
   it('sube N1 a N2 si el golpe está clavado', () => {
-    expect(calcularNivelSugerido({ tamano: 'pequeno', clavado: true, numGolpes: 1 })).toBe(2)
+    expect(calcularNivelSugerido({ tamano: 'pequeno', clavado: true })).toBe(2)
   })
 
   it('no baja de nivel por estar clavado en niveles altos', () => {
-    expect(calcularNivelSugerido({ tamano: 'grande', clavado: true, numGolpes: 1 })).toBe(3)
-  })
-
-  it('sube un nivel con más de 3 golpes en la pieza', () => {
-    expect(calcularNivelSugerido({ tamano: 'pequeno', clavado: false, numGolpes: 4 })).toBe(2)
-    expect(calcularNivelSugerido({ tamano: 'mediano', clavado: false, numGolpes: 4 })).toBe(3)
-  })
-
-  it('permite hasta 3 golpes sencillos en N1 sin subir', () => {
-    expect(calcularNivelSugerido({ tamano: 'pequeno', clavado: false, numGolpes: 3 })).toBe(1)
-  })
-
-  it('nunca pasa de N4', () => {
-    expect(calcularNivelSugerido({ tamano: 'muy_grande', clavado: false, numGolpes: 10 })).toBe(4)
+    expect(calcularNivelSugerido({ tamano: 'grande', clavado: true })).toBe(3)
   })
 })
 

@@ -25,9 +25,12 @@ manda": el nivel es, en última instancia, juicio del técnico.
 | **N3** — grande | 15-30 cm Ø o ≤45 cm lineal · ≤3 h · desmontaje complejo (puerta entera, maletero, techo) | **450 €** (no varía por desmontaje) |
 | **N4** — complejo | >30 cm · ≥3 h · dificultad extraordinaria | **550 € + 100 €/hora estimada por encima de 3 h** |
 
-Regla de varios golpes en la misma pieza: se suma el tiempo y se **eleva el
-nivel**, no se cobra golpe a golpe. Excepción: N1 admite hasta 3 golpes muy
-sencillos que no aumenten el tiempo, cobrados como un único N1.
+Varios golpes en la misma pieza (revisión 15 jul): se **itemizan uno a uno**,
+cada golpe con su propio nivel y precio; el subtotal de la pieza es la suma de
+sus golpes. (Sustituye a la regla inicial de "elevar el nivel / no cobrar golpe
+a golpe": el técnico pidió poder meter golpes de distintos niveles en la misma
+pieza.) Cada golpe se guarda como su propia línea en `presupuesto_lineas`
+(mismo `panel` repetido). La columna `num_golpes` queda sin uso.
 
 ## Alcance y no-alcance
 
@@ -86,21 +89,23 @@ Mismo grid de paneles. Al clicar una pieza:
 - `Granizo` → `ModalDanosPanel` actual (S/M/L/XL + matriz). Sin cambios.
 - `Golpes y colisiones` → **`ModalGolpesColisiones`** (nuevo).
 
-#### `ModalGolpesColisiones` (selector guiado)
-Preguntas progresivas:
+#### `ModalGolpesColisiones` (selector guiado, multi-golpe)
+El modal de una pieza gestiona una **lista de golpes** (botón "+ Añadir otro
+golpe", quitar por golpe). Cada golpe tiene:
 
-1. **Tamaño del golpe mayor**: Pequeño (≤5 cm Ø / 12,5 cm lineal) · Mediano
-   (≤15 cm / 25 cm) · Grande (15-30 cm / ≤45 cm) · Muy grande (>30 cm).
+1. **Tamaño del golpe**: Pequeño (hasta 5 cm de diámetro o 12,5 cm de largo) ·
+   Mediano (hasta 15 cm / 25 cm) · Grande (de 15 a 30 cm de diámetro o hasta
+   45 cm de largo) · Muy grande (más de 30 cm de diámetro o más de 45 cm de largo).
 2. **¿Clavado?**: No / Sí.
-3. **Nº de golpes en la pieza**: número (≥1).
-4. **Acceso / desmontaje**: Buen acceso · Panelado interior (puerta/maletero/capó)
+3. **Acceso / desmontaje**: Buen acceso · Panelado interior (puerta/maletero/capó)
    · Desmontaje complejo (puerta entera, maletero, techo).
-5. (solo si el nivel resultante es N4) **Horas estimadas por encima de 3 h**: número.
+4. (solo si el nivel es N4) **Horas estimadas por encima de 3 h**: número.
 
-**Nivel sugerido** (`calcularNivelSugerido`):
+**Nivel sugerido por golpe** (`calcularNivelSugerido({ tamano, clavado })`):
 - Base por tamaño: pequeño→1, mediano→2, grande→3, muy grande→4.
 - Clavado + base N1 → sube a N2 (N1 exige "no clavado").
-- `num_golpes > 3` → sube 1 nivel (regla "se suma tiempo, se eleva nivel"), tope N4.
+
+El subtotal de la pieza = suma del precio de cada golpe.
 
 El modal muestra `Nivel sugerido: [N_ ▾]` en un desplegable **editable** (1-4): el
 técnico confirma o lo cambia a mano ("el tiempo manda").

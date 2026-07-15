@@ -465,7 +465,6 @@ export function FichaPresupuesto() {
                       <th>Nivel</th>
                       <th>Tamaño</th>
                       <th>Clavado</th>
-                      <th>Nº</th>
                       <th>Subtotal</th>
                     </tr>
                   </thead>
@@ -476,7 +475,6 @@ export function FichaPresupuesto() {
                         <td>{l.nivel != null ? `N${l.nivel}` : ''}</td>
                         <td>{l.tamano ?? ''}</td>
                         <td>{l.clavado ? 'Sí' : ''}</td>
-                        <td>{l.num_golpes ?? ''}</td>
                         <td>{formatearEuros(l.subtotal_panel)}</td>
                       </tr>
                     ))}

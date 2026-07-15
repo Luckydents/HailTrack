@@ -13,11 +13,11 @@ function seleccionarAlEnfocar(e: FocusEvent<HTMLInputElement>) {
   e.target.select()
 }
 
-export interface GolpeColision {
-  panel: string
+// Un golpe suelto dentro de una pieza. Una pieza puede tener varios, cada uno
+// con su nivel y su precio.
+export interface Golpe {
   tamano: TamanoGolpe
   clavado: boolean
-  numGolpes: number
   acceso: Acceso
   nivel: Nivel
   horasAdicionales: number
@@ -25,11 +25,25 @@ export interface GolpeColision {
   subtotal: number
 }
 
+// El resultado del modal: la pieza (panel) con todos sus golpes y el subtotal
+// sumado.
+export interface PiezaGolpes {
+  panel: string
+  golpes: Golpe[]
+  subtotal: number
+}
+
+// Estado de edición: como Golpe pero recordando si el técnico ya tocó el nivel
+// a mano (para dejar de auto-sugerirlo). `nivelManual` no se persiste.
+interface GolpeEdit extends Golpe {
+  nivelManual: boolean
+}
+
 const TAMANOS: { valor: TamanoGolpe; etiqueta: string }[] = [
-  { valor: 'pequeno', etiqueta: 'Pequeño — ≤5 cm Ø / 12,5 cm lineal' },
-  { valor: 'mediano', etiqueta: 'Mediano — ≤15 cm Ø / 25 cm lineal' },
-  { valor: 'grande', etiqueta: 'Grande — 15-30 cm Ø / ≤45 cm lineal' },
-  { valor: 'muy_grande', etiqueta: 'Muy grande — más de 30 cm' },
+  { valor: 'pequeno', etiqueta: 'Pequeño — hasta 5 cm de diámetro o 12,5 cm de largo' },
+  { valor: 'mediano', etiqueta: 'Mediano — hasta 15 cm de diámetro o 25 cm de largo' },
+  { valor: 'grande', etiqueta: 'Grande — de 15 a 30 cm de diámetro o hasta 45 cm de largo' },
+  { valor: 'muy_grande', etiqueta: 'Muy grande — más de 30 cm de diámetro o más de 45 cm de largo' },
 ]
 
 const ACCESOS: { valor: Acceso; etiqueta: string }[] = [
@@ -38,168 +52,208 @@ const ACCESOS: { valor: Acceso; etiqueta: string }[] = [
   { valor: 'complejo', etiqueta: 'Desmontaje complejo (puerta entera, maletero, techo)' },
 ]
 
-function estadoInicial(panel: string, valorInicial: GolpeColision | null): GolpeColision {
-  if (valorInicial) return valorInicial
+// El precio de un golpe: el manual manda si está puesto; si no, el del nivel.
+export function subtotalGolpe(g: {
+  nivel: Nivel
+  acceso: Acceso
+  horasAdicionales: number
+  precioManual: number | null
+}): number {
+  if (g.precioManual != null) return g.precioManual
+  return precioNivel({ nivel: g.nivel, acceso: g.acceso, horasAdicionales: g.horasAdicionales })
+}
+
+function golpeVacio(): GolpeEdit {
   return {
-    panel,
     tamano: 'pequeno',
     clavado: false,
-    numGolpes: 1,
     acceso: 'buen_acceso',
     nivel: 1,
     horasAdicionales: 0,
     precioManual: null,
     subtotal: 150,
+    nivelManual: false,
   }
 }
 
-// El subtotal de una pieza: el precio manual manda si está puesto; si no, el
-// precio del nivel elegido.
-export function subtotalGolpe(g: Omit<GolpeColision, 'subtotal' | 'panel'>): number {
-  if (g.precioManual != null) return g.precioManual
-  return precioNivel({ nivel: g.nivel, acceso: g.acceso, horasAdicionales: g.horasAdicionales })
+function aEdit(g: Golpe): GolpeEdit {
+  return { ...g, nivelManual: true }
+}
+
+// El nivel efectivo de un golpe: el sugerido mientras no se toque a mano.
+function nivelDe(g: GolpeEdit): Nivel {
+  return g.nivelManual ? g.nivel : calcularNivelSugerido({ tamano: g.tamano, clavado: g.clavado })
+}
+
+function subtotalDe(g: GolpeEdit): number {
+  return subtotalGolpe({
+    nivel: nivelDe(g),
+    acceso: g.acceso,
+    horasAdicionales: g.horasAdicionales,
+    precioManual: g.precioManual,
+  })
 }
 
 interface Props {
   panel: string
-  valorInicial: GolpeColision | null
-  onGuardar: (g: GolpeColision) => void
+  valorInicial: PiezaGolpes | null
+  onGuardar: (pieza: PiezaGolpes) => void
   onCerrar: () => void
 }
 
 export function ModalGolpesColisiones({ panel, valorInicial, onGuardar, onCerrar }: Props) {
-  const [datos, setDatos] = useState<GolpeColision>(() => estadoInicial(panel, valorInicial))
-  // El técnico ha tocado el nivel a mano: dejamos de auto-sugerir.
-  const [nivelManual, setNivelManual] = useState<boolean>(valorInicial != null)
+  const [golpes, setGolpes] = useState<GolpeEdit[]>(() =>
+    valorInicial && valorInicial.golpes.length > 0
+      ? valorInicial.golpes.map(aEdit)
+      : [golpeVacio()]
+  )
 
-  const nivelSugerido = calcularNivelSugerido({
-    tamano: datos.tamano,
-    clavado: datos.clavado,
-    numGolpes: datos.numGolpes,
-  })
-  const nivel: Nivel = nivelManual ? datos.nivel : nivelSugerido
-
-  const subtotal = subtotalGolpe({
-    tamano: datos.tamano,
-    clavado: datos.clavado,
-    numGolpes: datos.numGolpes,
-    acceso: datos.acceso,
-    nivel,
-    horasAdicionales: datos.horasAdicionales,
-    precioManual: datos.precioManual,
-  })
-
-  function actualizar<K extends keyof GolpeColision>(campo: K, valor: GolpeColision[K]) {
-    setDatos((prev) => ({ ...prev, [campo]: valor }))
+  function actualizar<K extends keyof GolpeEdit>(i: number, campo: K, valor: GolpeEdit[K]) {
+    setGolpes((prev) => prev.map((g, idx) => (idx === i ? { ...g, [campo]: valor } : g)))
   }
 
+  function anadirGolpe() {
+    setGolpes((prev) => [...prev, golpeVacio()])
+  }
+
+  function quitarGolpe(i: number) {
+    setGolpes((prev) => prev.filter((_, idx) => idx !== i))
+  }
+
+  const subtotalPieza = golpes.reduce((acc, g) => acc + subtotalDe(g), 0)
+
   function guardar() {
-    onGuardar({ ...datos, nivel, subtotal })
+    const golpesFinales: Golpe[] = golpes.map((g) => {
+      const nivel = nivelDe(g)
+      return {
+        tamano: g.tamano,
+        clavado: g.clavado,
+        acceso: g.acceso,
+        nivel,
+        horasAdicionales: g.horasAdicionales,
+        precioManual: g.precioManual,
+        subtotal: subtotalDe(g),
+      }
+    })
+    onGuardar({ panel, golpes: golpesFinales, subtotal: subtotalPieza })
   }
 
   return (
     <Modal titulo={panel} onCerrar={onCerrar}>
       <div className="formulario-ficha">
-        <label>
-          Tamaño del golpe mayor
-          <select
-            value={datos.tamano}
-            onChange={(e) => actualizar('tamano', e.target.value as TamanoGolpe)}
-          >
-            {TAMANOS.map((t) => (
-              <option key={t.valor} value={t.valor}>
-                {t.etiqueta}
-              </option>
-            ))}
-          </select>
-        </label>
+        {golpes.map((g, i) => {
+          const nivelSugerido = calcularNivelSugerido({ tamano: g.tamano, clavado: g.clavado })
+          const nivel = nivelDe(g)
+          return (
+            <fieldset key={i}>
+              <legend>
+                Golpe {i + 1} — {formatearEuros(subtotalDe(g))}
+              </legend>
 
-        <label className="etiqueta-checkbox">
-          <input
-            type="checkbox"
-            checked={datos.clavado}
-            onChange={(e) => actualizar('clavado', e.target.checked)}
-          />
-          Está clavado
-        </label>
+              <label>
+                Tamaño del golpe
+                <select
+                  value={g.tamano}
+                  onChange={(e) => actualizar(i, 'tamano', e.target.value as TamanoGolpe)}
+                >
+                  {TAMANOS.map((t) => (
+                    <option key={t.valor} value={t.valor}>
+                      {t.etiqueta}
+                    </option>
+                  ))}
+                </select>
+              </label>
 
-        <label>
-          Nº de golpes en la pieza
-          <input
-            type="number"
-            min={1}
-            value={datos.numGolpes}
-            onChange={(e) => actualizar('numGolpes', Math.max(1, Number(e.target.value)))}
-            onFocus={seleccionarAlEnfocar}
-          />
-        </label>
+              <label className="etiqueta-checkbox">
+                <input
+                  type="checkbox"
+                  checked={g.clavado}
+                  onChange={(e) => actualizar(i, 'clavado', e.target.checked)}
+                />
+                Está clavado
+              </label>
 
-        <label>
-          Acceso / desmontaje
-          <select
-            value={datos.acceso}
-            onChange={(e) => actualizar('acceso', e.target.value as Acceso)}
-          >
-            {ACCESOS.map((a) => (
-              <option key={a.valor} value={a.valor}>
-                {a.etiqueta}
-              </option>
-            ))}
-          </select>
-        </label>
+              <label>
+                Acceso / desmontaje
+                <select
+                  value={g.acceso}
+                  onChange={(e) => actualizar(i, 'acceso', e.target.value as Acceso)}
+                >
+                  {ACCESOS.map((a) => (
+                    <option key={a.valor} value={a.valor}>
+                      {a.etiqueta}
+                    </option>
+                  ))}
+                </select>
+              </label>
 
-        <label>
-          Nivel (sugerido: N{nivelSugerido})
-          <select
-            value={nivel}
-            onChange={(e) => {
-              setNivelManual(true)
-              actualizar('nivel', Number(e.target.value) as Nivel)
-            }}
-          >
-            <option value={1}>Nivel 1 — 150 €</option>
-            <option value={2}>Nivel 2 — 250 / 300 €</option>
-            <option value={3}>Nivel 3 — 450 €</option>
-            <option value={4}>Nivel 4 — desde 550 €</option>
-          </select>
-          <span className="nota-campo">Cambia el nivel a mano si el tiempo lo pide.</span>
-        </label>
+              <label>
+                Nivel (sugerido: N{nivelSugerido})
+                <select
+                  value={nivel}
+                  onChange={(e) => {
+                    actualizar(i, 'nivel', Number(e.target.value) as Nivel)
+                    actualizar(i, 'nivelManual', true)
+                  }}
+                >
+                  <option value={1}>Nivel 1 — 150 €</option>
+                  <option value={2}>Nivel 2 — 250 / 300 €</option>
+                  <option value={3}>Nivel 3 — 450 €</option>
+                  <option value={4}>Nivel 4 — desde 550 €</option>
+                </select>
+                <span className="nota-campo">Cambia el nivel a mano si el tiempo lo pide.</span>
+              </label>
 
-        {nivel === 4 && (
-          <label>
-            Horas estimadas por encima de 3 h
-            <input
-              type="number"
-              min={0}
-              step="0.5"
-              value={datos.horasAdicionales}
-              onChange={(e) => actualizar('horasAdicionales', Math.max(0, Number(e.target.value)))}
-              onFocus={seleccionarAlEnfocar}
-            />
-          </label>
-        )}
+              {nivel === 4 && (
+                <label>
+                  Horas estimadas por encima de 3 h
+                  <input
+                    type="number"
+                    min={0}
+                    step="0.5"
+                    value={g.horasAdicionales}
+                    onChange={(e) =>
+                      actualizar(i, 'horasAdicionales', Math.max(0, Number(e.target.value)))
+                    }
+                    onFocus={seleccionarAlEnfocar}
+                  />
+                </label>
+              )}
 
-        <label>
-          Precio manual (opcional, € — sustituye al del nivel)
-          <input
-            type="number"
-            min={0}
-            step="0.01"
-            value={datos.precioManual ?? ''}
-            placeholder="Automático por nivel"
-            onChange={(e) =>
-              actualizar('precioManual', e.target.value === '' ? null : Number(e.target.value))
-            }
-            onFocus={seleccionarAlEnfocar}
-          />
-        </label>
+              <label>
+                Precio manual (opcional, € — sustituye al del nivel)
+                <input
+                  type="number"
+                  min={0}
+                  step="0.01"
+                  value={g.precioManual ?? ''}
+                  placeholder="Automático por nivel"
+                  onChange={(e) =>
+                    actualizar(i, 'precioManual', e.target.value === '' ? null : Number(e.target.value))
+                  }
+                  onFocus={seleccionarAlEnfocar}
+                />
+              </label>
+
+              {golpes.length > 1 && (
+                <button type="button" className="boton-secundario" onClick={() => quitarGolpe(i)}>
+                  Quitar golpe
+                </button>
+              )}
+            </fieldset>
+          )
+        })}
+
+        <button type="button" className="boton-secundario" onClick={anadirGolpe}>
+          + Añadir otro golpe
+        </button>
 
         <p className="nota-campo">
-          Subtotal: <strong>{formatearEuros(subtotal)}</strong>
+          Subtotal de la pieza: <strong>{formatearEuros(subtotalPieza)}</strong>
         </p>
 
         <div className="acciones-lista">
-          <button type="button" onClick={guardar}>
+          <button type="button" disabled={golpes.length === 0} onClick={guardar}>
             Guardar pieza
           </button>
           <button type="button" className="boton-secundario" onClick={onCerrar}>

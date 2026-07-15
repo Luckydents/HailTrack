@@ -13,25 +13,17 @@ const NIVEL_BASE: Record<TamanoGolpe, Nivel> = {
   muy_grande: 4,
 }
 
-function subir(nivel: Nivel): Nivel {
-  return Math.min(4, nivel + 1) as Nivel
-}
-
 // El nivel sugerido a partir de criterios objetivos. El técnico puede cambiarlo
-// a mano en el modal ("el tiempo manda"), esto solo propone.
+// a mano en el modal ("el tiempo manda"), esto solo propone. Cada golpe se
+// itemiza por separado, así que el nivel se calcula golpe a golpe.
 export function calcularNivelSugerido(args: {
   tamano: TamanoGolpe
   clavado: boolean
-  numGolpes: number
 }): Nivel {
   let nivel = NIVEL_BASE[args.tamano]
 
   // N1 exige "no clavado": si está clavado, sube a N2.
   if (args.clavado && nivel === 1) nivel = 2
-
-  // Varios golpes en la misma pieza suman tiempo y elevan el nivel. N1 admite
-  // hasta 3 golpes sencillos; a partir de 4 sube un nivel.
-  if (args.numGolpes > 3) nivel = subir(nivel)
 
   return nivel
 }

@@ -221,13 +221,12 @@ async function construirPresupuestoPdf(
     autoTable(doc, {
       startY: y,
       margin: { left: margen, right: margen },
-      head: [['Pieza', 'Nivel', 'Tamaño', 'Clavado', 'Nº', 'Subtotal']],
+      head: [['Pieza', 'Nivel', 'Tamaño', 'Clavado', 'Subtotal']],
       body: lineas.map((l) => [
         l.panel,
         l.nivel != null ? `N${l.nivel}` : '',
         etiquetaTamano(l.tamano),
         l.clavado ? 'Sí' : '',
-        l.num_golpes ?? '',
         formatearEuros(l.subtotal_panel),
       ]),
       styles: { fontSize: 8, textColor: TEXTO, lineColor: BORDE },

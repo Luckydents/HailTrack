@@ -4,7 +4,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { formatearEuros } from '../lib/calculo'
 import { GRUPOS_PANELES, PANELES_CON_ID } from '../lib/paneles'
 import { ModalDanosPanel, type DanosPanel } from './ModalDanosPanel'
-import { ModalGolpesColisiones, subtotalGolpe, type GolpeColision } from './ModalGolpesColisiones'
+import { ModalGolpesColisiones, subtotalGolpe, type Golpe, type PiezaGolpes } from './ModalGolpesColisiones'
 import { Modal } from './Modal'
 import {
   calcularSubtotalPanel,
@@ -36,18 +36,33 @@ function lineaADano(l: PresupuestoLinea): DanosPanel {
   }
 }
 
-function lineaAGolpe(l: PresupuestoLinea): GolpeColision {
+function lineaAGolpe(l: PresupuestoLinea): Golpe {
   const golpe = {
-    panel: l.panel,
-    tamano: (l.tamano ?? 'pequeno') as GolpeColision['tamano'],
+    tamano: (l.tamano ?? 'pequeno') as Golpe['tamano'],
     clavado: l.clavado ?? false,
-    numGolpes: l.num_golpes ?? 1,
-    acceso: (l.acceso ?? 'buen_acceso') as GolpeColision['acceso'],
-    nivel: (l.nivel ?? 1) as GolpeColision['nivel'],
+    acceso: (l.acceso ?? 'buen_acceso') as Golpe['acceso'],
+    nivel: (l.nivel ?? 1) as Golpe['nivel'],
     horasAdicionales: l.horas_adicionales ?? 0,
     precioManual: l.precio_manual,
   }
   return { ...golpe, subtotal: subtotalGolpe(golpe) }
+}
+
+// Las líneas de golpes/colisiones (una por golpe) se agrupan por pieza (panel).
+function agruparPiezas(lineas: PresupuestoLinea[]): Record<string, PiezaGolpes> {
+  const piezas: Record<string, PiezaGolpes> = {}
+  for (const l of lineas) {
+    if (l.nivel == null) continue
+    const id = idDePanel(l.panel)
+    const golpe = lineaAGolpe(l)
+    if (piezas[id]) {
+      piezas[id].golpes.push(golpe)
+      piezas[id].subtotal += golpe.subtotal
+    } else {
+      piezas[id] = { panel: l.panel, golpes: [golpe], subtotal: golpe.subtotal }
+    }
+  }
+  return piezas
 }
 
 interface Props {
@@ -68,13 +83,9 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
     }
     return inicial
   })
-  const [golpes, setGolpes] = useState<Record<string, GolpeColision>>(() => {
-    const inicial: Record<string, GolpeColision> = {}
-    for (const l of lineasIniciales) {
-      if (l.nivel != null) inicial[idDePanel(l.panel)] = lineaAGolpe(l)
-    }
-    return inicial
-  })
+  const [golpes, setGolpes] = useState<Record<string, PiezaGolpes>>(() =>
+    agruparPiezas(lineasIniciales)
+  )
   const [panelAbierto, setPanelAbierto] = useState<string | null>(null)
   const [desmontaje, setDesmontaje] = useState(presupuesto.total_desmontaje)
   const [descuentoPct, setDescuentoPct] = useState(presupuesto.descuento_pct)
@@ -107,11 +118,11 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
       tarifaHora
     )
   )
-  const lineasGolpes = Object.values(golpes)
+  const piezasGolpes = Object.values(golpes)
 
   const totalPresupuesto = esGranizo
     ? subtotales.reduce((a, b) => a + b, 0)
-    : lineasGolpes.reduce((a, g) => a + g.subtotal, 0)
+    : piezasGolpes.reduce((a, p) => a + p.subtotal, 0)
   const totalBruto = totalPresupuesto + desmontaje
   const importeDescuento = totalBruto * (descuentoPct / 100)
   const totalFacturar = totalBruto - importeDescuento
@@ -132,8 +143,15 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
     setPanelAbierto(null)
   }
 
-  function guardarGolpe(g: GolpeColision) {
-    if (panelAbierto) setGolpes((prev) => ({ ...prev, [panelAbierto]: g }))
+  function guardarGolpe(pieza: PiezaGolpes) {
+    if (panelAbierto) {
+      setGolpes((prev) => {
+        const siguiente = { ...prev }
+        if (pieza.golpes.length === 0) delete siguiente[panelAbierto]
+        else siguiente[panelAbierto] = pieza
+        return siguiente
+      })
+    }
     setPanelAbierto(null)
   }
 
@@ -174,18 +192,19 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
           factor_pegamento: l.pegamento,
           subtotal_panel: subtotales[i],
         }))
-      : lineasGolpes.map((g) => ({
-          presupuesto_id: presupuesto.id,
-          panel: g.panel,
-          nivel: g.nivel,
-          tamano: g.tamano,
-          clavado: g.clavado,
-          num_golpes: g.numGolpes,
-          acceso: g.acceso,
-          horas_adicionales: g.horasAdicionales,
-          precio_manual: g.precioManual,
-          subtotal_panel: g.subtotal,
-        }))
+      : piezasGolpes.flatMap((p) =>
+          p.golpes.map((g) => ({
+            presupuesto_id: presupuesto.id,
+            panel: p.panel,
+            nivel: g.nivel,
+            tamano: g.tamano,
+            clavado: g.clavado,
+            acceso: g.acceso,
+            horas_adicionales: g.horasAdicionales,
+            precio_manual: g.precioManual,
+            subtotal_panel: g.subtotal,
+          }))
+        )
 
     const { error: errorLineas } = await supabase.from('presupuesto_lineas').insert(filas)
 
@@ -248,7 +267,8 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
                       )}
                       {!esGranizo && g && (
                         <span className="nota-campo">
-                          N{g.nivel} · {formatearEuros(g.subtotal)}
+                          {g.golpes.length} {g.golpes.length === 1 ? 'golpe' : 'golpes'} ·{' '}
+                          {formatearEuros(g.subtotal)}
                         </span>
                       )}
                     </button>
