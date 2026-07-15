@@ -3,7 +3,13 @@ import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { uuid } from '../lib/uuid'
 import { formatearEuros } from '../lib/calculo'
-import { exportarPresupuestoPdf } from '../lib/exportarPresupuestoPdf'
+import {
+  exportarPresupuestoPdf,
+  previsualizarPresupuestoPdf,
+  archivoPresupuestoPdf,
+  compartirArchivoPdf,
+} from '../lib/exportarPresupuestoPdf'
+import { PdfPreviewModal } from '../components/PdfPreviewModal'
 import type { EstadoPresupuesto, EstadoTrabajo, Presupuesto, Profile } from '../lib/tipos'
 
 // El presupuesto llega con su vehículo unido y con las reparaciones que ese
@@ -61,6 +67,9 @@ export function Presupuestos() {
   const [ordenAsc, setOrdenAsc] = useState(false)
   const [creandoId, setCreandoId] = useState<string | null>(null)
   const [exportandoId, setExportandoId] = useState<string | null>(null)
+  const [vista, setVista] = useState<{ p: PresupuestoConReparacion; url: string; archivo: File } | null>(
+    null
+  )
 
   useEffect(() => {
     cargar()
@@ -104,23 +113,61 @@ export function Presupuestos() {
     navigate(`/reparaciones/${nuevaId}`)
   }
 
+  async function datosPdf(p: PresupuestoConReparacion) {
+    const [{ data: lineas }, { data: perfilCreador }] = await Promise.all([
+      supabase.from('presupuesto_lineas').select('*').eq('presupuesto_id', p.id),
+      supabase.from('profiles').select('*').eq('id', p.creado_por).maybeSingle(),
+    ])
+    const coche = p.vehiculos ?? { marca: null, modelo: null, matricula: null, color: null }
+    return { lineas: lineas ?? [], perfilCreador: (perfilCreador as Profile) ?? null, coche }
+  }
+
   async function descargarPdf(e: MouseEvent, p: PresupuestoConReparacion) {
     e.preventDefault()
     e.stopPropagation()
     setExportandoId(p.id)
-    const [{ data: lineasGuardadas }, { data: perfilCreador }] = await Promise.all([
-      supabase.from('presupuesto_lineas').select('*').eq('presupuesto_id', p.id),
-      supabase.from('profiles').select('*').eq('id', p.creado_por).maybeSingle(),
-    ])
-    await exportarPresupuestoPdf(
-      p,
-      lineasGuardadas ?? [],
-      p.vehiculos ?? { marca: null, modelo: null, matricula: null, color: null },
-      null,
-      (perfilCreador as Profile) ?? null,
-      false
-    )
+    const { lineas, perfilCreador, coche } = await datosPdf(p)
+    await exportarPresupuestoPdf(p, lineas, coche, null, perfilCreador, false)
     setExportandoId(null)
+  }
+
+  // Genera el PDF, lo previsualiza y deja listo el archivo para compartir.
+  async function verPdf(e: MouseEvent, p: PresupuestoConReparacion) {
+    e.preventDefault()
+    e.stopPropagation()
+    setExportandoId(p.id)
+    const { lineas, perfilCreador, coche } = await datosPdf(p)
+    const [url, archivo] = await Promise.all([
+      previsualizarPresupuestoPdf(p, lineas, coche, null, perfilCreador, false),
+      archivoPresupuestoPdf(p, lineas, coche, null, perfilCreador, false),
+    ])
+    setExportandoId(null)
+    setVista({ p, url, archivo })
+  }
+
+  function descargarArchivo(archivo: File) {
+    const url = URL.createObjectURL(archivo)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = archivo.name
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
+  async function compartirPdf(e: MouseEvent, p: PresupuestoConReparacion) {
+    e.preventDefault()
+    e.stopPropagation()
+    setExportandoId(p.id)
+    const { lineas, perfilCreador, coche } = await datosPdf(p)
+    const archivo = await archivoPresupuestoPdf(p, lineas, coche, null, perfilCreador, false)
+    setExportandoId(null)
+    const compartido = await compartirArchivoPdf(archivo, `Presupuesto ${p.num_presupuesto}`)
+    if (!compartido) descargarArchivo(archivo)
+  }
+
+  function cerrarVista() {
+    if (vista) URL.revokeObjectURL(vista.url)
+    setVista(null)
   }
 
   function alternarOrden(columna: OrdenColumna) {
@@ -225,9 +272,25 @@ export function Presupuestos() {
                   type="button"
                   className="boton-secundario boton-pequeno"
                   disabled={exportandoId === p.id}
+                  onClick={(e) => verPdf(e, p)}
+                >
+                  {exportandoId === p.id ? 'Generando...' : 'Ver presupuesto'}
+                </button>
+                <button
+                  type="button"
+                  className="boton-secundario boton-pequeno"
+                  disabled={exportandoId === p.id}
                   onClick={(e) => descargarPdf(e, p)}
                 >
                   {exportandoId === p.id ? 'Generando...' : 'Descargar PDF'}
+                </button>
+                <button
+                  type="button"
+                  className="boton-secundario boton-pequeno"
+                  disabled={exportandoId === p.id}
+                  onClick={(e) => compartirPdf(e, p)}
+                >
+                  Compartir
                 </button>
                 {(p.vehiculos?.reparaciones?.length ?? 0) === 0 && (
                   <button
@@ -243,6 +306,16 @@ export function Presupuestos() {
             </Link>
           ))}
         </div>
+      )}
+
+      {vista && (
+        <PdfPreviewModal
+          url={vista.url}
+          archivo={vista.archivo}
+          titulo={`Presupuesto ${vista.p.num_presupuesto}`}
+          onCerrar={cerrarVista}
+          onDescargar={() => descargarArchivo(vista.archivo)}
+        />
       )}
     </div>
   )

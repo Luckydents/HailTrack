@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { compartirArchivoPdf } from '../lib/exportarPresupuestoPdf'
 
 interface Props {
   url: string
@@ -8,13 +9,6 @@ interface Props {
   // El PDF ya generado. Sin él no hay nada que pasarle a la hoja de compartir.
   archivo?: File | null
   titulo?: string
-}
-
-// La hoja nativa (guardar en Archivos, WhatsApp, correo...) solo existe en
-// móvil. En escritorio no hay API, así que Compartir se comporta como Descargar.
-function puedeCompartir(archivo: File | null | undefined): archivo is File {
-  if (!archivo) return false
-  return typeof navigator.canShare === 'function' && navigator.canShare({ files: [archivo] })
 }
 
 // Se renderiza a <canvas> con pdf.js en vez de un <iframe> con el visor
@@ -32,15 +26,12 @@ export function PdfPreviewModal({
   const [error, setError] = useState<string | null>(null)
 
   async function compartir() {
-    if (!puedeCompartir(archivo)) {
-      onDescargar()
-      return
+    if (archivo) {
+      const compartido = await compartirArchivoPdf(archivo, titulo)
+      if (compartido) return
     }
-    try {
-      await navigator.share({ files: [archivo], title: titulo })
-    } catch {
-      // El usuario cerró la hoja de compartir: no es un error que mostrar.
-    }
+    // Sin soporte de compartir (o sin archivo): se descarga.
+    onDescargar()
   }
 
   useEffect(() => {
