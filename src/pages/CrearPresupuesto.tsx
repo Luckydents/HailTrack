@@ -7,6 +7,7 @@ import { CamposDatosVehiculo } from '../components/CamposDatosVehiculo'
 import { CampoFotoLateralPendiente } from '../components/CampoFotoLateralPendiente'
 import { SelectorColaboradora } from '../components/SelectorColaboradora'
 import { ModalDanosPanel, type DanosPanel } from '../components/ModalDanosPanel'
+import { ModalGolpesColisiones, type GolpeColision } from '../components/ModalGolpesColisiones'
 import { exportarPresupuestoPdf, previsualizarPresupuestoPdf } from '../lib/exportarPresupuestoPdf'
 import { PdfPreviewModal } from '../components/PdfPreviewModal'
 import { extraerDatosCoche } from '../lib/extraerDatosCoche'
@@ -44,6 +45,7 @@ export function CrearPresupuesto() {
   const [paso, setPaso] = useState<Paso>(1)
 
   const [datos, setDatos] = useState<ReparacionFormulario>(reparacionVacia())
+  const esGranizo = datos.tipo_trabajo === 'Granizo'
   const [porcentajeManual, setPorcentajeManual] = useState(false)
   const [clienteEntidad, setClienteEntidad] = useState<Entidad | null>(null)
   // La fila de "vehiculos" todavía no existe, así que no se puede insertar en
@@ -56,6 +58,7 @@ export function CrearPresupuesto() {
 
   const [matriz, setMatriz] = useState<FilaMatriz[]>([])
   const [danos, setDanos] = useState<Record<string, DanosPanel>>({})
+  const [golpes, setGolpes] = useState<Record<string, GolpeColision>>({})
   const [panelAbierto, setPanelAbierto] = useState<string | null>(null)
   const [desmontaje, setDesmontaje] = useState(0)
   const [descuentoPct, setDescuentoPct] = useState(0)
@@ -137,24 +140,36 @@ export function CrearPresupuesto() {
       tarifaHora
     )
   )
-  const totalPresupuesto = subtotales.reduce((a, b) => a + b, 0)
+  const lineasGolpes = Object.values(golpes)
+
+  const totalPresupuesto = esGranizo
+    ? subtotales.reduce((a, b) => a + b, 0)
+    : lineasGolpes.reduce((a, g) => a + g.subtotal, 0)
+
   const totalBruto = totalPresupuesto + desmontaje
   const importeDescuento = totalBruto * (descuentoPct / 100)
   const totalFacturar = totalBruto - importeDescuento
-  const totalHoras = lineas.reduce(
-    (acc, l) =>
-      acc +
-      horasPorPanel(matriz, 'S', l.golpesS) +
-      horasPorPanel(matriz, 'M', l.golpesM) +
-      horasPorPanel(matriz, 'L', l.golpesL) +
-      horasPorPanel(matriz, 'XL', l.golpesXl),
-    0
-  )
+  const totalHoras = esGranizo
+    ? lineas.reduce(
+        (acc, l) =>
+          acc +
+          horasPorPanel(matriz, 'S', l.golpesS) +
+          horasPorPanel(matriz, 'M', l.golpesM) +
+          horasPorPanel(matriz, 'L', l.golpesL) +
+          horasPorPanel(matriz, 'XL', l.golpesXl),
+        0
+      )
+    : 0
 
   const faltaCliente = !datos.cliente_id
 
   function guardarDano(datosDano: DanosPanel) {
     if (panelAbierto) setDanos((prev) => ({ ...prev, [panelAbierto]: datosDano }))
+    setPanelAbierto(null)
+  }
+
+  function guardarGolpe(g: GolpeColision) {
+    if (panelAbierto) setGolpes((prev) => ({ ...prev, [panelAbierto]: g }))
     setPanelAbierto(null)
   }
 
@@ -209,6 +224,7 @@ export function CrearPresupuesto() {
         cliente_id: datos.cliente_id,
         empresa_id: datos.empresa_id,
         campana: datos.campana,
+        tipo_trabajo: datos.tipo_trabajo,
         tarifa_hora: tarifaHora,
         total_horas: totalHoras,
         total_desmontaje: desmontaje,
@@ -226,18 +242,31 @@ export function CrearPresupuesto() {
       return
     }
 
-    const filas = lineas.map((l, i) => ({
-      presupuesto_id: presupuesto.id,
-      panel: l.panel,
-      golpes_s: l.golpesS,
-      golpes_m: l.golpesM,
-      golpes_l: l.golpesL,
-      golpes_xl: l.golpesXl,
-      factor_aluminum: l.aluminum,
-      factor_push_to_paint: l.pushToPaint,
-      factor_pegamento: l.pegamento,
-      subtotal_panel: subtotales[i],
-    }))
+    const filas: Record<string, unknown>[] = esGranizo
+      ? lineas.map((l, i) => ({
+          presupuesto_id: presupuesto.id,
+          panel: l.panel,
+          golpes_s: l.golpesS,
+          golpes_m: l.golpesM,
+          golpes_l: l.golpesL,
+          golpes_xl: l.golpesXl,
+          factor_aluminum: l.aluminum,
+          factor_push_to_paint: l.pushToPaint,
+          factor_pegamento: l.pegamento,
+          subtotal_panel: subtotales[i],
+        }))
+      : lineasGolpes.map((g) => ({
+          presupuesto_id: presupuesto.id,
+          panel: g.panel,
+          nivel: g.nivel,
+          tamano: g.tamano,
+          clavado: g.clavado,
+          num_golpes: g.numGolpes,
+          acceso: g.acceso,
+          horas_adicionales: g.horasAdicionales,
+          precio_manual: g.precioManual,
+          subtotal_panel: g.subtotal,
+        }))
 
     const { error: errorLineas } = await supabase.from('presupuesto_lineas').insert(filas)
 
@@ -372,15 +401,17 @@ export function CrearPresupuesto() {
                   {grupo.paneles.map((nombre) => {
                     const id = `${grupo.vista}::${nombre}`
                     const d = danos[id]
+                    const g = golpes[id]
+                    const activo = esGranizo ? !!d : !!g
                     return (
                       <button
                         key={id}
                         type="button"
-                        className={d ? 'panel-boton activo' : 'panel-boton'}
+                        className={activo ? 'panel-boton activo' : 'panel-boton'}
                         onClick={() => setPanelAbierto(id)}
                       >
                         <span>{nombre}</span>
-                        {d && (
+                        {esGranizo && d && (
                           <span className="nota-campo">
                             {totalGolpes(d)} golpes ·{' '}
                             {formatearEuros(
@@ -392,6 +423,11 @@ export function CrearPresupuesto() {
                                 tarifaHora
                               )
                             )}
+                          </span>
+                        )}
+                        {!esGranizo && g && (
+                          <span className="nota-campo">
+                            N{g.nivel} · {formatearEuros(g.subtotal)}
                           </span>
                         )}
                       </button>
@@ -415,7 +451,7 @@ export function CrearPresupuesto() {
             </button>
           </div>
 
-          {panelAbierto && (
+          {panelAbierto && esGranizo && (
             <ModalDanosPanel
               panel={PANELES_CON_ID.find((p) => p.id === panelAbierto)?.nombre ?? ''}
               matriz={matriz}
@@ -423,6 +459,14 @@ export function CrearPresupuesto() {
               tarifaHora={tarifaHora}
               valorInicial={danos[panelAbierto] ?? null}
               onGuardar={guardarDano}
+              onCerrar={() => setPanelAbierto(null)}
+            />
+          )}
+          {panelAbierto && !esGranizo && (
+            <ModalGolpesColisiones
+              panel={PANELES_CON_ID.find((p) => p.id === panelAbierto)?.nombre ?? ''}
+              valorInicial={golpes[panelAbierto] ?? null}
+              onGuardar={guardarGolpe}
               onCerrar={() => setPanelAbierto(null)}
             />
           )}
@@ -446,63 +490,97 @@ export function CrearPresupuesto() {
           </fieldset>
 
           <fieldset>
-            <legend>Paneles</legend>
-            {lineas.length === 0 ? (
-              <p className="nota-campo">No se ha añadido ningún daño.</p>
-            ) : (
-              <div className="tabla-scroll">
-                <table className="tabla-empresas">
-                  <thead>
-                    <tr>
-                      <th>Panel</th>
-                      <th>S</th>
-                      <th>M</th>
-                      <th>L</th>
-                      <th>XL</th>
-                      <th>Factor</th>
-                      <th>Subtotal</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {lineas.map((l, i) => (
-                      <tr key={l.panel}>
-                        <td>{l.panel}</td>
-                        <td>{l.golpesS || ''}</td>
-                        <td>{l.golpesM || ''}</td>
-                        <td>{l.golpesL || ''}</td>
-                        <td>{l.golpesXl || ''}</td>
-                        <td>
-                          {[l.aluminum && 'ALU', l.pushToPaint && 'PTP', l.pegamento && 'GPR']
-                            .filter(Boolean)
-                            .join(' ')}
-                        </td>
-                        <td>{formatearEuros(subtotales[i])}</td>
+            <legend>{esGranizo ? 'Paneles' : 'Piezas'}</legend>
+            {esGranizo &&
+              (lineas.length === 0 ? (
+                <p className="nota-campo">No se ha añadido ningún daño.</p>
+              ) : (
+                <div className="tabla-scroll">
+                  <table className="tabla-empresas">
+                    <thead>
+                      <tr>
+                        <th>Panel</th>
+                        <th>S</th>
+                        <th>M</th>
+                        <th>L</th>
+                        <th>XL</th>
+                        <th>Factor</th>
+                        <th>Subtotal</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
+                    </thead>
+                    <tbody>
+                      {lineas.map((l, i) => (
+                        <tr key={l.panel}>
+                          <td>{l.panel}</td>
+                          <td>{l.golpesS || ''}</td>
+                          <td>{l.golpesM || ''}</td>
+                          <td>{l.golpesL || ''}</td>
+                          <td>{l.golpesXl || ''}</td>
+                          <td>
+                            {[l.aluminum && 'ALU', l.pushToPaint && 'PTP', l.pegamento && 'GPR']
+                              .filter(Boolean)
+                              .join(' ')}
+                          </td>
+                          <td>{formatearEuros(subtotales[i])}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ))}
+            {!esGranizo &&
+              (lineasGolpes.length === 0 ? (
+                <p className="nota-campo">No se ha añadido ninguna pieza.</p>
+              ) : (
+                <div className="tabla-scroll">
+                  <table className="tabla-empresas">
+                    <thead>
+                      <tr>
+                        <th>Pieza</th>
+                        <th>Nivel</th>
+                        <th>Tamaño</th>
+                        <th>Clavado</th>
+                        <th>Nº</th>
+                        <th>Subtotal</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {lineasGolpes.map((g) => (
+                        <tr key={g.panel}>
+                          <td>{g.panel}</td>
+                          <td>N{g.nivel}</td>
+                          <td>{g.tamano}</td>
+                          <td>{g.clavado ? 'Sí' : ''}</td>
+                          <td>{g.numGolpes}</td>
+                          <td>{formatearEuros(g.subtotal)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ))}
           </fieldset>
 
-          <fieldset>
-            <legend>Tarifa</legend>
-            <label>
-              Precio por hora (€)
-              <input
-                type="number"
-                step="0.01"
-                min={0}
-                value={tarifaHora}
-                onChange={(e) => setTarifaElegida(Number(e.target.value))}
-                onFocus={(e) => e.target.select()}
-              />
-            </label>
-            <p className="nota-campo">
-              Los precios de todos los paneles se recalculan al cambiarla. Por defecto se usa la
-              tarifa de tu perfil.
-            </p>
-          </fieldset>
+          {esGranizo && (
+            <fieldset>
+              <legend>Tarifa</legend>
+              <label>
+                Precio por hora (€)
+                <input
+                  type="number"
+                  step="0.01"
+                  min={0}
+                  value={tarifaHora}
+                  onChange={(e) => setTarifaElegida(Number(e.target.value))}
+                  onFocus={(e) => e.target.select()}
+                />
+              </label>
+              <p className="nota-campo">
+                Los precios de todos los paneles se recalculan al cambiarla. Por defecto se usa la
+                tarifa de tu perfil.
+              </p>
+            </fieldset>
+          )}
 
           <fieldset>
             <legend>Desmontaje</legend>
