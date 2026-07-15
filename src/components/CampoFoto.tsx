@@ -12,6 +12,8 @@ interface Props {
   soloLectura?: boolean
   onSubido: (ruta: string) => void
   carpetaBase?: string
+  // Si se pasa, aparece un botón "Eliminar" bajo la foto cuando hay una.
+  onEliminar?: () => void
 }
 
 export function CampoFoto({
@@ -23,6 +25,7 @@ export function CampoFoto({
   soloLectura = false,
   onSubido,
   carpetaBase = 'reparaciones',
+  onEliminar,
 }: Props) {
   const [urlVista, setUrlVista] = useState<string | null>(null)
   const [subiendo, setSubiendo] = useState(false)
@@ -68,6 +71,12 @@ export function CampoFoto({
         previewUrl={urlVista}
         esPdf={esPdf}
       />
+
+      {!soloLectura && ruta && onEliminar && (
+        <button type="button" className="boton-enlace" onClick={onEliminar}>
+          Eliminar
+        </button>
+      )}
 
       {subiendo && <span className="nota-campo">Subiendo...</span>}
       {error && <p className="mensaje-error">{error}</p>}

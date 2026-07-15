@@ -135,10 +135,12 @@ function CampoVideoGolpe({
   ruta,
   carpeta,
   onSubido,
+  onEliminar,
 }: {
   ruta: string | null
   carpeta: string
   onSubido: (ruta: string) => void
+  onEliminar: () => void
 }) {
   const [urlVista, setUrlVista] = useState<string | null>(null)
   const [subiendo, setSubiendo] = useState(false)
@@ -173,6 +175,11 @@ function CampoVideoGolpe({
         <video src={urlVista} controls className="miniatura-foto-pequena" style={{ maxWidth: '100%' }} />
       )}
       <CampoArchivo accept={{ 'video/*': [] }} disabled={subiendo} onArchivo={handleArchivo} />
+      {ruta && (
+        <button type="button" className="boton-enlace" onClick={onEliminar}>
+          Eliminar
+        </button>
+      )}
       {subiendo && <span className="nota-campo">Subiendo...</span>}
       {error && <p className="mensaje-error">{error}</p>}
     </div>
@@ -434,6 +441,7 @@ export function ModalGolpesColisiones({ panel, carpetaId, valorInicial, onGuarda
                     carpetaId={`${carpetaId}/golpes/${g.id}`}
                     nombreArchivo="foto1"
                     onSubido={(r) => actualizar(i, 'foto1Url', r)}
+                    onEliminar={() => quitarMedia(i, 'foto1Url')}
                   />
                   <CampoFoto
                     label="Foto 2"
@@ -442,44 +450,15 @@ export function ModalGolpesColisiones({ panel, carpetaId, valorInicial, onGuarda
                     carpetaId={`${carpetaId}/golpes/${g.id}`}
                     nombreArchivo="foto2"
                     onSubido={(r) => actualizar(i, 'foto2Url', r)}
+                    onEliminar={() => quitarMedia(i, 'foto2Url')}
                   />
                   <CampoVideoGolpe
                     ruta={g.videoUrl}
                     carpeta={`presupuestos/${carpetaId}/golpes/${g.id}`}
                     onSubido={(r) => actualizar(i, 'videoUrl', r)}
+                    onEliminar={() => quitarMedia(i, 'videoUrl')}
                   />
                 </div>
-                {(g.foto1Url || g.foto2Url || g.videoUrl) && (
-                  <div className="acciones-lista">
-                    {g.foto1Url && (
-                      <button
-                        type="button"
-                        className="boton-secundario boton-pequeno"
-                        onClick={() => quitarMedia(i, 'foto1Url')}
-                      >
-                        Quitar foto 1
-                      </button>
-                    )}
-                    {g.foto2Url && (
-                      <button
-                        type="button"
-                        className="boton-secundario boton-pequeno"
-                        onClick={() => quitarMedia(i, 'foto2Url')}
-                      >
-                        Quitar foto 2
-                      </button>
-                    )}
-                    {g.videoUrl && (
-                      <button
-                        type="button"
-                        className="boton-secundario boton-pequeno"
-                        onClick={() => quitarMedia(i, 'videoUrl')}
-                      >
-                        Quitar vídeo
-                      </button>
-                    )}
-                  </div>
-                )}
               </fieldset>
 
               {golpes.length > 1 && (
