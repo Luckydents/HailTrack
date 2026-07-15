@@ -4,6 +4,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { formatearEuros } from '../lib/calculo'
 import { GRUPOS_PANELES, PANELES_CON_ID } from '../lib/paneles'
 import { ModalDanosPanel, type DanosPanel } from './ModalDanosPanel'
+import { ModalGolpesColisiones, subtotalGolpe, type GolpeColision } from './ModalGolpesColisiones'
 import { Modal } from './Modal'
 import {
   calcularSubtotalPanel,
@@ -35,6 +36,20 @@ function lineaADano(l: PresupuestoLinea): DanosPanel {
   }
 }
 
+function lineaAGolpe(l: PresupuestoLinea): GolpeColision {
+  const golpe = {
+    panel: l.panel,
+    tamano: (l.tamano ?? 'pequeno') as GolpeColision['tamano'],
+    clavado: l.clavado ?? false,
+    numGolpes: l.num_golpes ?? 1,
+    acceso: (l.acceso ?? 'buen_acceso') as GolpeColision['acceso'],
+    nivel: (l.nivel ?? 1) as GolpeColision['nivel'],
+    horasAdicionales: l.horas_adicionales ?? 0,
+    precioManual: l.precio_manual,
+  }
+  return { ...golpe, subtotal: subtotalGolpe(golpe) }
+}
+
 interface Props {
   presupuesto: Presupuesto
   lineasIniciales: PresupuestoLinea[]
@@ -45,9 +60,19 @@ interface Props {
 export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardado, onCerrar }: Props) {
   const { profile } = useAuth()
   const [matriz, setMatriz] = useState<FilaMatriz[]>([])
+  const esGranizo = presupuesto.tipo_trabajo === 'Granizo'
   const [danos, setDanos] = useState<Record<string, DanosPanel>>(() => {
     const inicial: Record<string, DanosPanel> = {}
-    for (const l of lineasIniciales) inicial[idDePanel(l.panel)] = lineaADano(l)
+    for (const l of lineasIniciales) {
+      if (l.nivel == null) inicial[idDePanel(l.panel)] = lineaADano(l)
+    }
+    return inicial
+  })
+  const [golpes, setGolpes] = useState<Record<string, GolpeColision>>(() => {
+    const inicial: Record<string, GolpeColision> = {}
+    for (const l of lineasIniciales) {
+      if (l.nivel != null) inicial[idDePanel(l.panel)] = lineaAGolpe(l)
+    }
     return inicial
   })
   const [panelAbierto, setPanelAbierto] = useState<string | null>(null)
@@ -72,8 +97,8 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
     pegamento: profile?.factor_pegamento ?? 1.15,
   }
 
-  const lineas = Object.values(danos)
-  const subtotales = lineas.map((l) =>
+  const lineasGranizo = Object.values(danos)
+  const subtotales = lineasGranizo.map((l) =>
     calcularSubtotalPanel(
       matriz,
       { s: l.golpesS, m: l.golpesM, l: l.golpesL, xl: l.golpesXl },
@@ -82,22 +107,33 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
       tarifaHora
     )
   )
-  const totalPresupuesto = subtotales.reduce((a, b) => a + b, 0)
+  const lineasGolpes = Object.values(golpes)
+
+  const totalPresupuesto = esGranizo
+    ? subtotales.reduce((a, b) => a + b, 0)
+    : lineasGolpes.reduce((a, g) => a + g.subtotal, 0)
   const totalBruto = totalPresupuesto + desmontaje
   const importeDescuento = totalBruto * (descuentoPct / 100)
   const totalFacturar = totalBruto - importeDescuento
-  const totalHoras = lineas.reduce(
-    (acc, l) =>
-      acc +
-      horasPorPanel(matriz, 'S', l.golpesS) +
-      horasPorPanel(matriz, 'M', l.golpesM) +
-      horasPorPanel(matriz, 'L', l.golpesL) +
-      horasPorPanel(matriz, 'XL', l.golpesXl),
-    0
-  )
+  const totalHoras = esGranizo
+    ? lineasGranizo.reduce(
+        (acc, l) =>
+          acc +
+          horasPorPanel(matriz, 'S', l.golpesS) +
+          horasPorPanel(matriz, 'M', l.golpesM) +
+          horasPorPanel(matriz, 'L', l.golpesL) +
+          horasPorPanel(matriz, 'XL', l.golpesXl),
+        0
+      )
+    : 0
 
   function guardarDano(datosDano: DanosPanel) {
     if (panelAbierto) setDanos((prev) => ({ ...prev, [panelAbierto]: datosDano }))
+    setPanelAbierto(null)
+  }
+
+  function guardarGolpe(g: GolpeColision) {
+    if (panelAbierto) setGolpes((prev) => ({ ...prev, [panelAbierto]: g }))
     setPanelAbierto(null)
   }
 
@@ -125,18 +161,31 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
 
     await supabase.from('presupuesto_lineas').delete().eq('presupuesto_id', presupuesto.id)
 
-    const filas = lineas.map((l, i) => ({
-      presupuesto_id: presupuesto.id,
-      panel: l.panel,
-      golpes_s: l.golpesS,
-      golpes_m: l.golpesM,
-      golpes_l: l.golpesL,
-      golpes_xl: l.golpesXl,
-      factor_aluminum: l.aluminum,
-      factor_push_to_paint: l.pushToPaint,
-      factor_pegamento: l.pegamento,
-      subtotal_panel: subtotales[i],
-    }))
+    const filas: Record<string, unknown>[] = esGranizo
+      ? lineasGranizo.map((l, i) => ({
+          presupuesto_id: presupuesto.id,
+          panel: l.panel,
+          golpes_s: l.golpesS,
+          golpes_m: l.golpesM,
+          golpes_l: l.golpesL,
+          golpes_xl: l.golpesXl,
+          factor_aluminum: l.aluminum,
+          factor_push_to_paint: l.pushToPaint,
+          factor_pegamento: l.pegamento,
+          subtotal_panel: subtotales[i],
+        }))
+      : lineasGolpes.map((g) => ({
+          presupuesto_id: presupuesto.id,
+          panel: g.panel,
+          nivel: g.nivel,
+          tamano: g.tamano,
+          clavado: g.clavado,
+          num_golpes: g.numGolpes,
+          acceso: g.acceso,
+          horas_adicionales: g.horasAdicionales,
+          precio_manual: g.precioManual,
+          subtotal_panel: g.subtotal,
+        }))
 
     const { error: errorLineas } = await supabase.from('presupuesto_lineas').insert(filas)
 
@@ -174,15 +223,17 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
                 {grupo.paneles.map((nombre) => {
                   const id = `${grupo.vista}::${nombre}`
                   const d = danos[id]
+                  const g = golpes[id]
+                  const activo = esGranizo ? !!d : !!g
                   return (
                     <button
                       key={id}
                       type="button"
-                      className={d ? 'panel-boton activo' : 'panel-boton'}
+                      className={activo ? 'panel-boton activo' : 'panel-boton'}
                       onClick={() => setPanelAbierto(id)}
                     >
                       <span>{nombre}</span>
-                      {d && (
+                      {esGranizo && d && (
                         <span className="nota-campo">
                           {formatearEuros(
                             calcularSubtotalPanel(
@@ -195,6 +246,11 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
                           )}
                         </span>
                       )}
+                      {!esGranizo && g && (
+                        <span className="nota-campo">
+                          N{g.nivel} · {formatearEuros(g.subtotal)}
+                        </span>
+                      )}
                     </button>
                   )
                 })}
@@ -203,23 +259,25 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
           ))}
         </div>
 
-        <fieldset>
-          <legend>Tarifa</legend>
-          <label>
-            Precio por hora (€)
-            <input
-              type="number"
-              step="0.01"
-              min={0}
-              value={tarifaHora}
-              onChange={(e) => setTarifaHora(Number(e.target.value))}
-              onFocus={(e) => e.target.select()}
-            />
-          </label>
-          <p className="nota-campo">
-            Los precios de todos los paneles se recalculan al cambiarla.
-          </p>
-        </fieldset>
+        {esGranizo && (
+          <fieldset>
+            <legend>Tarifa</legend>
+            <label>
+              Precio por hora (€)
+              <input
+                type="number"
+                step="0.01"
+                min={0}
+                value={tarifaHora}
+                onChange={(e) => setTarifaHora(Number(e.target.value))}
+                onFocus={(e) => e.target.select()}
+              />
+            </label>
+            <p className="nota-campo">
+              Los precios de todos los paneles se recalculan al cambiarla.
+            </p>
+          </fieldset>
+        )}
 
         <fieldset>
           <legend>Desmontaje</legend>
@@ -266,7 +324,7 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
         </div>
       </div>
 
-      {panelAbierto && (
+      {panelAbierto && esGranizo && (
         <ModalDanosPanel
           panel={PANELES_CON_ID.find((p) => p.id === panelAbierto)?.nombre ?? ''}
           matriz={matriz}
@@ -274,6 +332,14 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
           tarifaHora={tarifaHora}
           valorInicial={danos[panelAbierto] ?? null}
           onGuardar={guardarDano}
+          onCerrar={() => setPanelAbierto(null)}
+        />
+      )}
+      {panelAbierto && !esGranizo && (
+        <ModalGolpesColisiones
+          panel={PANELES_CON_ID.find((p) => p.id === panelAbierto)?.nombre ?? ''}
+          valorInicial={golpes[panelAbierto] ?? null}
+          onGuardar={guardarGolpe}
           onCerrar={() => setPanelAbierto(null)}
         />
       )}
