@@ -42,6 +42,21 @@ function factoresAbreviados(l: PresupuestoLinea): string {
   return partes.join(' ')
 }
 
+function etiquetaTamano(tamano: string | null): string {
+  switch (tamano) {
+    case 'pequeno':
+      return 'Pequeño'
+    case 'mediano':
+      return 'Mediano'
+    case 'grande':
+      return 'Grande'
+    case 'muy_grande':
+      return 'Muy grande'
+    default:
+      return ''
+  }
+}
+
 function lineasDireccion(datosFiscales: Profile['datos_fiscales']): string[] {
   if (!datosFiscales) return []
   const { calle, codigo_postal, ciudad, provincia, pais } = datosFiscales
@@ -183,22 +198,42 @@ async function construirPresupuestoPdf(
 
   y = seccion('Desglose')
 
-  autoTable(doc, {
-    startY: y,
-    margin: { left: margen, right: margen },
-    head: [['Panel', 'S', 'M', 'L', 'XL', 'Factor', 'Subtotal']],
-    body: lineas.map((l) => [
-      l.panel,
-      l.golpes_s || '',
-      l.golpes_m || '',
-      l.golpes_l || '',
-      l.golpes_xl || '',
-      factoresAbreviados(l),
-      formatearEuros(l.subtotal_panel),
-    ]),
-    styles: { fontSize: 8, textColor: TEXTO, lineColor: BORDE },
-    headStyles: { fillColor: ACENTO, textColor: [255, 255, 255] },
-  })
+  const esGranizo = presupuesto.tipo_trabajo === 'Granizo'
+
+  if (esGranizo) {
+    autoTable(doc, {
+      startY: y,
+      margin: { left: margen, right: margen },
+      head: [['Panel', 'S', 'M', 'L', 'XL', 'Factor', 'Subtotal']],
+      body: lineas.map((l) => [
+        l.panel,
+        l.golpes_s || '',
+        l.golpes_m || '',
+        l.golpes_l || '',
+        l.golpes_xl || '',
+        factoresAbreviados(l),
+        formatearEuros(l.subtotal_panel),
+      ]),
+      styles: { fontSize: 8, textColor: TEXTO, lineColor: BORDE },
+      headStyles: { fillColor: ACENTO, textColor: [255, 255, 255] },
+    })
+  } else {
+    autoTable(doc, {
+      startY: y,
+      margin: { left: margen, right: margen },
+      head: [['Pieza', 'Nivel', 'Tamaño', 'Clavado', 'Nº', 'Subtotal']],
+      body: lineas.map((l) => [
+        l.panel,
+        l.nivel != null ? `N${l.nivel}` : '',
+        etiquetaTamano(l.tamano),
+        l.clavado ? 'Sí' : '',
+        l.num_golpes ?? '',
+        formatearEuros(l.subtotal_panel),
+      ]),
+      styles: { fontSize: 8, textColor: TEXTO, lineColor: BORDE },
+      headStyles: { fillColor: ACENTO, textColor: [255, 255, 255] },
+    })
+  }
 
   y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 8
 
