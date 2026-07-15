@@ -45,7 +45,6 @@ function totalGolpes(d: DanosPanel): number {
 export function CrearPresupuesto() {
   const navigate = useNavigate()
   const { profile } = useAuth()
-  const esEmpresa = profile?.rol === 'empresa'
 
   // Crear un presupuesto crea un VEHÍCULO y un PRESUPUESTO. Ya no crea ninguna
   // reparación: eso pasa solo cuando se pulsa "Crear ficha de reparación".
@@ -414,9 +413,7 @@ export function CrearPresupuesto() {
             setPorcentajeManual={setPorcentajeManual}
             contexto="presupuesto"
             extraDatosGenerales={
-              !esEmpresa ? (
-                <SelectorColaboradora valor={colaboradoraId} onCambiar={setColaboradoraId} />
-              ) : undefined
+              <SelectorColaboradora valor={colaboradoraId} onCambiar={setColaboradoraId} />
             }
             extraFotos={
               <div className="fotos-coche">

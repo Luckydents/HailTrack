@@ -50,7 +50,9 @@ export function PerfilFormulario() {
 
   const [logoUrl, setLogoUrl] = useState<string | null>(null)
   const [datosFiscales, setDatosFiscales] = useState<DatosFiscales>(datosFiscalesVacios())
-  const [impuestosPct, setImpuestosPct] = useState(0)
+  // Texto (no número) para poder borrar el 0 y escribir decimales como "4.5"
+  // sin que el estado controlado quite el punto intermedio.
+  const [impuestosPctTexto, setImpuestosPctTexto] = useState('0')
   const [perfilCargado, setPerfilCargado] = useState(false)
 
   useEffect(() => {
@@ -69,7 +71,7 @@ export function PerfilFormulario() {
     if (!profile || perfilCargado) return
     setLogoUrl(profile.logo_url)
     setDatosFiscales({ ...datosFiscalesVacios(), ...(profile.datos_fiscales ?? {}) })
-    setImpuestosPct(profile.impuestos_pct ?? 0)
+    setImpuestosPctTexto(String(profile.impuestos_pct ?? 0))
     setNombreFiscal(profile.nombre_fiscal ?? '')
     setNombreFiscalOriginal(profile.nombre_fiscal ?? '')
     setNombreComercial(profile.nombre_comercial ?? '')
@@ -136,7 +138,7 @@ export function PerfilFormulario() {
         .update({
           logo_url: logoUrl,
           datos_fiscales: datosFiscales,
-          impuestos_pct: impuestosPct,
+          impuestos_pct: Number(impuestosPctTexto) || 0,
           nombre_fiscal: nombreFiscal || null,
           nombre_comercial: nombreComercial || null,
           mostrar_nombre_comercial: mostrarNombreComercial && !!nombreComercial.trim(),
@@ -308,8 +310,10 @@ export function PerfilFormulario() {
                 min={0}
                 max={100}
                 step="0.01"
-                value={impuestosPct}
-                onChange={(e) => setImpuestosPct(Number(e.target.value))}
+                inputMode="decimal"
+                value={impuestosPctTexto}
+                onChange={(e) => setImpuestosPctTexto(e.target.value)}
+                onFocus={(e) => e.target.select()}
                 required
               />
             </label>
