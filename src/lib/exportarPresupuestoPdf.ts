@@ -396,27 +396,37 @@ export async function archivoPresupuestoPdf(
 // seguro (https) y soporte de compartir archivos; si no, devuelve false para que
 // el llamador descargue. IMPORTANTE: el archivo debe venir ya generado — en iOS
 // navigator.share tiene que llamarse dentro del gesto, sin awaits largos antes.
+function avisarSinCompartirArchivos() {
+  alert(
+    'Tu navegador no permite compartir archivos, así que se ha descargado el PDF. ' +
+      'En iPhone, abre la web en Safari para poder compartir directamente.'
+  )
+}
+
 export async function compartirArchivoPdf(archivo: File, titulo: string): Promise<boolean> {
   const nav = navigator as Navigator & {
     canShare?: (datos: { files: File[] }) => boolean
     share?: (datos: { files: File[]; title?: string }) => Promise<void>
   }
+
+  // Sin API de compartir (escritorio típico): se descarga en silencio, ahí es lo
+  // esperado y no tiene sentido recomendar Safari.
   if (typeof nav.share !== 'function') return false
 
-  // Si canShare existe y dice explícitamente que NO puede con archivos (p. ej.
-  // iOS 14, que tiene share pero no soporta compartir ficheros), se descarga.
+  // Hay API de compartir pero NO puede con archivos (p. ej. Chrome en iOS, que
+  // comparte URLs pero no ficheros; o iOS 14). Avisamos y caemos a descarga.
   if (typeof nav.canShare === 'function' && !nav.canShare({ files: [archivo] })) {
+    avisarSinCompartirArchivos()
     return false
   }
 
-  // Si no hay canShare (navegadores más viejos) lo intentamos igualmente: si
-  // falla por no soportar archivos, caemos a descarga.
   try {
     await nav.share({ files: [archivo], title: titulo })
     return true
   } catch (e) {
     // El usuario canceló: se da por compartido, no se descarga.
     if (e instanceof Error && e.name === 'AbortError') return true
+    avisarSinCompartirArchivos()
     return false
   }
 }
