@@ -160,6 +160,7 @@ export interface ColaboracionConContraparte {
   contraparte_nombre_comercial: string | null
   contraparte_nombre_fiscal: string | null
   contraparte_nombre_personal: string | null
+  contraparte_logo_url: string | null
   contraparte_email: string
   soy_invitado: boolean
 }

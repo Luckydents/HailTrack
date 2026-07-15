@@ -1714,6 +1714,23 @@ a.tarjeta-presupuesto:hover {
   gap: 2px;
 }
 
+.fila-entidad-izq {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.logo-colaborador {
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+  object-fit: contain;
+  background: var(--campo-bg);
+  border: 1px solid var(--border-suave);
+  flex-shrink: 0;
+}
+
 .fila-entidad-acciones {
   display: flex;
   align-items: center;

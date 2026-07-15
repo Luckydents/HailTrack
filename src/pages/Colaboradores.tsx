@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
+import { urlFirmada } from '../lib/storage'
 import { useAuth } from '../contexts/AuthContext'
 import { Modal } from '../components/Modal'
 import type { ColaboracionConContraparte, EstadoColaboracion } from '../lib/tipos'
@@ -35,14 +36,29 @@ export function Colaboradores() {
 
   const [procesandoId, setProcesandoId] = useState<string | null>(null)
   const [cancelando, setCancelando] = useState<ColaboracionConContraparte | null>(null)
+  const [logos, setLogos] = useState<Record<string, string>>({})
 
   const cargar = useCallback(async () => {
     setCargando(true)
     const { data, error } = await supabase.rpc('listar_colaboraciones')
 
-    if (error) setError('No se pudo cargar la lista.')
-    else setColaboraciones((data ?? []) as ColaboracionConContraparte[])
+    if (error) {
+      setError('No se pudo cargar la lista.')
+      setCargando(false)
+      return
+    }
+
+    const filas = (data ?? []) as ColaboracionConContraparte[]
+    setColaboraciones(filas)
     setCargando(false)
+
+    // El logo es una ruta del bucket privado: hay que pedir una URL firmada.
+    const entradas = await Promise.all(
+      filas
+        .filter((f) => f.contraparte_logo_url)
+        .map(async (f) => [f.id, await urlFirmada(f.contraparte_logo_url)] as const)
+    )
+    setLogos(Object.fromEntries(entradas.filter((e): e is [string, string] => e[1] != null)))
   }, [])
 
   async function aceptar(c: ColaboracionConContraparte) {
@@ -148,8 +164,12 @@ export function Colaboradores() {
           <ul className="lista-entidades">
             {colaboraciones.map((c) => (
               <li key={c.id} className="tarjeta fila-entidad">
-                <div className="fila-entidad-info">
-                  <strong>{tituloContraparte(c)}</strong>
+                <div className="fila-entidad-izq">
+                  {logos[c.id] && (
+                    <img src={logos[c.id]} alt="" className="logo-colaborador" />
+                  )}
+                  <div className="fila-entidad-info">
+                    <strong>{tituloContraparte(c)}</strong>
                   {c.contraparte_nombre_fiscal && (
                     <span className="nota-campo">{c.contraparte_nombre_fiscal}</span>
                   )}
@@ -165,6 +185,7 @@ export function Colaboradores() {
                   >
                     {ETIQUETAS_ESTADO[c.estado]}
                   </span>
+                  </div>
                 </div>
                 <div className="fila-entidad-acciones">
                   {c.estado === 'pendiente' && c.soy_invitado ? (
