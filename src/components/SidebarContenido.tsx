@@ -31,6 +31,12 @@ export function SidebarContenido({ onNavegar }: { onNavegar?: () => void }) {
       : { ruta: '/empresas-colaboradoras', etiqueta: 'Empresas colaboradoras' },
   ]
 
+  // Una cuenta empresa que también trabaja como técnico necesita las dos: invitar
+  // (Colaboradores) y confirmar invitaciones de otras empresas (Empresas colaboradoras).
+  if (esEmpresa) {
+    seccionNegocio.push({ ruta: '/empresas-colaboradoras', etiqueta: 'Empresas colaboradoras' })
+  }
+
   const secciones = [
     { titulo: 'Operaciones', items: SECCION_OPERACIONES },
     { titulo: 'Negocio', items: seccionNegocio },

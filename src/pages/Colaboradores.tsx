@@ -96,7 +96,7 @@ export function Colaboradores() {
           <fieldset>
             <legend>Solicitar colaboración</legend>
             <label>
-              Email del técnico
+              Email del técnico o empresa
               <input
                 type="email"
                 value={email}

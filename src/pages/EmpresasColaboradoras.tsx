@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
-import { useAuth } from '../contexts/AuthContext'
 import type { ColaboracionConContraparte, EstadoColaboracion } from '../lib/tipos'
 
 const ETIQUETAS_ESTADO: Record<EstadoColaboracion, string> = {
@@ -17,9 +16,6 @@ function claseBadge(estado: EstadoColaboracion): string {
 }
 
 export function EmpresasColaboradoras() {
-  const { profile } = useAuth()
-  const esEmpresa = profile?.rol === 'empresa'
-
   const [colaboraciones, setColaboraciones] = useState<ColaboracionConContraparte[]>([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -50,20 +46,6 @@ export function EmpresasColaboradoras() {
     await supabase.from('colaboraciones').update({ estado: 'rechazada' }).eq('id', c.id)
     setProcesandoId(null)
     await cargar()
-  }
-
-  if (esEmpresa) {
-    return (
-      <div className="pantalla">
-        <header className="cabecera-pagina">
-          <Link to="/" className="enlace-volver">
-            ← Volver
-          </Link>
-          <h1>Empresas colaboradoras</h1>
-        </header>
-        <p className="mensaje-error">No tienes permiso para ver esta pantalla.</p>
-      </div>
-    )
   }
 
   return (
