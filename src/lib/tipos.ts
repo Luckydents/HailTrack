@@ -1,6 +1,8 @@
 // Tipos que reflejan la estructura de las tablas en Supabase (ver ESPECIFICACIÓN, sección 4)
 
-export type TipoTrabajo = 'Granizo' | 'Golpe de parking' | 'Colisión'
+import type { TamanoGolpe, Acceso } from './precioGolpes'
+
+export type TipoTrabajo = 'Granizo' | 'Golpes y colisiones'
 
 export type Rol = 'tecnico' | 'empresa' | 'admin' | 'comercial' | 'perito' | 'taller'
 
@@ -191,6 +193,7 @@ export interface Presupuesto {
   cliente_id: string | null
   empresa_id: string | null
   campana: string | null
+  tipo_trabajo: TipoTrabajo
   num_presupuesto: string
   estado: EstadoPresupuesto
   trabajo_estado: EstadoTrabajo | null
@@ -220,6 +223,14 @@ export interface PresupuestoLinea {
   factor_push_to_paint: boolean
   factor_pegamento: boolean
   subtotal_panel: number
+  // Golpes y colisiones (nulables; Granizo los deja a null)
+  nivel: number | null
+  tamano: TamanoGolpe | null
+  clavado: boolean | null
+  num_golpes: number | null
+  acceso: Acceso | null
+  horas_adicionales: number | null
+  precio_manual: number | null
 }
 
 export function entidadVacia(): EntidadFormulario {

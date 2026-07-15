@@ -5,7 +5,7 @@ import { SelectorEntidad } from './SelectorEntidad'
 import { SelectorEmpresaOColaboradora } from './SelectorEmpresaOColaboradora'
 import { SelectorCampana } from './SelectorCampana'
 
-const TIPOS_TRABAJO: TipoTrabajo[] = ['Granizo', 'Golpe de parking', 'Colisión']
+const TIPOS_TRABAJO: TipoTrabajo[] = ['Granizo', 'Golpes y colisiones']
 
 interface Props {
   datos: ReparacionFormulario
@@ -47,22 +47,20 @@ export function CamposDatosVehiculo({
         <div className="grid-campos grid-cabecera">
           <SelectorCampana valor={datos.campana} onCambiar={(nombre) => actualizar('campana', nombre)} />
 
-          {!esPresupuesto && (
-            <label>
-              Tipo de trabajo
-              <select
-                name="tipo_trabajo"
-                value={datos.tipo_trabajo}
-                onChange={(e) => actualizar('tipo_trabajo', e.target.value as TipoTrabajo)}
-              >
-                {TIPOS_TRABAJO.map((t) => (
-                  <option key={t} value={t}>
-                    {t}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
+          <label>
+            Tipo de trabajo
+            <select
+              name="tipo_trabajo"
+              value={datos.tipo_trabajo}
+              onChange={(e) => actualizar('tipo_trabajo', e.target.value as TipoTrabajo)}
+            >
+              {TIPOS_TRABAJO.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
+            </select>
+          </label>
 
           {!esPresupuesto && (
             <SelectorEmpresaOColaboradora
