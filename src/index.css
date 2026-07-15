@@ -404,6 +404,9 @@ fieldset {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  /* Los fieldset tienen min-width: min-content por defecto: sin esto, una tabla
+     ancha dentro (con su propio scroll) los ensancha y desbordan la tarjeta. */
+  min-width: 0;
 }
 
 /* El título de sección lleva el color: es lo que da ritmo a una ficha larga. */
@@ -1187,6 +1190,37 @@ a.tarjeta-presupuesto:hover {
   color: var(--accent);
 }
 
+.panel-celda {
+  position: relative;
+}
+
+.panel-celda .panel-boton {
+  width: 100%;
+}
+
+.panel-quitar {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--border-suave);
+  border-radius: 999px;
+  background: var(--superficie);
+  color: var(--error);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.panel-quitar:hover {
+  background: var(--campo-bg-hover);
+}
+
 /* --------------------------------------------------------------- Fotos y PDF */
 
 .fotos-coche {
@@ -1892,6 +1926,8 @@ a.tarjeta-presupuesto:hover {
 
 .tabla-scroll {
   overflow-x: auto;
+  min-width: 0;
+  max-width: 100%;
   margin-top: 12px;
   background: var(--superficie);
   border: 1px solid var(--border-suave);

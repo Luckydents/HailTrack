@@ -159,6 +159,14 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
     setPanelAbierto(null)
   }
 
+  function quitarPieza(id: string) {
+    setGolpes((prev) => {
+      const siguiente = { ...prev }
+      delete siguiente[id]
+      return siguiente
+    })
+  }
+
   function guardarGolpe(pieza: PiezaGolpes) {
     if (panelAbierto) {
       setGolpes((prev) => {
@@ -280,8 +288,8 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
                   const g = golpes[id]
                   const activo = esGranizo ? !!d : !!g
                   return (
+                    <div key={id} className="panel-celda">
                     <button
-                      key={id}
                       type="button"
                       className={activo ? 'panel-boton activo' : 'panel-boton'}
                       onClick={() => setPanelAbierto(id)}
@@ -307,6 +315,18 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
                         </span>
                       )}
                     </button>
+                    {!esGranizo && g && (
+                      <button
+                        type="button"
+                        className="panel-quitar"
+                        aria-label="Quitar pieza"
+                        title="Quitar pieza"
+                        onClick={() => quitarPieza(id)}
+                      >
+                        ×
+                      </button>
+                    )}
+                    </div>
                   )
                 })}
               </div>
