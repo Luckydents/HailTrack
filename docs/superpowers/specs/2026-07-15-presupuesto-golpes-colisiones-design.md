@@ -21,7 +21,7 @@ manda": el nivel es, en última instancia, juicio del técnico.
 | Nivel | Criterios | Precio |
 |-------|-----------|--------|
 | **N1** — sencillo | ≤45 min · ≤5 cm Ø o 12,5 cm lineal · no clavado · accesible · hasta 3 golpes muy sencillos en la pieza | **150 €** |
-| **N2** — medio | ≤2 h · ≤15 cm Ø o 25 cm lineal · puede estar clavado / desmontaje parcial | **250 €** buen acceso · **300 €** desmontar panelado interior (puerta/maletero/capó) |
+| **N2** — medio | ≤2 h · ≤15 cm Ø o 25 cm lineal · puede estar clavado / desmontaje parcial | **250 €** buen acceso · **300 €** panelado interior (puerta/maletero/capó) o acceso complejo |
 | **N3** — grande | 15-30 cm Ø o ≤45 cm lineal · ≤3 h · desmontaje complejo (puerta entera, maletero, techo) | **450 €** (no varía por desmontaje) |
 | **N4** — complejo | >30 cm · ≥3 h · dificultad extraordinaria | **550 € + 100 €/hora estimada por encima de 3 h** |
 
@@ -107,7 +107,7 @@ técnico confirma o lo cambia a mano ("el tiempo manda").
 
 **Precio del nivel** (`precioNivel`):
 - N1 → 150.
-- N2 → 250 (acceso = buen_acceso o complejo) / 300 (acceso = panelado_interior).
+- N2 → 250 (acceso = buen_acceso) / 300 (acceso = panelado_interior o complejo).
 - N3 → 450.
 - N4 → 550 + 100 × `horas_adicionales`.
 
