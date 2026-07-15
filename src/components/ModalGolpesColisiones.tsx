@@ -3,6 +3,7 @@ import { formatearEuros } from '../lib/calculo'
 import { CampoFoto } from './CampoFoto'
 import { CampoArchivo } from './CampoArchivo'
 import { subirArchivo, urlFirmada, extensionDe } from '../lib/storage'
+import { uuid } from '../lib/uuid'
 import {
   calcularNivelSugerido,
   precioNivel,
@@ -93,7 +94,7 @@ export function subtotalGolpe(g: {
 
 function golpeVacio(): GolpeEdit {
   return {
-    id: crypto.randomUUID(),
+    id: uuid(),
     tamano: 'pequeno',
     intensidad: 'normal',
     desmontaje: 'ninguno',

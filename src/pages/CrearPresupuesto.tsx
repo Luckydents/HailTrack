@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
+import { uuid } from '../lib/uuid'
 import { formatearEuros } from '../lib/calculo'
 import { useAuth } from '../contexts/AuthContext'
 import { CamposDatosVehiculo } from '../components/CamposDatosVehiculo'
@@ -48,7 +49,7 @@ export function CrearPresupuesto() {
 
   // Crear un presupuesto crea un VEHÍCULO y un PRESUPUESTO. Ya no crea ninguna
   // reparación: eso pasa solo cuando se pulsa "Crear ficha de reparación".
-  const [vehiculoId] = useState(() => crypto.randomUUID())
+  const [vehiculoId] = useState(() => uuid())
   const [paso, setPaso] = useState<Paso>(1)
 
   const [datos, setDatos] = useState<ReparacionFormulario>(reparacionVacia())
@@ -223,7 +224,7 @@ export function CrearPresupuesto() {
   async function subirFotoLateral(archivo: File | null, categoria: CategoriaAdjunto) {
     if (!archivo) return
     try {
-      const id = crypto.randomUUID()
+      const id = uuid()
       const ruta = `adjuntos/${vehiculoId}/${categoria}/${id}.${extensionDe(archivo.name)}`
       await subirArchivo(ruta, archivo)
       await supabase.from('adjuntos').insert({

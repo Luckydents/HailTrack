@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useLocation, useNavigate, useParams, Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
+import { uuid } from '../lib/uuid'
 import { precioAFacturarDe, formatearEuros } from '../lib/calculo'
 import { cargarFicha, crearFicha, guardarFicha } from '../lib/fichaReparacion'
 import { subirArchivo, extensionDe, borrarArchivo } from '../lib/storage'
@@ -33,7 +34,7 @@ export function FichaReparacion() {
   const { profile } = useAuth()
   const esEmpresa = profile?.rol === 'empresa'
 
-  const [cocheId] = useState(() => id ?? crypto.randomUUID())
+  const [cocheId] = useState(() => id ?? uuid())
   // El vehículo vive en su propia tabla. En una ficha nueva todavía no existe,
   // así que se reserva un id ahora y se crea al guardar, junto con la reparación.
   const [vehiculoId, setVehiculoId] = useState<string | null>(null)
@@ -57,7 +58,7 @@ export function FichaReparacion() {
   // generales de "Observaciones y adjuntos").
   function agregarPendiente(setter: typeof setAdjuntosPendientes, archivo: File, descripcion: string) {
     const previewUrl = URL.createObjectURL(archivo)
-    setter((prev) => [...prev, { id: crypto.randomUUID(), archivo, descripcion, previewUrl }])
+    setter((prev) => [...prev, { id: uuid(), archivo, descripcion, previewUrl }])
   }
 
   function eliminarPendiente(setter: typeof setAdjuntosPendientes, id: string) {
@@ -309,7 +310,7 @@ export function FichaReparacion() {
   async function subirFotoLateral(archivo: File | null, categoria: CategoriaAdjunto) {
     if (!archivo) return
     try {
-      const id = crypto.randomUUID()
+      const id = uuid()
       const ruta = `adjuntos/${vehiculoId}/${categoria}/${id}.${extensionDe(archivo.name)}`
       await subirArchivo(ruta, archivo)
       await supabase.from('adjuntos').insert({

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
+import { uuid } from '../lib/uuid'
 import { subirArchivo, urlFirmada, borrarArchivo, extensionDe } from '../lib/storage'
 import { CampoArchivo } from './CampoArchivo'
 import { VisorImagenModal } from './VisorImagenModal'
@@ -60,7 +61,7 @@ export function GaleriaAdjuntos({
     setError(null)
     setSubiendo(true)
     try {
-      const id = crypto.randomUUID()
+      const id = uuid()
       const carpeta = presupuestoId ? 'presupuestos' : 'adjuntos'
       const subcarpeta = categoria ? `/${categoria}` : ''
       const ruta = `${carpeta}/${valor}${subcarpeta}/${id}.${extensionDe(archivo.name)}`
@@ -89,7 +90,7 @@ export function GaleriaAdjuntos({
     setError(null)
     setSubiendo(true)
     try {
-      const id = crypto.randomUUID()
+      const id = uuid()
       const { error } = await supabase.from('adjuntos').insert({
         id,
         [columna]: valor,

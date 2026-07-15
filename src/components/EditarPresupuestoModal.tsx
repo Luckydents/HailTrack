@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
+import { uuid } from '../lib/uuid'
 import { useAuth } from '../contexts/AuthContext'
 import { formatearEuros } from '../lib/calculo'
 import { GRUPOS_PANELES, PANELES_CON_ID } from '../lib/paneles'
@@ -39,7 +40,7 @@ function lineaADano(l: PresupuestoLinea): DanosPanel {
 
 function lineaAGolpe(l: PresupuestoLinea): Golpe {
   const golpe = {
-    id: crypto.randomUUID(),
+    id: uuid(),
     tamano: (l.tamano ?? 'pequeno') as Golpe['tamano'],
     // Compatibilidad con líneas antiguas sin intensidad: se deriva del booleano clavado.
     intensidad: (l.intensidad ?? (l.clavado ? 'clavado' : 'normal')) as Golpe['intensidad'],

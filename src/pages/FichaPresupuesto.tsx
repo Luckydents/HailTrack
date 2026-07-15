@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useNavigate, useParams, Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
+import { uuid } from '../lib/uuid'
 import { useAuth } from '../contexts/AuthContext'
 import { borrarArchivo } from '../lib/storage'
 import { formatearEuros } from '../lib/calculo'
@@ -243,7 +244,7 @@ export function FichaPresupuesto() {
     if (!presupuesto) return
     setCreandoReparacion(true)
 
-    const nuevaId = crypto.randomUUID()
+    const nuevaId = uuid()
     const { error } = await supabase.from('reparaciones').insert({
       id: nuevaId,
       vehiculo_id: presupuesto.vehiculo_id,

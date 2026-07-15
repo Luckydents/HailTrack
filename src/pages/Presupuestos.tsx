@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type MouseEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
+import { uuid } from '../lib/uuid'
 import { formatearEuros } from '../lib/calculo'
 import { exportarPresupuestoPdf } from '../lib/exportarPresupuestoPdf'
 import type { EstadoPresupuesto, EstadoTrabajo, Presupuesto, Profile } from '../lib/tipos'
@@ -84,7 +85,7 @@ export function Presupuestos() {
     e.stopPropagation()
     setCreandoId(p.id)
 
-    const nuevaId = crypto.randomUUID()
+    const nuevaId = uuid()
     await supabase.from('reparaciones').insert({
       id: nuevaId,
       vehiculo_id: p.vehiculo_id,

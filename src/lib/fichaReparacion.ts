@@ -8,6 +8,7 @@
 // se entera de que son dos tablas.
 
 import { supabase } from './supabaseClient'
+import { uuid } from './uuid'
 import type {
   Reparacion,
   ReparacionFormulario,
@@ -131,7 +132,7 @@ async function asegurarVehiculo(
     return { id: vehiculoId, error: error ? 'No se pudo guardar el vehículo: ' + error.message : null }
   }
 
-  const nuevoId = crypto.randomUUID()
+  const nuevoId = uuid()
   const { error } = await supabase.from('vehiculos').insert({ id: nuevoId, ...campos })
   return { id: error ? null : nuevoId, error: error ? 'No se pudo crear el vehículo: ' + error.message : null }
 }

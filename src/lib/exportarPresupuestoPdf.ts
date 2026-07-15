@@ -401,15 +401,24 @@ export async function compartirArchivoPdf(archivo: File, titulo: string): Promis
     canShare?: (datos: { files: File[] }) => boolean
     share?: (datos: { files: File[]; title?: string }) => Promise<void>
   }
-  if (typeof nav.canShare === 'function' && nav.canShare({ files: [archivo] }) && nav.share) {
-    try {
-      await nav.share({ files: [archivo], title: titulo })
-    } catch {
-      // El usuario canceló la hoja de compartir: no es un error.
-    }
-    return true
+  if (typeof nav.share !== 'function') return false
+
+  // Si canShare existe y dice explícitamente que NO puede con archivos (p. ej.
+  // iOS 14, que tiene share pero no soporta compartir ficheros), se descarga.
+  if (typeof nav.canShare === 'function' && !nav.canShare({ files: [archivo] })) {
+    return false
   }
-  return false
+
+  // Si no hay canShare (navegadores más viejos) lo intentamos igualmente: si
+  // falla por no soportar archivos, caemos a descarga.
+  try {
+    await nav.share({ files: [archivo], title: titulo })
+    return true
+  } catch (e) {
+    // El usuario canceló: se da por compartido, no se descarga.
+    if (e instanceof Error && e.name === 'AbortError') return true
+    return false
+  }
 }
 
 // Para previsualizar en un <iframe> sin descargar: devuelve una blob URL.
