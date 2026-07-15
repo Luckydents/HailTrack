@@ -2,7 +2,7 @@ import { useEffect, useState, type FocusEvent } from 'react'
 import { formatearEuros } from '../lib/calculo'
 import { CampoFoto } from './CampoFoto'
 import { CampoArchivo } from './CampoArchivo'
-import { subirArchivo, urlFirmada, extensionDe } from '../lib/storage'
+import { subirArchivo, urlFirmada, borrarArchivo, extensionDe } from '../lib/storage'
 import { uuid } from '../lib/uuid'
 import {
   calcularNivelSugerido,
@@ -203,6 +203,18 @@ export function ModalGolpesColisiones({ panel, carpetaId, valorInicial, onGuarda
     setGolpes((prev) =>
       prev.map((g, idx) => (idx === i ? { ...g, extras: { ...g.extras, [campo]: valor } } : g))
     )
+  }
+
+  async function quitarMedia(i: number, campo: 'foto1Url' | 'foto2Url' | 'videoUrl') {
+    const ruta = golpes[i]?.[campo]
+    if (ruta) {
+      try {
+        await borrarArchivo(ruta)
+      } catch {
+        // Se ignora: aunque no se borre del bucket, se desvincula del golpe.
+      }
+    }
+    actualizar(i, campo, null)
   }
 
   function anadirGolpe() {
@@ -437,6 +449,37 @@ export function ModalGolpesColisiones({ panel, carpetaId, valorInicial, onGuarda
                     onSubido={(r) => actualizar(i, 'videoUrl', r)}
                   />
                 </div>
+                {(g.foto1Url || g.foto2Url || g.videoUrl) && (
+                  <div className="acciones-lista">
+                    {g.foto1Url && (
+                      <button
+                        type="button"
+                        className="boton-secundario boton-pequeno"
+                        onClick={() => quitarMedia(i, 'foto1Url')}
+                      >
+                        Quitar foto 1
+                      </button>
+                    )}
+                    {g.foto2Url && (
+                      <button
+                        type="button"
+                        className="boton-secundario boton-pequeno"
+                        onClick={() => quitarMedia(i, 'foto2Url')}
+                      >
+                        Quitar foto 2
+                      </button>
+                    )}
+                    {g.videoUrl && (
+                      <button
+                        type="button"
+                        className="boton-secundario boton-pequeno"
+                        onClick={() => quitarMedia(i, 'videoUrl')}
+                      >
+                        Quitar vídeo
+                      </button>
+                    )}
+                  </div>
+                )}
               </fieldset>
 
               {golpes.length > 1 && (
