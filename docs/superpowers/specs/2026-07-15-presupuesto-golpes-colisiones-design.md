@@ -99,9 +99,17 @@ golpe", quitar por golpe). Cada golpe tiene:
 2. **Intensidad** (extra técnico, reemplaza a "¿clavado?"): Leve +0% · Normal +0%
    · Clavado +15% · Dificultad extraordinaria +20%. Guardado en
    `presupuesto_lineas.intensidad` (migración `0051`).
-3. **Acceso / desmontaje**: Buen acceso · Panelado interior (puerta/maletero/capó)
-   · Desmontaje complejo (puerta entera, maletero, techo).
+3. **Desmontaje** por golpe (documento "desmontajes.txt", reemplaza al antiguo
+   "acceso"): Sin desmontaje 0 € · Simple 40 € · Parcial 80 € · Plus 120 € ·
+   Completo 160 € · Extraordinario 250 €. Es un importe que se **suma** al precio
+   del golpe (no le afectan los extras %). Guardado en `presupuesto_lineas.desmontaje`
+   (migración `0052`). El técnico juzga el desmontaje de cada golpe teniendo en
+   cuenta el anterior (el primero puede dejar hecho parte del segundo).
 4. (solo si el nivel es N4) **Horas estimadas por encima de 3 h**: número.
+
+Al quitarse el acceso, **N2 es fijo 250 €** (el esfuerzo de desmontaje lo cobra
+la escala aparte). El campo de desmontaje € libre de la pantalla final se
+mantiene, además del desmontaje por golpe.
 
 **Nivel sugerido por golpe** (`calcularNivelSugerido({ tamano, intensidad })`):
 - Base por tamaño: pequeño→1, mediano→2, grande→3, muy grande→4.

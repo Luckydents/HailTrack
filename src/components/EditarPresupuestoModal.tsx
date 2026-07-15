@@ -42,7 +42,7 @@ function lineaAGolpe(l: PresupuestoLinea): Golpe {
     tamano: (l.tamano ?? 'pequeno') as Golpe['tamano'],
     // Compatibilidad con líneas antiguas sin intensidad: se deriva del booleano clavado.
     intensidad: (l.intensidad ?? (l.clavado ? 'clavado' : 'normal')) as Golpe['intensidad'],
-    acceso: (l.acceso ?? 'buen_acceso') as Golpe['acceso'],
+    desmontaje: (l.desmontaje ?? 'ninguno') as Golpe['desmontaje'],
     nivel: (l.nivel ?? 1) as Golpe['nivel'],
     horasAdicionales: l.horas_adicionales ?? 0,
     precioManual: l.precio_manual,
@@ -193,7 +193,7 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
             nivel: g.nivel,
             tamano: g.tamano,
             intensidad: g.intensidad,
-            acceso: g.acceso,
+            desmontaje: g.desmontaje,
             horas_adicionales: g.horasAdicionales,
             precio_manual: g.precioManual,
             extra_aluminio: g.extras.aluminio,

@@ -45,20 +45,64 @@ export function calcularNivelSugerido(args: { tamano: TamanoGolpe }): Nivel {
   return NIVEL_BASE[args.tamano]
 }
 
-export function precioNivel(args: {
-  nivel: Nivel
-  acceso: Acceso
-  horasAdicionales: number
-}): number {
+export function precioNivel(args: { nivel: Nivel; horasAdicionales: number }): number {
   switch (args.nivel) {
     case 1:
       return 150
     case 2:
-      return args.acceso === 'buen_acceso' ? 250 : 300
+      return 250
     case 3:
       return 450
     case 4:
       return 550 + 100 * Math.max(0, args.horasAdicionales)
+  }
+}
+
+// ================================================================ Desmontajes
+// (documento "desmontajes.txt"). Importe por golpe según el esfuerzo real de
+// desmontaje. Se suma al precio del golpe (no le afectan los extras %).
+
+export type DesmontajeNivel =
+  | 'ninguno'
+  | 'simple'
+  | 'parcial'
+  | 'plus'
+  | 'completo'
+  | 'extraordinario'
+
+export function precioDesmontaje(n: DesmontajeNivel): number {
+  switch (n) {
+    case 'ninguno':
+      return 0
+    case 'simple':
+      return 40
+    case 'parcial':
+      return 80
+    case 'plus':
+      return 120
+    case 'completo':
+      return 160
+    case 'extraordinario':
+      return 250
+  }
+}
+
+export function etiquetaDesmontaje(n: string | null): string {
+  switch (n) {
+    case 'ninguno':
+      return 'Sin desmontaje'
+    case 'simple':
+      return 'Simple'
+    case 'parcial':
+      return 'Parcial'
+    case 'plus':
+      return 'Plus'
+    case 'completo':
+      return 'Completo'
+    case 'extraordinario':
+      return 'Extraordinario'
+    default:
+      return ''
   }
 }
 

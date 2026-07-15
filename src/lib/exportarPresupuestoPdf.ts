@@ -6,7 +6,7 @@
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import { formatearEuros } from './calculo'
-import { porcentajeDescuentoNombrado, etiquetaIntensidad } from './precioGolpes'
+import { porcentajeDescuentoNombrado, etiquetaIntensidad, etiquetaDesmontaje } from './precioGolpes'
 import { urlFirmada } from './storage'
 import type { Vehiculo, Entidad, Presupuesto, PresupuestoLinea, Profile } from './tipos'
 
@@ -222,12 +222,13 @@ async function construirPresupuestoPdf(
     autoTable(doc, {
       startY: y,
       margin: { left: margen, right: margen },
-      head: [['Pieza', 'Nivel', 'Tamaño', 'Intensidad', 'Subtotal']],
+      head: [['Pieza', 'Nivel', 'Tamaño', 'Intensidad', 'Desmontaje', 'Subtotal']],
       body: lineas.map((l) => [
         l.panel,
         l.nivel != null ? `N${l.nivel}` : '',
         etiquetaTamano(l.tamano),
         etiquetaIntensidad(l.intensidad),
+        etiquetaDesmontaje(l.desmontaje),
         formatearEuros(l.subtotal_panel),
       ]),
       styles: { fontSize: 8, textColor: TEXTO, lineColor: BORDE },

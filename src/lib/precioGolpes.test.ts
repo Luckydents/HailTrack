@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   calcularNivelSugerido,
   precioNivel,
+  precioDesmontaje,
   porcentajeExtras,
   extrasVacios,
   porcentajeIntensidad,
@@ -19,25 +20,31 @@ describe('calcularNivelSugerido', () => {
 
 describe('precioNivel', () => {
   it('N1 = 150', () => {
-    expect(precioNivel({ nivel: 1, acceso: 'buen_acceso', horasAdicionales: 0 })).toBe(150)
+    expect(precioNivel({ nivel: 1, horasAdicionales: 0 })).toBe(150)
   })
 
-  it('N2 = 250 con buen acceso', () => {
-    expect(precioNivel({ nivel: 2, acceso: 'buen_acceso', horasAdicionales: 0 })).toBe(250)
+  it('N2 = 250', () => {
+    expect(precioNivel({ nivel: 2, horasAdicionales: 0 })).toBe(250)
   })
 
-  it('N2 = 300 con panelado interior o acceso complejo', () => {
-    expect(precioNivel({ nivel: 2, acceso: 'panelado_interior', horasAdicionales: 0 })).toBe(300)
-    expect(precioNivel({ nivel: 2, acceso: 'complejo', horasAdicionales: 0 })).toBe(300)
-  })
-
-  it('N3 = 450 sea cual sea el acceso', () => {
-    expect(precioNivel({ nivel: 3, acceso: 'complejo', horasAdicionales: 0 })).toBe(450)
+  it('N3 = 450', () => {
+    expect(precioNivel({ nivel: 3, horasAdicionales: 0 })).toBe(450)
   })
 
   it('N4 = 550 base, +100 por hora adicional', () => {
-    expect(precioNivel({ nivel: 4, acceso: 'buen_acceso', horasAdicionales: 0 })).toBe(550)
-    expect(precioNivel({ nivel: 4, acceso: 'buen_acceso', horasAdicionales: 2 })).toBe(750)
+    expect(precioNivel({ nivel: 4, horasAdicionales: 0 })).toBe(550)
+    expect(precioNivel({ nivel: 4, horasAdicionales: 2 })).toBe(750)
+  })
+})
+
+describe('precioDesmontaje', () => {
+  it('cada nivel su importe', () => {
+    expect(precioDesmontaje('ninguno')).toBe(0)
+    expect(precioDesmontaje('simple')).toBe(40)
+    expect(precioDesmontaje('parcial')).toBe(80)
+    expect(precioDesmontaje('plus')).toBe(120)
+    expect(precioDesmontaje('completo')).toBe(160)
+    expect(precioDesmontaje('extraordinario')).toBe(250)
   })
 })
 

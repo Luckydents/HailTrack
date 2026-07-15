@@ -14,7 +14,7 @@ import { PdfPreviewModal } from '../components/PdfPreviewModal'
 import { GaleriaAdjuntos } from '../components/GaleriaAdjuntos'
 import { Modal } from '../components/Modal'
 import { reparacionVacia, type ReparacionFormulario, type Entidad, type Presupuesto, type PresupuestoLinea, type Vehiculo } from '../lib/tipos'
-import { porcentajeDescuentoNombrado, etiquetaIntensidad } from '../lib/precioGolpes'
+import { porcentajeDescuentoNombrado, etiquetaIntensidad, etiquetaDesmontaje } from '../lib/precioGolpes'
 
 export function FichaPresupuesto() {
   const { id } = useParams()
@@ -468,6 +468,7 @@ export function FichaPresupuesto() {
                       <th>Nivel</th>
                       <th>Tamaño</th>
                       <th>Intensidad</th>
+                      <th>Desmontaje</th>
                       <th>Subtotal</th>
                     </tr>
                   </thead>
@@ -478,6 +479,7 @@ export function FichaPresupuesto() {
                         <td>{l.nivel != null ? `N${l.nivel}` : ''}</td>
                         <td>{l.tamano ?? ''}</td>
                         <td>{etiquetaIntensidad(l.intensidad)}</td>
+                        <td>{etiquetaDesmontaje(l.desmontaje)}</td>
                         <td>{formatearEuros(l.subtotal_panel)}</td>
                       </tr>
                     ))}

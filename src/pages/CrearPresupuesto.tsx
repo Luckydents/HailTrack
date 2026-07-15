@@ -28,7 +28,12 @@ import {
   type FilaMatriz,
 } from '../lib/precioMatriz'
 import { GRUPOS_PANELES, PANELES_CON_ID } from '../lib/paneles'
-import { porcentajeDescuentoNombrado, etiquetaIntensidad, type DescuentoTipo } from '../lib/precioGolpes'
+import {
+  porcentajeDescuentoNombrado,
+  etiquetaIntensidad,
+  etiquetaDesmontaje,
+  type DescuentoTipo,
+} from '../lib/precioGolpes'
 
 type Paso = 1 | 2 | 3 | 4
 
@@ -285,7 +290,7 @@ export function CrearPresupuesto() {
             nivel: g.nivel,
             tamano: g.tamano,
             intensidad: g.intensidad,
-            acceso: g.acceso,
+            desmontaje: g.desmontaje,
             horas_adicionales: g.horasAdicionales,
             precio_manual: g.precioManual,
             extra_aluminio: g.extras.aluminio,
@@ -571,6 +576,7 @@ export function CrearPresupuesto() {
                         <th>Nivel</th>
                         <th>Tamaño</th>
                         <th>Intensidad</th>
+                        <th>Desmontaje</th>
                         <th>Subtotal</th>
                       </tr>
                     </thead>
@@ -582,6 +588,7 @@ export function CrearPresupuesto() {
                             <td>N{g.nivel}</td>
                             <td>{g.tamano}</td>
                             <td>{etiquetaIntensidad(g.intensidad)}</td>
+                            <td>{etiquetaDesmontaje(g.desmontaje)}</td>
                             <td>{formatearEuros(g.subtotal)}</td>
                           </tr>
                         ))

@@ -3,15 +3,16 @@ import { formatearEuros } from '../lib/calculo'
 import {
   calcularNivelSugerido,
   precioNivel,
+  precioDesmontaje,
   porcentajeExtras,
   porcentajeIntensidad,
   extrasVacios,
   type TamanoGolpe,
-  type Acceso,
   type Nivel,
   type ExtrasGolpe,
   type LineaNervio,
   type Intensidad,
+  type DesmontajeNivel,
 } from '../lib/precioGolpes'
 import { Modal } from './Modal'
 
@@ -24,7 +25,7 @@ function seleccionarAlEnfocar(e: FocusEvent<HTMLInputElement>) {
 export interface Golpe {
   tamano: TamanoGolpe
   intensidad: Intensidad
-  acceso: Acceso
+  desmontaje: DesmontajeNivel
   nivel: Nivel
   horasAdicionales: number
   precioManual: number | null
@@ -53,10 +54,13 @@ const TAMANOS: { valor: TamanoGolpe; etiqueta: string }[] = [
   { valor: 'muy_grande', etiqueta: 'Muy grande — más de 30 cm de diámetro o más de 45 cm de largo' },
 ]
 
-const ACCESOS: { valor: Acceso; etiqueta: string }[] = [
-  { valor: 'buen_acceso', etiqueta: 'Buen acceso, poco o ningún desmontaje' },
-  { valor: 'panelado_interior', etiqueta: 'Desmontar panelado interior (puerta/maletero/capó)' },
-  { valor: 'complejo', etiqueta: 'Desmontaje complejo (puerta entera, maletero, techo)' },
+const DESMONTAJES: { valor: DesmontajeNivel; etiqueta: string }[] = [
+  { valor: 'ninguno', etiqueta: 'Sin desmontaje o prácticamente 0 (0 €)' },
+  { valor: 'simple', etiqueta: 'Simple — faros y luces de freno simples (40 €)' },
+  { valor: 'parcial', etiqueta: 'Parcial — panelado interior de puerta/maletero/capó, pasos de rueda (80 €)' },
+  { valor: 'plus', etiqueta: 'Plus — panelado interior + mecanismos y/o ventana (120 €)' },
+  { valor: 'completo', etiqueta: 'Completo — puerta entera, maletero, techo (160 €)' },
+  { valor: 'extraordinario', etiqueta: 'Extraordinario — completo + guardabarros y agravantes (250 €)' },
 ]
 
 // El precio de un golpe: precio base (manual si está puesto, si no el del nivel)
@@ -64,7 +68,7 @@ const ACCESOS: { valor: Acceso; etiqueta: string }[] = [
 export function subtotalGolpe(g: {
   nivel: Nivel
   intensidad: Intensidad
-  acceso: Acceso
+  desmontaje: DesmontajeNivel
   horasAdicionales: number
   precioManual: number | null
   extras: ExtrasGolpe
@@ -72,16 +76,17 @@ export function subtotalGolpe(g: {
   const base =
     g.precioManual != null
       ? g.precioManual
-      : precioNivel({ nivel: g.nivel, acceso: g.acceso, horasAdicionales: g.horasAdicionales })
+      : precioNivel({ nivel: g.nivel, horasAdicionales: g.horasAdicionales })
   const pct = porcentajeExtras(g.extras) + porcentajeIntensidad(g.intensidad)
-  return base * (1 + pct / 100)
+  // El desmontaje se suma aparte: es mano de obra, no le afectan los extras %.
+  return base * (1 + pct / 100) + precioDesmontaje(g.desmontaje)
 }
 
 function golpeVacio(): GolpeEdit {
   return {
     tamano: 'pequeno',
     intensidad: 'normal',
-    acceso: 'buen_acceso',
+    desmontaje: 'ninguno',
     nivel: 1,
     horasAdicionales: 0,
     precioManual: null,
@@ -104,7 +109,7 @@ function subtotalDe(g: GolpeEdit): number {
   return subtotalGolpe({
     nivel: nivelDe(g),
     intensidad: g.intensidad,
-    acceso: g.acceso,
+    desmontaje: g.desmontaje,
     horasAdicionales: g.horasAdicionales,
     precioManual: g.precioManual,
     extras: g.extras,
@@ -151,7 +156,7 @@ export function ModalGolpesColisiones({ panel, valorInicial, onGuardar, onCerrar
       return {
         tamano: g.tamano,
         intensidad: g.intensidad,
-        acceso: g.acceso,
+        desmontaje: g.desmontaje,
         nivel,
         horasAdicionales: g.horasAdicionales,
         precioManual: g.precioManual,
@@ -202,14 +207,14 @@ export function ModalGolpesColisiones({ panel, valorInicial, onGuardar, onCerrar
               </label>
 
               <label>
-                Acceso / desmontaje
+                Desmontaje
                 <select
-                  value={g.acceso}
-                  onChange={(e) => actualizar(i, 'acceso', e.target.value as Acceso)}
+                  value={g.desmontaje}
+                  onChange={(e) => actualizar(i, 'desmontaje', e.target.value as DesmontajeNivel)}
                 >
-                  {ACCESOS.map((a) => (
-                    <option key={a.valor} value={a.valor}>
-                      {a.etiqueta}
+                  {DESMONTAJES.map((d) => (
+                    <option key={d.valor} value={d.valor}>
+                      {d.etiqueta}
                     </option>
                   ))}
                 </select>
@@ -225,7 +230,7 @@ export function ModalGolpesColisiones({ panel, valorInicial, onGuardar, onCerrar
                   }}
                 >
                   <option value={1}>Nivel 1 — 150 €</option>
-                  <option value={2}>Nivel 2 — 250 / 300 €</option>
+                  <option value={2}>Nivel 2 — 250 €</option>
                   <option value={3}>Nivel 3 — 450 €</option>
                   <option value={4}>Nivel 4 — desde 550 €</option>
                 </select>

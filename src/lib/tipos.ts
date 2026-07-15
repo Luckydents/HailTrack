@@ -230,6 +230,7 @@ export interface PresupuestoLinea {
   clavado: boolean | null
   num_golpes: number | null
   acceso: Acceso | null
+  desmontaje: string | null
   horas_adicionales: number | null
   precio_manual: number | null
   extra_aluminio: boolean | null
