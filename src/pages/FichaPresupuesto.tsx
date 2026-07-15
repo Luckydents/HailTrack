@@ -296,6 +296,7 @@ export function FichaPresupuesto() {
   const impuestosPct = profile?.impuestos_pct ?? 0
   const importeImpuestos = presupuesto.total_facturar * (impuestosPct / 100)
   const totalConImpuestos = presupuesto.total_facturar + importeImpuestos
+  const esGranizo = presupuesto.tipo_trabajo === 'Granizo'
 
   return (
     <div className="pantalla">
@@ -425,36 +426,63 @@ export function FichaPresupuesto() {
             <p className="nota-campo">No se ha añadido ningún daño.</p>
           ) : (
             <div className="tabla-scroll">
-              <table className="tabla-empresas">
-                <thead>
-                  <tr>
-                    <th>Panel</th>
-                    <th>S</th>
-                    <th>M</th>
-                    <th>L</th>
-                    <th>XL</th>
-                    <th>Factor</th>
-                    <th>Subtotal</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {lineas.map((l) => (
-                    <tr key={l.id}>
-                      <td>{l.panel}</td>
-                      <td>{l.golpes_s || ''}</td>
-                      <td>{l.golpes_m || ''}</td>
-                      <td>{l.golpes_l || ''}</td>
-                      <td>{l.golpes_xl || ''}</td>
-                      <td>
-                        {[l.factor_aluminum && 'ALU', l.factor_push_to_paint && 'PTP', l.factor_pegamento && 'GPR']
-                          .filter(Boolean)
-                          .join(' ')}
-                      </td>
-                      <td>{formatearEuros(l.subtotal_panel)}</td>
+              {esGranizo ? (
+                <table className="tabla-empresas">
+                  <thead>
+                    <tr>
+                      <th>Panel</th>
+                      <th>S</th>
+                      <th>M</th>
+                      <th>L</th>
+                      <th>XL</th>
+                      <th>Factor</th>
+                      <th>Subtotal</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {lineas.map((l) => (
+                      <tr key={l.id}>
+                        <td>{l.panel}</td>
+                        <td>{l.golpes_s || ''}</td>
+                        <td>{l.golpes_m || ''}</td>
+                        <td>{l.golpes_l || ''}</td>
+                        <td>{l.golpes_xl || ''}</td>
+                        <td>
+                          {[l.factor_aluminum && 'ALU', l.factor_push_to_paint && 'PTP', l.factor_pegamento && 'GPR']
+                            .filter(Boolean)
+                            .join(' ')}
+                        </td>
+                        <td>{formatearEuros(l.subtotal_panel)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : (
+                <table className="tabla-empresas">
+                  <thead>
+                    <tr>
+                      <th>Pieza</th>
+                      <th>Nivel</th>
+                      <th>Tamaño</th>
+                      <th>Clavado</th>
+                      <th>Nº</th>
+                      <th>Subtotal</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {lineas.map((l) => (
+                      <tr key={l.id}>
+                        <td>{l.panel}</td>
+                        <td>{l.nivel != null ? `N${l.nivel}` : ''}</td>
+                        <td>{l.tamano ?? ''}</td>
+                        <td>{l.clavado ? 'Sí' : ''}</td>
+                        <td>{l.num_golpes ?? ''}</td>
+                        <td>{formatearEuros(l.subtotal_panel)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
             </div>
           )}
 
