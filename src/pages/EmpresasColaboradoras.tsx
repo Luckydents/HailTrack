@@ -67,7 +67,10 @@ export function EmpresasColaboradoras() {
         {colaboraciones.map((c) => (
           <li key={c.id} className="tarjeta fila-entidad">
             <div className="fila-entidad-info">
-              <strong>Empresa</strong>
+              <strong>{c.contraparte_nombre_cuenta || c.contraparte_email}</strong>
+              {c.contraparte_nombre_comercial && (
+                <span className="nota-campo">Nombre comercial: {c.contraparte_nombre_comercial}</span>
+              )}
               <span className="nota-campo">{c.contraparte_email}</span>
               <span className={claseBadge(c.estado)}>{ETIQUETAS_ESTADO[c.estado]}</span>
             </div>

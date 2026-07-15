@@ -131,7 +131,10 @@ export function Colaboradores() {
             {colaboraciones.map((c) => (
               <li key={c.id} className="tarjeta fila-entidad">
                 <div className="fila-entidad-info">
-                  <strong>Técnico</strong>
+                  <strong>{c.contraparte_nombre_cuenta || c.contraparte_email}</strong>
+                  {c.contraparte_nombre_comercial && (
+                    <span className="nota-campo">Nombre comercial: {c.contraparte_nombre_comercial}</span>
+                  )}
                   <span className="nota-campo">{c.contraparte_email}</span>
                   <span className={c.estado === 'confirmada' ? 'badge badge-exito' : 'badge badge-alerta'}>
                     {ETIQUETAS_ESTADO[c.estado]}
