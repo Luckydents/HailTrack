@@ -107,6 +107,20 @@ golpe", quitar por golpe). Cada golpe tiene:
 
 El subtotal de la pieza = suma del precio de cada golpe.
 
+**Extras técnicos por golpe** (añadido 15 jul, documento "Extras técnicos.docx").
+Acumulables: se suman sus porcentajes y se aplican sobre el precio base del
+golpe (`precio = base × (1 + %extras/100)`; base = precio del nivel o el manual).
+Se guardan por línea (`extra_*` en `presupuesto_lineas`, migración `0049`).
+- Aluminio +25% · GPR only +20% · Solo varilla +20% · Estirado (powerbox/hotbox)
+  +20% · Acceso técnico controlado +5% (checkboxes independientes).
+- Línea/nervio afectado: Leve +5% / Medio +10% / Grave +15% (uno o ninguno).
+
+**Descuentos** (pantalla final, SIEMPRE después de los extras). Dos con nombre,
+**excluyentes entre sí**: Compra-venta −20% / Referidos −5%, guardados en
+`presupuestos.descuento_tipo`. Más el campo de % libre (`descuento_pct`). El
+descuento total = % nombrado + % libre, aplicado una vez sobre
+(total presupuesto + desmontaje).
+
 El modal muestra `Nivel sugerido: [N_ ▾]` en un desplegable **editable** (1-4): el
 técnico confirma o lo cambia a mano ("el tiempo manda").
 

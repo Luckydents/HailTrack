@@ -5,6 +5,7 @@ import { formatearEuros } from '../lib/calculo'
 import { GRUPOS_PANELES, PANELES_CON_ID } from '../lib/paneles'
 import { ModalDanosPanel, type DanosPanel } from './ModalDanosPanel'
 import { ModalGolpesColisiones, subtotalGolpe, type Golpe, type PiezaGolpes } from './ModalGolpesColisiones'
+import { porcentajeDescuentoNombrado, type ExtrasGolpe, type DescuentoTipo } from '../lib/precioGolpes'
 import { Modal } from './Modal'
 import {
   calcularSubtotalPanel,
@@ -44,6 +45,14 @@ function lineaAGolpe(l: PresupuestoLinea): Golpe {
     nivel: (l.nivel ?? 1) as Golpe['nivel'],
     horasAdicionales: l.horas_adicionales ?? 0,
     precioManual: l.precio_manual,
+    extras: {
+      aluminio: l.extra_aluminio ?? false,
+      lineaNervio: (l.extra_linea_nervio ?? 'ninguno') as ExtrasGolpe['lineaNervio'],
+      gprOnly: l.extra_gpr_only ?? false,
+      soloVarilla: l.extra_solo_varilla ?? false,
+      estirado: l.extra_estirado ?? false,
+      accesoTecnico: l.extra_acceso_tecnico ?? false,
+    },
   }
   return { ...golpe, subtotal: subtotalGolpe(golpe) }
 }
@@ -89,6 +98,9 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
   const [panelAbierto, setPanelAbierto] = useState<string | null>(null)
   const [desmontaje, setDesmontaje] = useState(presupuesto.total_desmontaje)
   const [descuentoPct, setDescuentoPct] = useState(presupuesto.descuento_pct)
+  const [descuentoTipo, setDescuentoTipo] = useState<DescuentoTipo>(
+    presupuesto.descuento_tipo ?? 'ninguno'
+  )
   // La tarifa que se edita es la del presupuesto, no la del perfil: un
   // presupuesto viejo debe seguir cuadrando con la tarifa a la que se hizo.
   const [tarifaHora, setTarifaHora] = useState(presupuesto.tarifa_hora)
@@ -124,7 +136,8 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
     ? subtotales.reduce((a, b) => a + b, 0)
     : piezasGolpes.reduce((a, p) => a + p.subtotal, 0)
   const totalBruto = totalPresupuesto + desmontaje
-  const importeDescuento = totalBruto * (descuentoPct / 100)
+  const descuentoPctTotal = descuentoPct + porcentajeDescuentoNombrado(descuentoTipo)
+  const importeDescuento = totalBruto * (descuentoPctTotal / 100)
   const totalFacturar = totalBruto - importeDescuento
   const totalHoras = esGranizo
     ? lineasGranizo.reduce(
@@ -167,6 +180,7 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
         total_desmontaje: desmontaje,
         total_presupuesto: totalPresupuesto,
         descuento_pct: descuentoPct,
+        descuento_tipo: descuentoTipo === 'ninguno' ? null : descuentoTipo,
         total_facturar: totalFacturar,
       })
       .eq('id', presupuesto.id)
@@ -202,6 +216,12 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
             acceso: g.acceso,
             horas_adicionales: g.horasAdicionales,
             precio_manual: g.precioManual,
+            extra_aluminio: g.extras.aluminio,
+            extra_linea_nervio: g.extras.lineaNervio === 'ninguno' ? null : g.extras.lineaNervio,
+            extra_gpr_only: g.extras.gprOnly,
+            extra_solo_varilla: g.extras.soloVarilla,
+            extra_estirado: g.extras.estirado,
+            extra_acceso_tecnico: g.extras.accesoTecnico,
             subtotal_panel: g.subtotal,
           }))
         )
@@ -222,6 +242,7 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
       total_desmontaje: desmontaje,
       total_presupuesto: totalPresupuesto,
       descuento_pct: descuentoPct,
+      descuento_tipo: descuentoTipo === 'ninguno' ? null : descuentoTipo,
       total_facturar: totalFacturar,
     })
   }
@@ -315,8 +336,20 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
 
         <fieldset>
           <legend>Descuento</legend>
+          <p className="nota-campo">Se aplica después de los extras técnicos.</p>
           <label>
-            Porcentaje (%)
+            Descuento con nombre
+            <select
+              value={descuentoTipo}
+              onChange={(e) => setDescuentoTipo(e.target.value as DescuentoTipo)}
+            >
+              <option value="ninguno">Ninguno</option>
+              <option value="compra_venta">Compra-venta (−20%)</option>
+              <option value="referidos">Referidos (−5%)</option>
+            </select>
+          </label>
+          <label>
+            Descuento adicional (%)
             <input
               type="number"
               step="1"
@@ -327,8 +360,10 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
               onFocus={(e) => e.target.select()}
             />
           </label>
-          {descuentoPct > 0 && (
-            <p className="nota-campo">Descuento: -{formatearEuros(importeDescuento)}</p>
+          {descuentoPctTotal > 0 && (
+            <p className="nota-campo">
+              Descuento total {descuentoPctTotal}%: -{formatearEuros(importeDescuento)}
+            </p>
           )}
         </fieldset>
 

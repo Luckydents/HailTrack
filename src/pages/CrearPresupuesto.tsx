@@ -27,6 +27,7 @@ import {
   type FilaMatriz,
 } from '../lib/precioMatriz'
 import { GRUPOS_PANELES, PANELES_CON_ID } from '../lib/paneles'
+import { porcentajeDescuentoNombrado, type DescuentoTipo } from '../lib/precioGolpes'
 
 type Paso = 1 | 2 | 3 | 4
 
@@ -62,6 +63,7 @@ export function CrearPresupuesto() {
   const [panelAbierto, setPanelAbierto] = useState<string | null>(null)
   const [desmontaje, setDesmontaje] = useState(0)
   const [descuentoPct, setDescuentoPct] = useState(0)
+  const [descuentoTipo, setDescuentoTipo] = useState<DescuentoTipo>('ninguno')
   // null = todavía no se ha tocado, así que manda la tarifa del perfil (que
   // llega de forma asíncrona). En cuanto se edita, manda lo que ponga aquí.
   const [tarifaElegida, setTarifaElegida] = useState<number | null>(null)
@@ -147,7 +149,10 @@ export function CrearPresupuesto() {
     : piezasGolpes.reduce((a, p) => a + p.subtotal, 0)
 
   const totalBruto = totalPresupuesto + desmontaje
-  const importeDescuento = totalBruto * (descuentoPct / 100)
+  // Los descuentos se aplican DESPUÉS de los extras (ya incluidos en cada golpe):
+  // % libre + el descuento con nombre (compra-venta o referidos, excluyentes).
+  const descuentoPctTotal = descuentoPct + porcentajeDescuentoNombrado(descuentoTipo)
+  const importeDescuento = totalBruto * (descuentoPctTotal / 100)
   const totalFacturar = totalBruto - importeDescuento
   const totalHoras = esGranizo
     ? lineas.reduce(
@@ -233,6 +238,7 @@ export function CrearPresupuesto() {
         empresa_id: datos.empresa_id,
         campana: datos.campana,
         tipo_trabajo: datos.tipo_trabajo,
+        descuento_tipo: descuentoTipo === 'ninguno' ? null : descuentoTipo,
         tarifa_hora: tarifaHora,
         total_horas: totalHoras,
         total_desmontaje: desmontaje,
@@ -273,6 +279,12 @@ export function CrearPresupuesto() {
             acceso: g.acceso,
             horas_adicionales: g.horasAdicionales,
             precio_manual: g.precioManual,
+            extra_aluminio: g.extras.aluminio,
+            extra_linea_nervio: g.extras.lineaNervio === 'ninguno' ? null : g.extras.lineaNervio,
+            extra_gpr_only: g.extras.gprOnly,
+            extra_solo_varilla: g.extras.soloVarilla,
+            extra_estirado: g.extras.estirado,
+            extra_acceso_tecnico: g.extras.accesoTecnico,
             subtotal_panel: g.subtotal,
           }))
         )
@@ -608,8 +620,20 @@ export function CrearPresupuesto() {
 
           <fieldset>
             <legend>Descuento</legend>
+            <p className="nota-campo">Se aplica después de los extras técnicos.</p>
             <label>
-              Porcentaje (%)
+              Descuento con nombre
+              <select
+                value={descuentoTipo}
+                onChange={(e) => setDescuentoTipo(e.target.value as DescuentoTipo)}
+              >
+                <option value="ninguno">Ninguno</option>
+                <option value="compra_venta">Compra-venta (−20%)</option>
+                <option value="referidos">Referidos (−5%)</option>
+              </select>
+            </label>
+            <label>
+              Descuento adicional (%)
               <input
                 type="number"
                 step="1"
@@ -620,8 +644,10 @@ export function CrearPresupuesto() {
                 onFocus={(e) => e.target.select()}
               />
             </label>
-            {descuentoPct > 0 && (
-              <p className="nota-campo">Descuento: -{formatearEuros(importeDescuento)}</p>
+            {descuentoPctTotal > 0 && (
+              <p className="nota-campo">
+                Descuento total {descuentoPctTotal}%: -{formatearEuros(importeDescuento)}
+              </p>
             )}
           </fieldset>
 

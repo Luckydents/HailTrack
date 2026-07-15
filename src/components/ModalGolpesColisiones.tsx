@@ -3,9 +3,13 @@ import { formatearEuros } from '../lib/calculo'
 import {
   calcularNivelSugerido,
   precioNivel,
+  porcentajeExtras,
+  extrasVacios,
   type TamanoGolpe,
   type Acceso,
   type Nivel,
+  type ExtrasGolpe,
+  type LineaNervio,
 } from '../lib/precioGolpes'
 import { Modal } from './Modal'
 
@@ -22,6 +26,7 @@ export interface Golpe {
   nivel: Nivel
   horasAdicionales: number
   precioManual: number | null
+  extras: ExtrasGolpe
   subtotal: number
 }
 
@@ -52,15 +57,20 @@ const ACCESOS: { valor: Acceso; etiqueta: string }[] = [
   { valor: 'complejo', etiqueta: 'Desmontaje complejo (puerta entera, maletero, techo)' },
 ]
 
-// El precio de un golpe: el manual manda si está puesto; si no, el del nivel.
+// El precio de un golpe: precio base (manual si está puesto, si no el del nivel)
+// más los extras técnicos acumulables aplicados sobre esa base.
 export function subtotalGolpe(g: {
   nivel: Nivel
   acceso: Acceso
   horasAdicionales: number
   precioManual: number | null
+  extras: ExtrasGolpe
 }): number {
-  if (g.precioManual != null) return g.precioManual
-  return precioNivel({ nivel: g.nivel, acceso: g.acceso, horasAdicionales: g.horasAdicionales })
+  const base =
+    g.precioManual != null
+      ? g.precioManual
+      : precioNivel({ nivel: g.nivel, acceso: g.acceso, horasAdicionales: g.horasAdicionales })
+  return base * (1 + porcentajeExtras(g.extras) / 100)
 }
 
 function golpeVacio(): GolpeEdit {
@@ -71,6 +81,7 @@ function golpeVacio(): GolpeEdit {
     nivel: 1,
     horasAdicionales: 0,
     precioManual: null,
+    extras: extrasVacios(),
     subtotal: 150,
     nivelManual: false,
   }
@@ -91,6 +102,7 @@ function subtotalDe(g: GolpeEdit): number {
     acceso: g.acceso,
     horasAdicionales: g.horasAdicionales,
     precioManual: g.precioManual,
+    extras: g.extras,
   })
 }
 
@@ -110,6 +122,12 @@ export function ModalGolpesColisiones({ panel, valorInicial, onGuardar, onCerrar
 
   function actualizar<K extends keyof GolpeEdit>(i: number, campo: K, valor: GolpeEdit[K]) {
     setGolpes((prev) => prev.map((g, idx) => (idx === i ? { ...g, [campo]: valor } : g)))
+  }
+
+  function actualizarExtra<K extends keyof ExtrasGolpe>(i: number, campo: K, valor: ExtrasGolpe[K]) {
+    setGolpes((prev) =>
+      prev.map((g, idx) => (idx === i ? { ...g, extras: { ...g.extras, [campo]: valor } } : g))
+    )
   }
 
   function anadirGolpe() {
@@ -132,6 +150,7 @@ export function ModalGolpesColisiones({ panel, valorInicial, onGuardar, onCerrar
         nivel,
         horasAdicionales: g.horasAdicionales,
         precioManual: g.precioManual,
+        extras: g.extras,
         subtotal: subtotalDe(g),
       }
     })
@@ -234,6 +253,65 @@ export function ModalGolpesColisiones({ panel, valorInicial, onGuardar, onCerrar
                   onFocus={seleccionarAlEnfocar}
                 />
               </label>
+
+              <fieldset>
+                <legend>Extras técnicos (acumulables)</legend>
+                <div className="checks-fila">
+                  <label className="etiqueta-checkbox">
+                    <input
+                      type="checkbox"
+                      checked={g.extras.aluminio}
+                      onChange={(e) => actualizarExtra(i, 'aluminio', e.target.checked)}
+                    />
+                    Aluminio (+25%)
+                  </label>
+                  <label className="etiqueta-checkbox">
+                    <input
+                      type="checkbox"
+                      checked={g.extras.gprOnly}
+                      onChange={(e) => actualizarExtra(i, 'gprOnly', e.target.checked)}
+                    />
+                    GPR only (+20%)
+                  </label>
+                  <label className="etiqueta-checkbox">
+                    <input
+                      type="checkbox"
+                      checked={g.extras.soloVarilla}
+                      onChange={(e) => actualizarExtra(i, 'soloVarilla', e.target.checked)}
+                    />
+                    Solo varilla (+20%)
+                  </label>
+                  <label className="etiqueta-checkbox">
+                    <input
+                      type="checkbox"
+                      checked={g.extras.estirado}
+                      onChange={(e) => actualizarExtra(i, 'estirado', e.target.checked)}
+                    />
+                    Estirado — powerbox/hotbox (+20%)
+                  </label>
+                  <label className="etiqueta-checkbox">
+                    <input
+                      type="checkbox"
+                      checked={g.extras.accesoTecnico}
+                      onChange={(e) => actualizarExtra(i, 'accesoTecnico', e.target.checked)}
+                    />
+                    Acceso técnico controlado (+5%)
+                  </label>
+                </div>
+                <label>
+                  Línea / nervio afectado
+                  <select
+                    value={g.extras.lineaNervio}
+                    onChange={(e) => actualizarExtra(i, 'lineaNervio', e.target.value as LineaNervio)}
+                  >
+                    <option value="ninguno">Ninguno</option>
+                    <option value="leve">Leve (+5%)</option>
+                    <option value="medio">Medio (+10%)</option>
+                    <option value="grave">Grave (+15%)</option>
+                  </select>
+                </label>
+                <p className="nota-campo">Extras: +{porcentajeExtras(g.extras)}%</p>
+              </fieldset>
 
               {golpes.length > 1 && (
                 <button type="button" className="boton-secundario" onClick={() => quitarGolpe(i)}>

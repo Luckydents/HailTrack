@@ -1,6 +1,6 @@
 // Tipos que reflejan la estructura de las tablas en Supabase (ver ESPECIFICACIÓN, sección 4)
 
-import type { TamanoGolpe, Acceso } from './precioGolpes'
+import type { TamanoGolpe, Acceso, DescuentoTipo } from './precioGolpes'
 
 export type TipoTrabajo = 'Granizo' | 'Golpes y colisiones'
 
@@ -204,6 +204,7 @@ export interface Presupuesto {
   total_desmontaje: number
   total_presupuesto: number
   descuento_pct: number
+  descuento_tipo: DescuentoTipo | null
   total_facturar: number
   empresa_colaboradora_id: string | null
   observaciones: string | null
@@ -231,6 +232,12 @@ export interface PresupuestoLinea {
   acceso: Acceso | null
   horas_adicionales: number | null
   precio_manual: number | null
+  extra_aluminio: boolean | null
+  extra_linea_nervio: string | null
+  extra_gpr_only: boolean | null
+  extra_solo_varilla: boolean | null
+  extra_estirado: boolean | null
+  extra_acceso_tecnico: boolean | null
 }
 
 export function entidadVacia(): EntidadFormulario {

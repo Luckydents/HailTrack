@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest'
-import { calcularNivelSugerido, precioNivel } from './precioGolpes'
+import {
+  calcularNivelSugerido,
+  precioNivel,
+  porcentajeExtras,
+  extrasVacios,
+  porcentajeDescuentoNombrado,
+} from './precioGolpes'
 
 describe('calcularNivelSugerido', () => {
   it('mapea el tamaño a su nivel base', () => {
@@ -39,5 +45,44 @@ describe('precioNivel', () => {
   it('N4 = 550 base, +100 por hora adicional', () => {
     expect(precioNivel({ nivel: 4, acceso: 'buen_acceso', horasAdicionales: 0 })).toBe(550)
     expect(precioNivel({ nivel: 4, acceso: 'buen_acceso', horasAdicionales: 2 })).toBe(750)
+  })
+})
+
+describe('porcentajeExtras', () => {
+  it('sin extras es 0', () => {
+    expect(porcentajeExtras(extrasVacios())).toBe(0)
+  })
+
+  it('cada extra suma su porcentaje', () => {
+    expect(porcentajeExtras({ ...extrasVacios(), aluminio: true })).toBe(25)
+    expect(porcentajeExtras({ ...extrasVacios(), gprOnly: true })).toBe(20)
+    expect(porcentajeExtras({ ...extrasVacios(), soloVarilla: true })).toBe(20)
+    expect(porcentajeExtras({ ...extrasVacios(), estirado: true })).toBe(20)
+    expect(porcentajeExtras({ ...extrasVacios(), accesoTecnico: true })).toBe(5)
+  })
+
+  it('línea/nervio suma según su gravedad', () => {
+    expect(porcentajeExtras({ ...extrasVacios(), lineaNervio: 'leve' })).toBe(5)
+    expect(porcentajeExtras({ ...extrasVacios(), lineaNervio: 'medio' })).toBe(10)
+    expect(porcentajeExtras({ ...extrasVacios(), lineaNervio: 'grave' })).toBe(15)
+  })
+
+  it('los extras son acumulables (se suman)', () => {
+    expect(
+      porcentajeExtras({
+        ...extrasVacios(),
+        aluminio: true,
+        estirado: true,
+        lineaNervio: 'medio',
+      })
+    ).toBe(55)
+  })
+})
+
+describe('porcentajeDescuentoNombrado', () => {
+  it('compra-venta -20, referidos -5, ninguno 0', () => {
+    expect(porcentajeDescuentoNombrado('compra_venta')).toBe(20)
+    expect(porcentajeDescuentoNombrado('referidos')).toBe(5)
+    expect(porcentajeDescuentoNombrado('ninguno')).toBe(0)
   })
 })

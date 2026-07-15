@@ -44,3 +44,55 @@ export function precioNivel(args: {
       return 550 + 100 * Math.max(0, args.horasAdicionales)
   }
 }
+
+// ============================================================ Extras técnicos
+// (documento "Extras técnicos.docx"). Acumulables: se suman los porcentajes de
+// los marcados y se aplican sobre el precio base del golpe.
+
+export type LineaNervio = 'ninguno' | 'leve' | 'medio' | 'grave'
+
+export interface ExtrasGolpe {
+  aluminio: boolean
+  lineaNervio: LineaNervio
+  gprOnly: boolean
+  soloVarilla: boolean
+  estirado: boolean
+  accesoTecnico: boolean
+}
+
+export function extrasVacios(): ExtrasGolpe {
+  return {
+    aluminio: false,
+    lineaNervio: 'ninguno',
+    gprOnly: false,
+    soloVarilla: false,
+    estirado: false,
+    accesoTecnico: false,
+  }
+}
+
+// Suma de los porcentajes de los extras marcados. precio = base * (1 + %/100).
+export function porcentajeExtras(e: ExtrasGolpe): number {
+  let p = 0
+  if (e.aluminio) p += 25
+  if (e.lineaNervio === 'leve') p += 5
+  else if (e.lineaNervio === 'medio') p += 10
+  else if (e.lineaNervio === 'grave') p += 15
+  if (e.gprOnly) p += 20
+  if (e.soloVarilla) p += 20
+  if (e.estirado) p += 20
+  if (e.accesoTecnico) p += 5
+  return p
+}
+
+// =============================================================== Descuentos
+// (documento "Extras técnicos.docx"). Se aplican SIEMPRE después de los extras.
+// Compra-venta y referidos son excluyentes entre sí (se elige uno u otro).
+
+export type DescuentoTipo = 'ninguno' | 'compra_venta' | 'referidos'
+
+export function porcentajeDescuentoNombrado(tipo: DescuentoTipo): number {
+  if (tipo === 'compra_venta') return 20
+  if (tipo === 'referidos') return 5
+  return 0
+}

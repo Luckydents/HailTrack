@@ -6,6 +6,7 @@
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import { formatearEuros } from './calculo'
+import { porcentajeDescuentoNombrado } from './precioGolpes'
 import { urlFirmada } from './storage'
 import type { Vehiculo, Entidad, Presupuesto, PresupuestoLinea, Profile } from './tipos'
 
@@ -242,13 +243,15 @@ async function construirPresupuestoPdf(
     y += 7
   }
 
-  if (presupuesto.descuento_pct > 0) {
+  const descuentoPctTotal =
+    presupuesto.descuento_pct + porcentajeDescuentoNombrado(presupuesto.descuento_tipo ?? 'ninguno')
+  if (descuentoPctTotal > 0) {
     const bruto = presupuesto.total_presupuesto + presupuesto.total_desmontaje
-    const importeDescuento = bruto * (presupuesto.descuento_pct / 100)
+    const importeDescuento = bruto * (descuentoPctTotal / 100)
     doc.setFontSize(10)
     doc.setTextColor(...TEXTO_SUAVE)
     doc.text(
-      `Descuento (${presupuesto.descuento_pct}%): -${formatearEuros(importeDescuento)}`,
+      `Descuento (${descuentoPctTotal}%): -${formatearEuros(importeDescuento)}`,
       margen,
       y
     )

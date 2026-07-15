@@ -14,6 +14,7 @@ import { PdfPreviewModal } from '../components/PdfPreviewModal'
 import { GaleriaAdjuntos } from '../components/GaleriaAdjuntos'
 import { Modal } from '../components/Modal'
 import { reparacionVacia, type ReparacionFormulario, type Entidad, type Presupuesto, type PresupuestoLinea, type Vehiculo } from '../lib/tipos'
+import { porcentajeDescuentoNombrado } from '../lib/precioGolpes'
 
 export function FichaPresupuesto() {
   const { id } = useParams()
@@ -297,6 +298,8 @@ export function FichaPresupuesto() {
   const importeImpuestos = presupuesto.total_facturar * (impuestosPct / 100)
   const totalConImpuestos = presupuesto.total_facturar + importeImpuestos
   const esGranizo = presupuesto.tipo_trabajo === 'Granizo'
+  const descuentoPctTotal =
+    presupuesto.descuento_pct + porcentajeDescuentoNombrado(presupuesto.descuento_tipo ?? 'ninguno')
 
   return (
     <div className="pantalla">
@@ -484,7 +487,9 @@ export function FichaPresupuesto() {
             </div>
           )}
 
-          <p className="nota-campo">Descuento: {presupuesto.descuento_pct}%</p>
+          {descuentoPctTotal > 0 && (
+            <p className="nota-campo">Descuento: {descuentoPctTotal}%</p>
+          )}
           {impuestosPct > 0 && <p className="nota-campo">Impuestos: {impuestosPct}%</p>}
 
           <div className="precio-destacado">
