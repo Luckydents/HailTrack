@@ -392,6 +392,26 @@ export async function archivoPresupuestoPdf(
   return new File([blob], nombreArchivo(presupuesto, vistaCliente), { type: 'application/pdf' })
 }
 
+// Comparte un PDF ya generado con la hoja nativa del sistema. Requiere contexto
+// seguro (https) y soporte de compartir archivos; si no, devuelve false para que
+// el llamador descargue. IMPORTANTE: el archivo debe venir ya generado — en iOS
+// navigator.share tiene que llamarse dentro del gesto, sin awaits largos antes.
+export async function compartirArchivoPdf(archivo: File, titulo: string): Promise<boolean> {
+  const nav = navigator as Navigator & {
+    canShare?: (datos: { files: File[] }) => boolean
+    share?: (datos: { files: File[]; title?: string }) => Promise<void>
+  }
+  if (typeof nav.canShare === 'function' && nav.canShare({ files: [archivo] }) && nav.share) {
+    try {
+      await nav.share({ files: [archivo], title: titulo })
+    } catch {
+      // El usuario canceló la hoja de compartir: no es un error.
+    }
+    return true
+  }
+  return false
+}
+
 // Para previsualizar en un <iframe> sin descargar: devuelve una blob URL.
 // El llamador debe revocarla (URL.revokeObjectURL) al cerrar la vista previa.
 export async function previsualizarPresupuestoPdf(

@@ -8,6 +8,7 @@ import {
   exportarPresupuestoPdf,
   previsualizarPresupuestoPdf,
   archivoPresupuestoPdf,
+  compartirArchivoPdf,
 } from '../lib/exportarPresupuestoPdf'
 import { separarVehiculo } from '../lib/fichaReparacion'
 import { CamposDatosVehiculo } from '../components/CamposDatosVehiculo'
@@ -145,6 +146,25 @@ export function FichaPresupuesto() {
       .then(({ data }) => setClienteEntidad(data ?? null))
   }, [datos.cliente_id])
 
+  // Pre-genera el PDF para que "Compartir" pueda abrir la hoja nativa dentro del
+  // gesto (en iOS navigator.share no admite awaits largos antes de llamarse).
+  useEffect(() => {
+    if (!presupuesto) {
+      setPdfArchivo(null)
+      return
+    }
+    let activo = true
+    archivoPresupuestoPdf(presupuesto, lineas, datos, clienteEntidad, profile, false).then((a) => {
+      if (activo) setPdfArchivo(a)
+    })
+    return () => {
+      activo = false
+    }
+    // datos se omite a propósito: regenerar en cada tecla al editar el vehículo
+    // sería carísimo (descarga las imágenes). Basta con las líneas y el cliente.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [presupuesto, lineas, clienteEntidad, profile])
+
   function actualizar<K extends keyof ReparacionFormulario>(campo: K, valor: ReparacionFormulario[K]) {
     setDatos((prev) => ({ ...prev, [campo]: valor }))
   }
@@ -186,6 +206,16 @@ export function FichaPresupuesto() {
     setExportando(true)
     await exportarPresupuestoPdf(presupuesto, lineas, datos, clienteEntidad, profile, false)
     setExportando(false)
+  }
+
+  async function handleCompartir() {
+    if (!presupuesto) return
+    if (pdfArchivo) {
+      const compartido = await compartirArchivoPdf(pdfArchivo, `Presupuesto ${presupuesto.num_presupuesto}`)
+      if (compartido) return
+    }
+    // Sin soporte de compartir (o PDF aún sin generar): se descarga.
+    await handleExportarPdf()
   }
 
   async function handlePrevisualizar() {
@@ -524,6 +554,9 @@ export function FichaPresupuesto() {
             <button type="button" className="boton-secundario" disabled={exportando} onClick={handlePrevisualizar}>
               {exportando ? 'Generando...' : 'Ver presupuesto'}
             </button>
+            <button type="button" className="boton-secundario" onClick={handleCompartir}>
+              Compartir
+            </button>
           </div>
         </fieldset>
 
@@ -548,6 +581,9 @@ export function FichaPresupuesto() {
           </button>
           <button type="button" className="boton-secundario" disabled={exportando} onClick={handleExportarPdf}>
             {exportando ? 'Generando...' : 'Descargar PDF'}
+          </button>
+          <button type="button" className="boton-secundario" onClick={handleCompartir}>
+            Compartir
           </button>
         </div>
       </form>
