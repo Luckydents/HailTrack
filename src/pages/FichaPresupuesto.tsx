@@ -4,7 +4,11 @@ import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../contexts/AuthContext'
 import { borrarArchivo } from '../lib/storage'
 import { formatearEuros } from '../lib/calculo'
-import { exportarPresupuestoPdf, previsualizarPresupuestoPdf } from '../lib/exportarPresupuestoPdf'
+import {
+  exportarPresupuestoPdf,
+  previsualizarPresupuestoPdf,
+  archivoPresupuestoPdf,
+} from '../lib/exportarPresupuestoPdf'
 import { separarVehiculo } from '../lib/fichaReparacion'
 import { CamposDatosVehiculo } from '../components/CamposDatosVehiculo'
 import { CampoFotoLateral } from '../components/CampoFotoLateral'
@@ -35,6 +39,7 @@ export function FichaPresupuesto() {
 
   const [editarAbierto, setEditarAbierto] = useState(false)
   const [pdfUrl, setPdfUrl] = useState<string | null>(null)
+  const [pdfArchivo, setPdfArchivo] = useState<File | null>(null)
   const [exportando, setExportando] = useState(false)
   const [creandoReparacion, setCreandoReparacion] = useState(false)
   const [confirmandoEliminar, setConfirmandoEliminar] = useState(false)
@@ -186,14 +191,19 @@ export function FichaPresupuesto() {
   async function handlePrevisualizar() {
     if (!presupuesto) return
     setExportando(true)
-    const url = await previsualizarPresupuestoPdf(presupuesto, lineas, datos, clienteEntidad, profile, false)
+    const [url, archivo] = await Promise.all([
+      previsualizarPresupuestoPdf(presupuesto, lineas, datos, clienteEntidad, profile, false),
+      archivoPresupuestoPdf(presupuesto, lineas, datos, clienteEntidad, profile, false),
+    ])
     setExportando(false)
     setPdfUrl(url)
+    setPdfArchivo(archivo)
   }
 
   function cerrarPreview() {
     if (pdfUrl) URL.revokeObjectURL(pdfUrl)
     setPdfUrl(null)
+    setPdfArchivo(null)
   }
 
   // Ya no se "promociona" la fila del coche: se crea una reparación nueva sobre
@@ -556,7 +566,13 @@ export function FichaPresupuesto() {
       )}
 
       {pdfUrl && (
-        <PdfPreviewModal url={pdfUrl} onCerrar={cerrarPreview} onDescargar={handleExportarPdf} />
+        <PdfPreviewModal
+          url={pdfUrl}
+          archivo={pdfArchivo}
+          titulo={`Presupuesto ${presupuesto.num_presupuesto}`}
+          onCerrar={cerrarPreview}
+          onDescargar={handleExportarPdf}
+        />
       )}
     </div>
   )

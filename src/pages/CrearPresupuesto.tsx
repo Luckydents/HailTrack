@@ -8,7 +8,11 @@ import { CampoFotoLateralPendiente } from '../components/CampoFotoLateralPendien
 import { SelectorColaboradora } from '../components/SelectorColaboradora'
 import { ModalDanosPanel, type DanosPanel } from '../components/ModalDanosPanel'
 import { ModalGolpesColisiones, type PiezaGolpes } from '../components/ModalGolpesColisiones'
-import { exportarPresupuestoPdf, previsualizarPresupuestoPdf } from '../lib/exportarPresupuestoPdf'
+import {
+  exportarPresupuestoPdf,
+  previsualizarPresupuestoPdf,
+  archivoPresupuestoPdf,
+} from '../lib/exportarPresupuestoPdf'
 import { PdfPreviewModal } from '../components/PdfPreviewModal'
 import { Modal } from '../components/Modal'
 import { extraerDatosCoche } from '../lib/extraerDatosCoche'
@@ -77,6 +81,7 @@ export function CrearPresupuesto() {
   const [presupuestoGuardado, setPresupuestoGuardado] = useState<Presupuesto | null>(null)
   const [exportando, setExportando] = useState(false)
   const [pdfUrl, setPdfUrl] = useState<string | null>(null)
+  const [pdfArchivo, setPdfArchivo] = useState<File | null>(null)
   const [confirmandoCancelar, setConfirmandoCancelar] = useState(false)
 
   // Una vez guardado no hay nada que perder: se sale directo. Antes de guardar,
@@ -355,21 +360,20 @@ export function CrearPresupuesto() {
       .from('presupuesto_lineas')
       .select('*')
       .eq('presupuesto_id', presupuestoGuardado.id)
-    const url = await previsualizarPresupuestoPdf(
-      presupuestoGuardado,
-      lineasGuardadas ?? [],
-      datos,
-      clienteEntidad,
-      profile,
-      false
-    )
+    const lineas = lineasGuardadas ?? []
+    const [url, archivo] = await Promise.all([
+      previsualizarPresupuestoPdf(presupuestoGuardado, lineas, datos, clienteEntidad, profile, false),
+      archivoPresupuestoPdf(presupuestoGuardado, lineas, datos, clienteEntidad, profile, false),
+    ])
     setExportando(false)
     setPdfUrl(url)
+    setPdfArchivo(archivo)
   }
 
   function cerrarPreview() {
     if (pdfUrl) URL.revokeObjectURL(pdfUrl)
     setPdfUrl(null)
+    setPdfArchivo(null)
   }
 
   if (!profile?.nombre_fiscal?.trim()) {
@@ -738,7 +742,13 @@ export function CrearPresupuesto() {
       )}
 
       {pdfUrl && (
-        <PdfPreviewModal url={pdfUrl} onCerrar={cerrarPreview} onDescargar={handleExportarPdf} />
+        <PdfPreviewModal
+          url={pdfUrl}
+          archivo={pdfArchivo}
+          titulo={presupuestoGuardado ? `Presupuesto ${presupuestoGuardado.num_presupuesto}` : 'Presupuesto'}
+          onCerrar={cerrarPreview}
+          onDescargar={handleExportarPdf}
+        />
       )}
 
       {confirmandoCancelar && (
