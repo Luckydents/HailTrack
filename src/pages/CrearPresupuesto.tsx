@@ -10,6 +10,7 @@ import { ModalDanosPanel, type DanosPanel } from '../components/ModalDanosPanel'
 import { ModalGolpesColisiones, type PiezaGolpes } from '../components/ModalGolpesColisiones'
 import { exportarPresupuestoPdf, previsualizarPresupuestoPdf } from '../lib/exportarPresupuestoPdf'
 import { PdfPreviewModal } from '../components/PdfPreviewModal'
+import { Modal } from '../components/Modal'
 import { extraerDatosCoche } from '../lib/extraerDatosCoche'
 import { subirArchivo, extensionDe } from '../lib/storage'
 import { separarVehiculo } from '../lib/fichaReparacion'
@@ -74,6 +75,14 @@ export function CrearPresupuesto() {
   const [presupuestoGuardado, setPresupuestoGuardado] = useState<Presupuesto | null>(null)
   const [exportando, setExportando] = useState(false)
   const [pdfUrl, setPdfUrl] = useState<string | null>(null)
+  const [confirmandoCancelar, setConfirmandoCancelar] = useState(false)
+
+  // Una vez guardado no hay nada que perder: se sale directo. Antes de guardar,
+  // se avisa de que se perdería el presupuesto en curso.
+  function cancelar() {
+    if (presupuestoGuardado) navigate('/presupuestos')
+    else setConfirmandoCancelar(true)
+  }
 
   useEffect(() => {
     supabase
@@ -357,9 +366,9 @@ export function CrearPresupuesto() {
   return (
     <div className="pantalla">
       <header className="cabecera-pagina">
-        <Link to="/presupuestos" className="enlace-volver">
-          ← Volver
-        </Link>
+        <button type="button" className="enlace-volver" onClick={cancelar}>
+          Cancelar
+        </button>
         <h1>Nuevo presupuesto</h1>
       </header>
 
@@ -686,6 +695,31 @@ export function CrearPresupuesto() {
 
       {pdfUrl && (
         <PdfPreviewModal url={pdfUrl} onCerrar={cerrarPreview} onDescargar={handleExportarPdf} />
+      )}
+
+      {confirmandoCancelar && (
+        <Modal titulo="Cancelar presupuesto" onCerrar={() => setConfirmandoCancelar(false)}>
+          <p>
+            Si cancelas se perderá el presupuesto que estás creando. Esta acción no se puede
+            deshacer.
+          </p>
+          <div className="acciones-lista">
+            <button
+              type="button"
+              className="boton-peligro"
+              onClick={() => navigate('/presupuestos')}
+            >
+              Sí, cancelar
+            </button>
+            <button
+              type="button"
+              className="boton-secundario"
+              onClick={() => setConfirmandoCancelar(false)}
+            >
+              Seguir editando
+            </button>
+          </div>
+        </Modal>
       )}
     </div>
   )
