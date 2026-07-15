@@ -59,6 +59,7 @@ describe('porcentajeExtras', () => {
     expect(porcentajeExtras({ ...extrasVacios(), soloVarilla: true })).toBe(20)
     expect(porcentajeExtras({ ...extrasVacios(), estirado: true })).toBe(20)
     expect(porcentajeExtras({ ...extrasVacios(), accesoTecnico: true })).toBe(5)
+    expect(porcentajeExtras({ ...extrasVacios(), dificultadExtraordinaria: true })).toBe(20)
   })
 
   it('línea/nervio suma según su gravedad', () => {

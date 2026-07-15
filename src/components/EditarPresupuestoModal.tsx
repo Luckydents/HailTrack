@@ -52,6 +52,7 @@ function lineaAGolpe(l: PresupuestoLinea): Golpe {
       soloVarilla: l.extra_solo_varilla ?? false,
       estirado: l.extra_estirado ?? false,
       accesoTecnico: l.extra_acceso_tecnico ?? false,
+      dificultadExtraordinaria: l.extra_dificultad_extraordinaria ?? false,
     },
   }
   return { ...golpe, subtotal: subtotalGolpe(golpe) }
@@ -222,6 +223,7 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
             extra_solo_varilla: g.extras.soloVarilla,
             extra_estirado: g.extras.estirado,
             extra_acceso_tecnico: g.extras.accesoTecnico,
+            extra_dificultad_extraordinaria: g.extras.dificultadExtraordinaria,
             subtotal_panel: g.subtotal,
           }))
         )

@@ -58,6 +58,7 @@ export interface ExtrasGolpe {
   soloVarilla: boolean
   estirado: boolean
   accesoTecnico: boolean
+  dificultadExtraordinaria: boolean
 }
 
 export function extrasVacios(): ExtrasGolpe {
@@ -68,6 +69,7 @@ export function extrasVacios(): ExtrasGolpe {
     soloVarilla: false,
     estirado: false,
     accesoTecnico: false,
+    dificultadExtraordinaria: false,
   }
 }
 
@@ -82,6 +84,7 @@ export function porcentajeExtras(e: ExtrasGolpe): number {
   if (e.soloVarilla) p += 20
   if (e.estirado) p += 20
   if (e.accesoTecnico) p += 5
+  if (e.dificultadExtraordinaria) p += 20
   return p
 }
 

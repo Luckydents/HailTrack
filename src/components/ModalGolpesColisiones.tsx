@@ -297,6 +297,14 @@ export function ModalGolpesColisiones({ panel, valorInicial, onGuardar, onCerrar
                     />
                     Acceso técnico controlado (+5%)
                   </label>
+                  <label className="etiqueta-checkbox">
+                    <input
+                      type="checkbox"
+                      checked={g.extras.dificultadExtraordinaria}
+                      onChange={(e) => actualizarExtra(i, 'dificultadExtraordinaria', e.target.checked)}
+                    />
+                    Dificultad extraordinaria (+20%)
+                  </label>
                 </div>
                 <label>
                   Línea / nervio afectado
