@@ -242,8 +242,17 @@ export function FichaPresupuesto() {
     const rutas: (string | null)[] = (adjuntosPresupuesto ?? []).map((a) => a.archivo_url)
 
     // El vehículo (y sus fotos) solo desaparece si este presupuesto era lo único
-    // que le quedaba. Si hay una reparación en marcha, el coche es suyo.
-    const vehiculoSeQueda = vehiculoTieneReparaciones
+    // que le quedaba. OJO: presupuestos.vehiculo_id es ON DELETE CASCADE, así que
+    // borrar el vehículo se llevaría por delante CUALQUIER otro presupuesto del
+    // mismo coche. Por eso hay que comprobar también si quedan OTROS presupuestos,
+    // no solo reparaciones (bug: borrar 1 de 3 presupuestos borraba los 3).
+    const { count: otrosPresupuestos } = await supabase
+      .from('presupuestos')
+      .select('id', { count: 'exact', head: true })
+      .eq('vehiculo_id', presupuesto.vehiculo_id)
+      .neq('id', presupuesto.id)
+
+    const vehiculoSeQueda = vehiculoTieneReparaciones || (otrosPresupuestos ?? 0) > 0
 
     if (!vehiculoSeQueda) {
       const { data: adjuntosVehiculo } = await supabase
