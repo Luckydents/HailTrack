@@ -10,23 +10,10 @@ import {
 
 describe('calcularNivelSugerido', () => {
   it('mapea el tamaño a su nivel base', () => {
-    expect(calcularNivelSugerido({ tamano: 'pequeno', intensidad: 'normal' })).toBe(1)
-    expect(calcularNivelSugerido({ tamano: 'mediano', intensidad: 'normal' })).toBe(2)
-    expect(calcularNivelSugerido({ tamano: 'grande', intensidad: 'normal' })).toBe(3)
-    expect(calcularNivelSugerido({ tamano: 'muy_grande', intensidad: 'normal' })).toBe(4)
-  })
-
-  it('sube N1 a N2 si es clavado o dificultad extraordinaria', () => {
-    expect(calcularNivelSugerido({ tamano: 'pequeno', intensidad: 'clavado' })).toBe(2)
-    expect(calcularNivelSugerido({ tamano: 'pequeno', intensidad: 'dificultad_extraordinaria' })).toBe(2)
-  })
-
-  it('leve/normal no suben el nivel', () => {
-    expect(calcularNivelSugerido({ tamano: 'pequeno', intensidad: 'leve' })).toBe(1)
-  })
-
-  it('no baja de nivel por la intensidad en niveles altos', () => {
-    expect(calcularNivelSugerido({ tamano: 'grande', intensidad: 'clavado' })).toBe(3)
+    expect(calcularNivelSugerido({ tamano: 'pequeno' })).toBe(1)
+    expect(calcularNivelSugerido({ tamano: 'mediano' })).toBe(2)
+    expect(calcularNivelSugerido({ tamano: 'grande' })).toBe(3)
+    expect(calcularNivelSugerido({ tamano: 'muy_grande' })).toBe(4)
   })
 })
 

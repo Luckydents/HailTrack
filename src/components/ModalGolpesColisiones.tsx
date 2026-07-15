@@ -97,7 +97,7 @@ function aEdit(g: Golpe): GolpeEdit {
 
 // El nivel efectivo de un golpe: el sugerido mientras no se toque a mano.
 function nivelDe(g: GolpeEdit): Nivel {
-  return g.nivelManual ? g.nivel : calcularNivelSugerido({ tamano: g.tamano, intensidad: g.intensidad })
+  return g.nivelManual ? g.nivel : calcularNivelSugerido({ tamano: g.tamano })
 }
 
 function subtotalDe(g: GolpeEdit): number {
@@ -166,7 +166,7 @@ export function ModalGolpesColisiones({ panel, valorInicial, onGuardar, onCerrar
     <Modal titulo={panel} onCerrar={onCerrar}>
       <div className="formulario-ficha">
         {golpes.map((g, i) => {
-          const nivelSugerido = calcularNivelSugerido({ tamano: g.tamano, intensidad: g.intensidad })
+          const nivelSugerido = calcularNivelSugerido({ tamano: g.tamano })
           const nivel = nivelDe(g)
           return (
             <fieldset key={i}>

@@ -38,21 +38,11 @@ export function etiquetaIntensidad(i: string | null): string {
   }
 }
 
-// El nivel sugerido a partir de criterios objetivos. El técnico puede cambiarlo
-// a mano en el modal ("el tiempo manda"), esto solo propone. Cada golpe se
-// itemiza por separado, así que el nivel se calcula golpe a golpe.
-export function calcularNivelSugerido(args: {
-  tamano: TamanoGolpe
-  intensidad: Intensidad
-}): Nivel {
-  let nivel = NIVEL_BASE[args.tamano]
-
-  // N1 exige "no clavado": clavado (o más) sube a N2.
-  const clavadoOMas =
-    args.intensidad === 'clavado' || args.intensidad === 'dificultad_extraordinaria'
-  if (clavadoOMas && nivel === 1) nivel = 2
-
-  return nivel
+// El nivel sugerido depende solo del tamaño. El técnico puede cambiarlo a mano
+// en el modal ("el tiempo manda"). La intensidad NO cambia el nivel: es un extra
+// que aporta su porcentaje sobre el precio base (ver porcentajeIntensidad).
+export function calcularNivelSugerido(args: { tamano: TamanoGolpe }): Nivel {
+  return NIVEL_BASE[args.tamano]
 }
 
 export function precioNivel(args: {
