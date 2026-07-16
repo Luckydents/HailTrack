@@ -8,7 +8,8 @@ import {
   type TotalesPresupuesto,
 } from '../lib/calculo'
 import { exportarExcel } from '../lib/exportarExcel'
-import { exportarPDF } from '../lib/exportarPdf'
+import { exportarPDF, archivoPdfReparaciones } from '../lib/exportarPdf'
+import { compartirArchivoPdf } from '../lib/exportarPresupuestoPdf'
 import { borrarArchivo } from '../lib/storage'
 import { useAuth } from '../contexts/AuthContext'
 import { Modal } from '../components/Modal'
@@ -490,13 +491,6 @@ export function ListaReparaciones() {
             + Nueva ficha de reparación
           </Link>
         )}
-        <button
-          type="button"
-          className="boton-secundario"
-          onClick={() => exportarExcel(cochesFiltrados, totales, empresas, clientes, precioEfectivo)}
-        >
-          Exportar todo a Excel
-        </button>
         {seleccionados.size > 0 && (
           <>
             <button
@@ -506,7 +500,7 @@ export function ListaReparaciones() {
                 exportarExcel(cochesSeleccionados, totalesSeleccionados, empresas, clientes, precioEfectivo)
               }
             >
-              Exportar seleccionados a Excel ({seleccionados.size})
+              Exportar a Excel ({seleccionados.size})
             </button>
             <button
               type="button"
@@ -515,7 +509,26 @@ export function ListaReparaciones() {
                 exportarPDF(cochesSeleccionados, totalesSeleccionados, empresas, clientes, precioEfectivo)
               }
             >
-              Exportar seleccionados a PDF ({seleccionados.size})
+              Exportar a PDF ({seleccionados.size})
+            </button>
+            <button
+              type="button"
+              className="boton-secundario"
+              onClick={async () => {
+                const archivo = archivoPdfReparaciones(
+                  cochesSeleccionados,
+                  totalesSeleccionados,
+                  empresas,
+                  clientes,
+                  precioEfectivo
+                )
+                const compartido = await compartirArchivoPdf(archivo, 'Reparaciones')
+                // Sin soporte de compartir (escritorio): se descarga como alternativa.
+                if (!compartido)
+                  exportarPDF(cochesSeleccionados, totalesSeleccionados, empresas, clientes, precioEfectivo)
+              }}
+            >
+              Compartir PDF ({seleccionados.size})
             </button>
             {!esEmpresa && (
               <button

@@ -14,13 +14,13 @@ function siNo(valor: boolean | null): string {
   return valor ? 'Sí' : 'No'
 }
 
-export function exportarPDF(
+function construirPdfReparaciones(
   coches: ReparacionPlana[],
   totales: Totales,
   empresas: Entidad[],
   clientes: Entidad[],
-  obtenerPrecio: (c: ReparacionPlana) => number | null = calcularPrecioAFacturar
-) {
+  obtenerPrecio: (c: ReparacionPlana) => number | null
+): jsPDF {
   const nombresEmpresas = mapaDeNombres(empresas)
   const nombresClientes = mapaDeNombres(clientes)
 
@@ -70,6 +70,35 @@ export function exportarPDF(
   doc.text(`Total por cobrar: ${formatearEuros(totales.porCobrar)}`, 110, finalY)
   doc.text(`Total sin facturar: ${formatearEuros(totales.noFacturado)}`, 110, finalY + 6)
 
+  return doc
+}
+
+function nombrePdf(): string {
   const fecha = new Date().toISOString().slice(0, 10)
-  doc.save(nombreConIncremento(`gestion-de-temporada-${fecha}`, 'pdf'))
+  return nombreConIncremento(`gestion-de-temporada-${fecha}`, 'pdf')
+}
+
+export function exportarPDF(
+  coches: ReparacionPlana[],
+  totales: Totales,
+  empresas: Entidad[],
+  clientes: Entidad[],
+  obtenerPrecio: (c: ReparacionPlana) => number | null = calcularPrecioAFacturar
+) {
+  const doc = construirPdfReparaciones(coches, totales, empresas, clientes, obtenerPrecio)
+  doc.save(nombrePdf())
+}
+
+// Genera el PDF como File, para compartirlo con la hoja nativa del sistema
+// (navigator.share necesita un File, no una blob URL).
+export function archivoPdfReparaciones(
+  coches: ReparacionPlana[],
+  totales: Totales,
+  empresas: Entidad[],
+  clientes: Entidad[],
+  obtenerPrecio: (c: ReparacionPlana) => number | null = calcularPrecioAFacturar
+): File {
+  const doc = construirPdfReparaciones(coches, totales, empresas, clientes, obtenerPrecio)
+  const blob = doc.output('blob') as Blob
+  return new File([blob], nombrePdf(), { type: 'application/pdf' })
 }
