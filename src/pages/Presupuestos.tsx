@@ -218,6 +218,7 @@ export function Presupuestos() {
       {presupuestos.length > 0 && (
         <input
           type="search"
+          className="buscador-presupuestos"
           placeholder="Matrícula, marca, modelo, VIN o presupuesto..."
           value={busqueda}
           onChange={(e) => setBusqueda(e.target.value)}

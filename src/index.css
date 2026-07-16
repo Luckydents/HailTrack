@@ -882,6 +882,12 @@ input[type='file'] {
   margin-bottom: 16px;
 }
 
+/* En Presupuestos el buscador es hermano directo de la barra de orden y quedaban
+   casi pegados: le damos aire por debajo. */
+.buscador-presupuestos {
+  margin-bottom: 12px;
+}
+
 /* Chips de orden: píldoras suaves, sin borde en reposo. */
 .orden-columnas {
   display: flex;

@@ -359,7 +359,7 @@ export function ListaReparaciones() {
   return (
     <div className="pantalla">
       <header className="cabecera-pagina">
-        <h1>Reparaciones de la temporada</h1>
+        <h1>Reparaciones</h1>
       </header>
 
       <div className="barra-totales">

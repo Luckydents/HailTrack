@@ -8,7 +8,15 @@ export interface GrupoPaneles {
 export const GRUPOS_PANELES: GrupoPaneles[] = [
   {
     vista: 'Vista superior',
-    paneles: ['Capó', 'Techo', 'Techo solar', 'Maletero alto', 'Maletero'],
+    paneles: [
+      'Parachoques delantero',
+      'Capó',
+      'Techo',
+      'Techo solar',
+      'Maletero alto',
+      'Maletero',
+      'Parachoques posterior',
+    ],
   },
   {
     vista: 'Lateral izquierdo',
