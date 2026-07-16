@@ -414,6 +414,7 @@ export function FichaPresupuesto() {
           porcentajeManual={porcentajeManual}
           setPorcentajeManual={setPorcentajeManual}
           contexto="presupuesto"
+          tipoTrabajoBloqueado
           extraDatosGenerales={
             <>
               <label className="campo-num-presupuesto">

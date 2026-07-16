@@ -19,6 +19,10 @@ interface Props {
   // trabajo, porcentaje de reparto, horas invertidas). La ficha de
   // reparación (FichaReparacion) sigue mostrándolos todos como siempre.
   contexto?: 'reparacion' | 'presupuesto'
+  // El tipo de trabajo se elige al CREAR el presupuesto y a partir de ahí queda
+  // fijo (define el desglose). Por eso la ficha lo bloquea, pero el asistente de
+  // creación NO: ahí hay que poder elegirlo.
+  tipoTrabajoBloqueado?: boolean
   // Campos específicos de cada pantalla (nº de presupuesto, empresa
   // colaboradora, fotos laterales) que van dentro de estos mismos
   // fieldsets en vez de duplicarlos aparte.
@@ -34,6 +38,7 @@ export function CamposDatosVehiculo({
   porcentajeManual,
   setPorcentajeManual,
   contexto = 'reparacion',
+  tipoTrabajoBloqueado = false,
   extraDatosGenerales,
   extraFotos,
 }: Props) {
@@ -52,9 +57,9 @@ export function CamposDatosVehiculo({
             <select
               name="tipo_trabajo"
               value={datos.tipo_trabajo}
-              // En un presupuesto el tipo lo fija su creación (define el desglose):
-              // se muestra, pero no se edita desde la ficha.
-              disabled={esPresupuesto}
+              // Se bloquea solo en la ficha (ya creado); en el asistente de
+              // creación hay que poder elegirlo.
+              disabled={tipoTrabajoBloqueado}
               onChange={(e) => actualizar('tipo_trabajo', e.target.value as TipoTrabajo)}
             >
               {TIPOS_TRABAJO.map((t) => (
