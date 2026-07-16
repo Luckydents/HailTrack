@@ -52,6 +52,9 @@ export function CamposDatosVehiculo({
             <select
               name="tipo_trabajo"
               value={datos.tipo_trabajo}
+              // En un presupuesto el tipo lo fija su creación (define el desglose):
+              // se muestra, pero no se edita desde la ficha.
+              disabled={esPresupuesto}
               onChange={(e) => actualizar('tipo_trabajo', e.target.value as TipoTrabajo)}
             >
               {TIPOS_TRABAJO.map((t) => (

@@ -75,6 +75,9 @@ export function FichaPresupuesto() {
     // la base de datos vivan en dos tablas.
     setDatos({
       ...reparacionVacia(),
+      // El tipo de trabajo lo fija el presupuesto al crearse (Granizo o Golpes);
+      // sin esto el selector se quedaba en el default 'Granizo'.
+      tipo_trabajo: pres.tipo_trabajo,
       marca: vehiculo.marca,
       modelo: vehiculo.modelo,
       color: vehiculo.color,
