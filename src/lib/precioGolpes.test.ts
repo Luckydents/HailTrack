@@ -5,6 +5,7 @@ import {
   precioDesmontaje,
   porcentajeExtras,
   extrasVacios,
+  factorPtp,
   porcentajeIntensidad,
   porcentajeDescuentoNombrado,
 } from './precioGolpes'
@@ -78,6 +79,17 @@ describe('porcentajeExtras', () => {
         lineaNervio: 'medio',
       })
     ).toBe(55)
+  })
+})
+
+describe('factorPtp', () => {
+  it('sin PTP es 1, con PTP 0.85 (-15%)', () => {
+    expect(factorPtp(extrasVacios())).toBe(1)
+    expect(factorPtp({ ...extrasVacios(), ptp: true })).toBe(0.85)
+  })
+
+  it('RSV no cambia el factor', () => {
+    expect(factorPtp({ ...extrasVacios(), rsv: true })).toBe(1)
   })
 })
 

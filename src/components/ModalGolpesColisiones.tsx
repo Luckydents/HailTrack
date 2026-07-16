@@ -10,6 +10,7 @@ import {
   precioDesmontaje,
   porcentajeExtras,
   porcentajeIntensidad,
+  factorPtp,
   extrasVacios,
   type TamanoGolpe,
   type Nivel,
@@ -88,8 +89,9 @@ export function subtotalGolpe(g: {
       ? g.precioManual
       : precioNivel({ nivel: g.nivel, horasAdicionales: g.horasAdicionales })
   const pct = porcentajeExtras(g.extras) + porcentajeIntensidad(g.intensidad)
-  // El desmontaje se suma aparte: es mano de obra, no le afectan los extras %.
-  return base * (1 + pct / 100) + precioDesmontaje(g.desmontaje)
+  // PTP (-15%) se aplica sobre el total ya con extras. El desmontaje se suma
+  // aparte (mano de obra): no le afectan ni los extras ni el PTP.
+  return base * (1 + pct / 100) * factorPtp(g.extras) + precioDesmontaje(g.desmontaje)
 }
 
 function golpeVacio(): GolpeEdit {
@@ -414,6 +416,22 @@ export function ModalGolpesColisiones({ panel, carpetaId, valorInicial, onGuarda
                       onChange={(e) => actualizarExtra(i, 'aislamientoAcustico', e.target.checked)}
                     />
                     Aislamiento acústico (+15%)
+                  </label>
+                  <label className="etiqueta-checkbox">
+                    <input
+                      type="checkbox"
+                      checked={g.extras.ptp}
+                      onChange={(e) => actualizarExtra(i, 'ptp', e.target.checked)}
+                    />
+                    PTP · Push to paint (−15%)
+                  </label>
+                  <label className="etiqueta-checkbox">
+                    <input
+                      type="checkbox"
+                      checked={g.extras.rsv}
+                      onChange={(e) => actualizarExtra(i, 'rsv', e.target.checked)}
+                    />
+                    RSV · Reserva de pintura
                   </label>
                 </div>
                 <label>

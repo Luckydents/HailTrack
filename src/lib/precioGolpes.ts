@@ -121,6 +121,10 @@ export interface ExtrasGolpe {
   accesoTecnico: boolean
   dobleChapa: boolean
   aislamientoAcustico: boolean
+  // PTP: push to paint, -15% sobre el total con extras (multiplicativo, no suma
+  // con porcentajeExtras). RSV: reserva de pintura, marca informativa (0%).
+  ptp: boolean
+  rsv: boolean
 }
 
 export function extrasVacios(): ExtrasGolpe {
@@ -133,7 +137,15 @@ export function extrasVacios(): ExtrasGolpe {
     accesoTecnico: false,
     dobleChapa: false,
     aislamientoAcustico: false,
+    ptp: false,
+    rsv: false,
   }
+}
+
+// Factor multiplicativo del PTP (push to paint): -15% sobre el total ya con
+// extras. Se aplica aparte de porcentajeExtras (que solo suma los extras).
+export function factorPtp(extras: ExtrasGolpe): number {
+  return extras.ptp ? 0.85 : 1
 }
 
 // Suma de los porcentajes de los extras marcados. precio = base * (1 + %/100).

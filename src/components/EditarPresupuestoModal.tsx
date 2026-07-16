@@ -35,6 +35,7 @@ function lineaADano(l: PresupuestoLinea): DanosPanel {
     aluminum: l.factor_aluminum,
     pushToPaint: l.factor_push_to_paint,
     pegamento: l.factor_pegamento,
+    rsv: l.rsv ?? false,
   }
 }
 
@@ -57,6 +58,8 @@ function lineaAGolpe(l: PresupuestoLinea): Golpe {
       accesoTecnico: l.extra_acceso_tecnico ?? false,
       dobleChapa: l.extra_doble_chapa ?? false,
       aislamientoAcustico: l.extra_aislamiento_acustico ?? false,
+      ptp: l.extra_ptp ?? false,
+      rsv: l.rsv ?? false,
     },
     foto1Url: l.foto1_url,
     foto2Url: l.foto2_url,
@@ -214,6 +217,7 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
           factor_aluminum: l.aluminum,
           factor_push_to_paint: l.pushToPaint,
           factor_pegamento: l.pegamento,
+          rsv: l.rsv,
           subtotal_panel: subtotales[i],
         }))
       : piezasGolpes.flatMap((p) =>
@@ -234,6 +238,8 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
             extra_acceso_tecnico: g.extras.accesoTecnico,
             extra_doble_chapa: g.extras.dobleChapa,
             extra_aislamiento_acustico: g.extras.aislamientoAcustico,
+            extra_ptp: g.extras.ptp,
+            rsv: g.extras.rsv,
             foto1_url: g.foto1Url,
             foto2_url: g.foto2Url,
             video_url: g.videoUrl,

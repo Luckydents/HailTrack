@@ -18,6 +18,7 @@ export interface DanosPanel {
   aluminum: boolean
   pushToPaint: boolean
   pegamento: boolean
+  rsv: boolean
 }
 
 function danosVacios(panel: string): DanosPanel {
@@ -30,6 +31,7 @@ function danosVacios(panel: string): DanosPanel {
     aluminum: false,
     pushToPaint: false,
     pegamento: false,
+    rsv: false,
   }
 }
 
@@ -136,6 +138,14 @@ export function ModalDanosPanel({
               onChange={(e) => actualizar('pegamento', e.target.checked)}
             />
             Pegamento
+          </label>
+          <label className="etiqueta-checkbox">
+            <input
+              type="checkbox"
+              checked={datos.rsv}
+              onChange={(e) => actualizar('rsv', e.target.checked)}
+            />
+            RSV · Reserva de pintura
           </label>
         </div>
 

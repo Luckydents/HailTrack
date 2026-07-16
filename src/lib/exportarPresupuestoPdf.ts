@@ -40,6 +40,7 @@ function factoresAbreviados(l: PresupuestoLinea): string {
   if (l.factor_aluminum) partes.push('ALU')
   if (l.factor_push_to_paint) partes.push('PTP')
   if (l.factor_pegamento) partes.push('GPR')
+  if (l.rsv) partes.push('RSV')
   return partes.join(' ')
 }
 
@@ -55,6 +56,8 @@ function nombresExtras(l: PresupuestoLinea): string {
   if (l.extra_acceso_tecnico) partes.push('Acceso técnico')
   if (l.extra_doble_chapa) partes.push('Doble chapa/refuerzo')
   if (l.extra_aislamiento_acustico) partes.push('Aislamiento acústico')
+  if (l.extra_ptp) partes.push('PTP')
+  if (l.rsv) partes.push('RSV')
   if (l.intensidad === 'clavado') partes.push('Clavado')
   if (l.intensidad === 'dificultad_extraordinaria') partes.push('Dificultad extraordinaria')
   return partes.join(', ')

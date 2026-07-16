@@ -497,7 +497,12 @@ export function FichaPresupuesto() {
                         <td>{l.golpes_l || ''}</td>
                         <td>{l.golpes_xl || ''}</td>
                         <td>
-                          {[l.factor_aluminum && 'ALU', l.factor_push_to_paint && 'PTP', l.factor_pegamento && 'GPR']
+                          {[
+                            l.factor_aluminum && 'ALU',
+                            l.factor_push_to_paint && 'PTP',
+                            l.factor_pegamento && 'GPR',
+                            l.rsv && 'RSV',
+                          ]
                             .filter(Boolean)
                             .join(' ')}
                         </td>

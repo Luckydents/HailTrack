@@ -302,6 +302,7 @@ export function CrearPresupuesto() {
           factor_aluminum: l.aluminum,
           factor_push_to_paint: l.pushToPaint,
           factor_pegamento: l.pegamento,
+          rsv: l.rsv,
           subtotal_panel: subtotales[i],
         }))
       : piezasGolpes.flatMap((p) =>
@@ -322,6 +323,8 @@ export function CrearPresupuesto() {
             extra_acceso_tecnico: g.extras.accesoTecnico,
             extra_doble_chapa: g.extras.dobleChapa,
             extra_aislamiento_acustico: g.extras.aislamientoAcustico,
+            extra_ptp: g.extras.ptp,
+            rsv: g.extras.rsv,
             foto1_url: g.foto1Url,
             foto2_url: g.foto2Url,
             video_url: g.videoUrl,

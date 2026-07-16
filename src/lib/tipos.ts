@@ -256,6 +256,8 @@ export interface PresupuestoLinea {
   extra_acceso_tecnico: boolean | null
   extra_doble_chapa: boolean | null
   extra_aislamiento_acustico: boolean | null
+  extra_ptp: boolean | null
+  rsv: boolean | null
   intensidad: string | null
   foto1_url: string | null
   foto2_url: string | null
