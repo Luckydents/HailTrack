@@ -193,16 +193,26 @@ interface Props {
   // Base de las rutas de subida de fotos/vídeo (normalmente el id del vehículo).
   carpetaId: string
   valorInicial: PiezaGolpes | null
+  // Panel "Otro": el nombre lo escribe el usuario (aparece en el PDF).
+  nombreEditable?: boolean
   onGuardar: (pieza: PiezaGolpes) => void
   onCerrar: () => void
 }
 
-export function ModalGolpesColisiones({ panel, carpetaId, valorInicial, onGuardar, onCerrar }: Props) {
+export function ModalGolpesColisiones({
+  panel,
+  carpetaId,
+  valorInicial,
+  nombreEditable = false,
+  onGuardar,
+  onCerrar,
+}: Props) {
   const [golpes, setGolpes] = useState<GolpeEdit[]>(() =>
     valorInicial && valorInicial.golpes.length > 0
       ? valorInicial.golpes.map(aEdit)
       : [golpeVacio()]
   )
+  const [nombre, setNombre] = useState(valorInicial?.panel ?? panel)
 
   function actualizar<K extends keyof GolpeEdit>(i: number, campo: K, valor: GolpeEdit[K]) {
     setGolpes((prev) => prev.map((g, idx) => (idx === i ? { ...g, [campo]: valor } : g)))
@@ -254,12 +264,28 @@ export function ModalGolpesColisiones({ panel, carpetaId, valorInicial, onGuarda
         subtotal: subtotalDe(g),
       }
     })
-    onGuardar({ panel, golpes: golpesFinales, subtotal: subtotalPieza })
+    onGuardar({
+      panel: nombreEditable ? nombre.trim() : panel,
+      golpes: golpesFinales,
+      subtotal: subtotalPieza,
+    })
   }
 
   return (
-    <Modal titulo={panel} onCerrar={onCerrar}>
+    <Modal titulo={nombreEditable ? nombre || 'Otro' : panel} onCerrar={onCerrar}>
       <div className="formulario-ficha">
+        {nombreEditable && (
+          <label>
+            Nombre del panel
+            <input
+              type="text"
+              value={nombre}
+              placeholder="Escribe el nombre"
+              onChange={(e) => setNombre(e.target.value)}
+              autoFocus
+            />
+          </label>
+        )}
         {golpes.map((g, i) => {
           const nivelSugerido = calcularNivelSugerido({ tamano: g.tamano })
           const nivel = nivelDe(g)
@@ -497,7 +523,11 @@ export function ModalGolpesColisiones({ panel, carpetaId, valorInicial, onGuarda
         </p>
 
         <div className="acciones-lista">
-          <button type="button" disabled={golpes.length === 0} onClick={guardar}>
+          <button
+            type="button"
+            disabled={golpes.length === 0 || (nombreEditable && !nombre.trim())}
+            onClick={guardar}
+          >
             Guardar pieza
           </button>
           <button type="button" className="boton-secundario" onClick={onCerrar}>

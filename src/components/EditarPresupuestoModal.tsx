@@ -106,6 +106,16 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
   const [golpes, setGolpes] = useState<Record<string, PiezaGolpes>>(() =>
     agruparPiezas(lineasIniciales)
   )
+  // Paneles "Otro" (nombrados a mano): su id no está en PANELES_CON_ID. Se
+  // reconstruyen de las líneas guardadas y se pueden añadir nuevos.
+  const [otrosIds, setOtrosIds] = useState<string[]>(() => {
+    const set = new Set<string>()
+    for (const l of lineasIniciales) {
+      const id = idDePanel(l.panel)
+      if (!PANELES_CON_ID.some((p) => p.id === id)) set.add(id)
+    }
+    return [...set]
+  })
   const [panelAbierto, setPanelAbierto] = useState<string | null>(null)
   const [desmontaje, setDesmontaje] = useState(presupuesto.total_desmontaje)
   const [descuentoPct, setDescuentoPct] = useState(presupuesto.descuento_pct)
@@ -177,6 +187,41 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
       )
     : 0
 
+  const esOtro = (id: string) => !PANELES_CON_ID.some((p) => p.id === id)
+
+  function nombreDelPanel(id: string): string {
+    if (esOtro(id)) return danos[id]?.panel ?? golpes[id]?.panel ?? ''
+    return PANELES_CON_ID.find((p) => p.id === id)?.nombre ?? ''
+  }
+
+  function anadirOtroPanel() {
+    const id = `otro::${uuid()}`
+    setOtrosIds((prev) => [...prev, id])
+    setPanelAbierto(id)
+  }
+
+  function cerrarModalPanel() {
+    const id = panelAbierto
+    setPanelAbierto(null)
+    if (id && esOtro(id) && !danos[id] && !golpes[id]) {
+      setOtrosIds((prev) => prev.filter((x) => x !== id))
+    }
+  }
+
+  function quitarOtroPanel(id: string) {
+    setOtrosIds((prev) => prev.filter((x) => x !== id))
+    setDanos((prev) => {
+      const s = { ...prev }
+      delete s[id]
+      return s
+    })
+    setGolpes((prev) => {
+      const s = { ...prev }
+      delete s[id]
+      return s
+    })
+  }
+
   function guardarDano(datosDano: DanosPanel) {
     if (panelAbierto) setDanos((prev) => ({ ...prev, [panelAbierto]: datosDano }))
     setPanelAbierto(null)
@@ -188,6 +233,7 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
       delete siguiente[id]
       return siguiente
     })
+    if (esOtro(id)) setOtrosIds((prev) => prev.filter((x) => x !== id))
   }
 
   function guardarGolpe(pieza: PiezaGolpes) {
@@ -363,6 +409,59 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
               </div>
             </div>
           ))}
+
+          <div className="grupo-paneles">
+            <h3>Otros</h3>
+            <div className="grid-paneles">
+              {otrosIds.map((id) => {
+                const d = danos[id]
+                const g = golpes[id]
+                const activo = esGranizo ? !!d : !!g
+                return (
+                  <div key={id} className="panel-celda">
+                    <button
+                      type="button"
+                      className={activo ? 'panel-boton activo' : 'panel-boton'}
+                      onClick={() => setPanelAbierto(id)}
+                    >
+                      <span>{nombreDelPanel(id) || 'Otro'}</span>
+                      {esGranizo && d && (
+                        <span className="nota-campo">
+                          {formatearEuros(
+                            calcularSubtotalPanel(
+                              matriz,
+                              { s: d.golpesS, m: d.golpesM, l: d.golpesL, xl: d.golpesXl },
+                              { aluminum: d.aluminum, pushToPaint: d.pushToPaint, pegamento: d.pegamento },
+                              factoresValor,
+                              tarifaHora
+                            )
+                          )}
+                        </span>
+                      )}
+                      {!esGranizo && g && (
+                        <span className="nota-campo">
+                          {g.golpes.length} {g.golpes.length === 1 ? 'golpe' : 'golpes'} ·{' '}
+                          {formatearEuros(g.subtotal)}
+                        </span>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      className="panel-quitar"
+                      aria-label="Quitar panel"
+                      title="Quitar panel"
+                      onClick={() => quitarOtroPanel(id)}
+                    >
+                      ×
+                    </button>
+                  </div>
+                )
+              })}
+              <button type="button" className="panel-boton" onClick={anadirOtroPanel}>
+                <span>+ Otro panel</span>
+              </button>
+            </div>
+          </div>
         </div>
 
         {esGranizo && (
@@ -449,22 +548,24 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
 
       {panelAbierto && esGranizo && (
         <ModalDanosPanel
-          panel={PANELES_CON_ID.find((p) => p.id === panelAbierto)?.nombre ?? ''}
+          panel={nombreDelPanel(panelAbierto)}
+          nombreEditable={esOtro(panelAbierto)}
           matriz={matriz}
           factoresValor={factoresValor}
           tarifaHora={tarifaHora}
           valorInicial={danos[panelAbierto] ?? null}
           onGuardar={guardarDano}
-          onCerrar={() => setPanelAbierto(null)}
+          onCerrar={cerrarModalPanel}
         />
       )}
       {panelAbierto && !esGranizo && (
         <ModalGolpesColisiones
-          panel={PANELES_CON_ID.find((p) => p.id === panelAbierto)?.nombre ?? ''}
+          panel={nombreDelPanel(panelAbierto)}
+          nombreEditable={esOtro(panelAbierto)}
           carpetaId={presupuesto.vehiculo_id}
           valorInicial={golpes[panelAbierto] ?? null}
           onGuardar={guardarGolpe}
-          onCerrar={() => setPanelAbierto(null)}
+          onCerrar={cerrarModalPanel}
         />
       )}
     </Modal>

@@ -41,6 +41,8 @@ interface Props {
   factoresValor: FactoresValor
   tarifaHora: number
   valorInicial: DanosPanel | null
+  // Panel "Otro": el nombre lo escribe el usuario (aparece en el PDF).
+  nombreEditable?: boolean
   onGuardar: (datos: DanosPanel) => void
   onCerrar: () => void
 }
@@ -51,10 +53,12 @@ export function ModalDanosPanel({
   factoresValor,
   tarifaHora,
   valorInicial,
+  nombreEditable = false,
   onGuardar,
   onCerrar,
 }: Props) {
   const [datos, setDatos] = useState<DanosPanel>(valorInicial ?? danosVacios(panel))
+  const [nombre, setNombre] = useState(valorInicial?.panel ?? panel)
 
   function actualizar<K extends keyof DanosPanel>(campo: K, valor: DanosPanel[K]) {
     setDatos((prev) => ({ ...prev, [campo]: valor }))
@@ -69,8 +73,20 @@ export function ModalDanosPanel({
   )
 
   return (
-    <Modal titulo={panel} onCerrar={onCerrar}>
+    <Modal titulo={nombreEditable ? nombre || 'Otro' : panel} onCerrar={onCerrar}>
       <div className="formulario-ficha">
+        {nombreEditable && (
+          <label>
+            Nombre del panel
+            <input
+              type="text"
+              value={nombre}
+              placeholder="Escribe el nombre"
+              onChange={(e) => setNombre(e.target.value)}
+              autoFocus
+            />
+          </label>
+        )}
         <div className="grid-campos">
           <label>
             S
@@ -154,7 +170,11 @@ export function ModalDanosPanel({
         </p>
 
         <div className="acciones-lista">
-          <button type="button" onClick={() => onGuardar(datos)}>
+          <button
+            type="button"
+            disabled={nombreEditable && !nombre.trim()}
+            onClick={() => onGuardar({ ...datos, panel: nombreEditable ? nombre.trim() : datos.panel })}
+          >
             Guardar daño
           </button>
           <button type="button" className="boton-secundario" onClick={onCerrar}>

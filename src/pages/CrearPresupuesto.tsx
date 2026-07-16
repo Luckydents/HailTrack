@@ -66,6 +66,9 @@ export function CrearPresupuesto() {
   const [matriz, setMatriz] = useState<FilaMatriz[]>([])
   const [danos, setDanos] = useState<Record<string, DanosPanel>>({})
   const [golpes, setGolpes] = useState<Record<string, PiezaGolpes>>({})
+  // Paneles "Otro": el usuario los nombra a mano. Se identifican con un id propio
+  // (no vista::nombre) y su nombre vive en danos/golpes[id].panel.
+  const [otrosIds, setOtrosIds] = useState<string[]>([])
   const [panelAbierto, setPanelAbierto] = useState<string | null>(null)
   const [desmontaje, setDesmontaje] = useState(0)
   const [descuentoPct, setDescuentoPct] = useState(0)
@@ -194,6 +197,46 @@ export function CrearPresupuesto() {
 
   const faltaCliente = !datos.cliente_id
 
+  // ¿Es un panel "Otro" (nombrado a mano)? Su id no es vista::nombre.
+  const esOtro = (id: string) => id.startsWith('otro::')
+
+  // Nombre que ve el modal: los fijos salen de PANELES_CON_ID; los "Otro", de lo
+  // ya guardado (o vacío al crearlos).
+  function nombreDelPanel(id: string): string {
+    if (esOtro(id)) return danos[id]?.panel ?? golpes[id]?.panel ?? ''
+    return PANELES_CON_ID.find((p) => p.id === id)?.nombre ?? ''
+  }
+
+  function anadirOtroPanel() {
+    const id = `otro::${uuid()}`
+    setOtrosIds((prev) => [...prev, id])
+    setPanelAbierto(id)
+  }
+
+  // Al cerrar sin guardar, un panel "Otro" recién creado (sin daños) se descarta
+  // para no dejar botones vacíos en el grid.
+  function cerrarModalPanel() {
+    const id = panelAbierto
+    setPanelAbierto(null)
+    if (id && esOtro(id) && !danos[id] && !golpes[id]) {
+      setOtrosIds((prev) => prev.filter((x) => x !== id))
+    }
+  }
+
+  function quitarOtroPanel(id: string) {
+    setOtrosIds((prev) => prev.filter((x) => x !== id))
+    setDanos((prev) => {
+      const s = { ...prev }
+      delete s[id]
+      return s
+    })
+    setGolpes((prev) => {
+      const s = { ...prev }
+      delete s[id]
+      return s
+    })
+  }
+
   function guardarDano(datosDano: DanosPanel) {
     if (panelAbierto) setDanos((prev) => ({ ...prev, [panelAbierto]: datosDano }))
     setPanelAbierto(null)
@@ -205,6 +248,7 @@ export function CrearPresupuesto() {
       delete siguiente[id]
       return siguiente
     })
+    if (esOtro(id)) setOtrosIds((prev) => prev.filter((x) => x !== id))
   }
 
   function guardarGolpe(pieza: PiezaGolpes) {
@@ -510,6 +554,60 @@ export function CrearPresupuesto() {
                 </div>
               </div>
             ))}
+
+            <div className="grupo-paneles">
+              <h3>Otros</h3>
+              <div className="grid-paneles">
+                {otrosIds.map((id) => {
+                  const d = danos[id]
+                  const g = golpes[id]
+                  const activo = esGranizo ? !!d : !!g
+                  return (
+                    <div key={id} className="panel-celda">
+                      <button
+                        type="button"
+                        className={activo ? 'panel-boton activo' : 'panel-boton'}
+                        onClick={() => setPanelAbierto(id)}
+                      >
+                        <span>{nombreDelPanel(id) || 'Otro'}</span>
+                        {esGranizo && d && (
+                          <span className="nota-campo">
+                            {totalGolpes(d)} golpes ·{' '}
+                            {formatearEuros(
+                              calcularSubtotalPanel(
+                                matriz,
+                                { s: d.golpesS, m: d.golpesM, l: d.golpesL, xl: d.golpesXl },
+                                { aluminum: d.aluminum, pushToPaint: d.pushToPaint, pegamento: d.pegamento },
+                                factoresValor,
+                                tarifaHora
+                              )
+                            )}
+                          </span>
+                        )}
+                        {!esGranizo && g && (
+                          <span className="nota-campo">
+                            {g.golpes.length} {g.golpes.length === 1 ? 'golpe' : 'golpes'} ·{' '}
+                            {formatearEuros(g.subtotal)}
+                          </span>
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        className="panel-quitar"
+                        aria-label="Quitar panel"
+                        title="Quitar panel"
+                        onClick={() => quitarOtroPanel(id)}
+                      >
+                        ×
+                      </button>
+                    </div>
+                  )
+                })}
+                <button type="button" className="panel-boton" onClick={anadirOtroPanel}>
+                  <span>+ Otro panel</span>
+                </button>
+              </div>
+            </div>
           </div>
 
           <p className="nota-campo">
@@ -527,22 +625,24 @@ export function CrearPresupuesto() {
 
           {panelAbierto && esGranizo && (
             <ModalDanosPanel
-              panel={PANELES_CON_ID.find((p) => p.id === panelAbierto)?.nombre ?? ''}
+              panel={nombreDelPanel(panelAbierto)}
+              nombreEditable={esOtro(panelAbierto)}
               matriz={matriz}
               factoresValor={factoresValor}
               tarifaHora={tarifaHora}
               valorInicial={danos[panelAbierto] ?? null}
               onGuardar={guardarDano}
-              onCerrar={() => setPanelAbierto(null)}
+              onCerrar={cerrarModalPanel}
             />
           )}
           {panelAbierto && !esGranizo && (
             <ModalGolpesColisiones
-              panel={PANELES_CON_ID.find((p) => p.id === panelAbierto)?.nombre ?? ''}
+              panel={nombreDelPanel(panelAbierto)}
+              nombreEditable={esOtro(panelAbierto)}
               carpetaId={vehiculoId}
               valorInicial={golpes[panelAbierto] ?? null}
               onGuardar={guardarGolpe}
-              onCerrar={() => setPanelAbierto(null)}
+              onCerrar={cerrarModalPanel}
             />
           )}
         </div>
