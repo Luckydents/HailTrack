@@ -522,6 +522,24 @@ input[type='radio'] {
   cursor: pointer;
 }
 
+/* En pantallas táctiles, iOS (Safari y Chrome) hace zoom automático al enfocar
+   un campo con font-size < 16px y NO lo deshace solo: al abrir la web, el
+   autofocus del email de login dispara ese zoom y todo se ve ampliado hasta que
+   el usuario hace zoom out a mano. Subir los controles a 16px en táctil lo evita
+   sin tocar el tamaño en escritorio. El resto del layout (13-14px) no cambia. */
+@media (pointer: coarse) {
+  input:not([type='checkbox']):not([type='radio']),
+  select,
+  textarea,
+  .formulario-ficha input:not([type='checkbox']):not([type='file']),
+  .formulario-ficha select,
+  .formulario-ficha textarea,
+  .filtros-dropdowns select,
+  .filtros-lista input[type='search'] {
+    font-size: 16px;
+  }
+}
+
 input[type='file'] {
   font-size: 12px;
   color: var(--text-suave);
