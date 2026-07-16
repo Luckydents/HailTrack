@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Accept } from 'react-dropzone'
 import { subirArchivo, urlFirmada, extensionDe } from '../lib/storage'
+import { reducirArchivoImagen } from '../lib/imagenes'
 import { CampoArchivo } from './CampoArchivo'
 
 interface Props {
@@ -45,8 +46,11 @@ export function CampoFoto({
     setError(null)
     setSubiendo(true)
     try {
-      const rutaDestino = `${carpetaBase}/${carpetaId}/${nombreArchivo}.${extensionDe(archivo.name)}`
-      await subirArchivo(rutaDestino, archivo)
+      // Se reduce la imagen antes de subir: una imagen de muchos megapíxeles
+      // cuelga la generación del PDF (jsPDF la embebe a resolución completa).
+      const reducido = await reducirArchivoImagen(archivo, 1600)
+      const rutaDestino = `${carpetaBase}/${carpetaId}/${nombreArchivo}.${extensionDe(reducido.name)}`
+      await subirArchivo(rutaDestino, reducido)
       onSubido(rutaDestino)
     } catch {
       setError('No se pudo subir el archivo.')

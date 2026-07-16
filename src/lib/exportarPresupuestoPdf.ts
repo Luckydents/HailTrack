@@ -8,6 +8,7 @@ import autoTable from 'jspdf-autotable'
 import { formatearEuros } from './calculo'
 import { etiquetaDesmontaje, precioDesmontaje, type DesmontajeNivel } from './precioGolpes'
 import { urlFirmada } from './storage'
+import { reducirADataUrl } from './imagenes'
 import type { Vehiculo, Entidad, Presupuesto, PresupuestoLinea, Profile } from './tipos'
 
 // `empresa` (la fila de la tabla empresas del coche) no se usa en el PDF:
@@ -97,19 +98,26 @@ function lineasDireccion(datosFiscales: Profile['datos_fiscales']): string[] {
   return lineas
 }
 
-async function dataUrlDeRuta(ruta: string | null): Promise<string | null> {
+// jsPDF embebe las imágenes a su resolución completa: el tamaño en mm de
+// addImage solo escala el dibujo, no los píxeles almacenados. Una imagen de
+// muchos megapíxeles genera un stream de píxeles crudos que supera el límite de
+// longitud de string de V8 y revienta la generación (RangeError: Invalid string
+// length), llegando a tumbar la pestaña. Por eso se reduce antes de embeber (ver
+// reducirADataUrl en ./imagenes).
+async function dataUrlDeRuta(
+  ruta: string | null,
+  maxLado = 1600,
+  tipo: 'image/jpeg' | 'image/png' = 'image/jpeg'
+): Promise<string | null> {
   const url = await urlFirmada(ruta)
   if (!url) return null
   try {
     const respuesta = await fetch(url)
     const blob = await respuesta.blob()
-    return await new Promise((resolve) => {
-      const lector = new FileReader()
-      lector.onload = () => resolve(lector.result as string)
-      lector.onerror = () => resolve(null)
-      lector.readAsDataURL(blob)
-    })
+    return await reducirADataUrl(blob, maxLado, tipo)
   } catch {
+    // Cualquier fallo (imagen corrupta, sin memoria al decodificar...): se omite
+    // la imagen y el PDF se genera sin ella, mejor que colgar la pestaña.
     return null
   }
 }
@@ -128,7 +136,9 @@ async function construirPresupuestoPdf(
   const margen = 16
   let y = 16
 
-  const logoDataUrl = !vistaCliente ? await dataUrlDeRuta(perfilCreador?.logo_url ?? null) : null
+  const logoDataUrl = !vistaCliente
+    ? await dataUrlDeRuta(perfilCreador?.logo_url ?? null, 400, 'image/png')
+    : null
   if (logoDataUrl) {
     try {
       doc.addImage(logoDataUrl, margen, y, 28, 28)
