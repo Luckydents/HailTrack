@@ -592,7 +592,7 @@ export function CrearPresupuesto() {
                           <td>{l.golpesL || ''}</td>
                           <td>{l.golpesXl || ''}</td>
                           <td>
-                            {[l.aluminum && 'ALU', l.pushToPaint && 'PTP', l.pegamento && 'GPR']
+                            {[l.aluminum && 'ALU', l.pushToPaint && 'PTP', l.pegamento && 'GPR', l.rsv && 'RSV']
                               .filter(Boolean)
                               .join(' ')}
                           </td>
