@@ -837,6 +837,10 @@ input[type='file'] {
   height: auto;
   padding: 8px 12px;
   font-size: 13px;
+  /* Sin esto, un select no encoge por debajo de su opción más larga (un nombre
+     de cliente/empresa largo) y desborda el ancho en móvil, haciendo que iOS
+     abra la página con zoom. min-width: 0 deja que la celda de la rejilla mande. */
+  min-width: 0;
 }
 
 .filtros-dropdowns select {
