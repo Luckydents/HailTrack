@@ -520,6 +520,32 @@ export async function compartirArchivoPdf(archivo: File, titulo: string): Promis
   }
 }
 
+// Comparte VARIOS PDF a la vez (uno por reparación). Mismo contrato que
+// compartirArchivoPdf pero con una lista de ficheros.
+export async function compartirArchivosPdf(archivos: File[], titulo: string): Promise<boolean> {
+  if (archivos.length === 0) return false
+  const nav = navigator as Navigator & {
+    canShare?: (datos: { files: File[] }) => boolean
+    share?: (datos: { files: File[]; title?: string }) => Promise<void>
+  }
+
+  if (typeof nav.share !== 'function') return false
+
+  if (typeof nav.canShare === 'function' && !nav.canShare({ files: archivos })) {
+    avisarSinCompartirArchivos()
+    return false
+  }
+
+  try {
+    await nav.share({ files: archivos, title: titulo })
+    return true
+  } catch (e) {
+    if (e instanceof Error && e.name === 'AbortError') return true
+    avisarSinCompartirArchivos()
+    return false
+  }
+}
+
 // Para previsualizar en un <iframe> sin descargar: devuelve una blob URL.
 // El llamador debe revocarla (URL.revokeObjectURL) al cerrar la vista previa.
 export async function previsualizarPresupuestoPdf(

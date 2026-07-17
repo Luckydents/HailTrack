@@ -66,6 +66,10 @@ export type VehiculoCampos = Omit<Vehiculo, 'id' | 'created_at'>
 export interface Reparacion {
   id: string
   created_at: string
+  // Quién la creó (default auth.uid() en la DB). Decide quién puede editarla:
+  // el creador (aunque sea rol empresa) sí; una empresa que solo figura como
+  // pagadora/colaboradora, no.
+  creado_por: string
 
   // El vehículo lo determina el presupuesto enlazado: enlazar trae su coche,
   // desenlazar se lo lleva. Por eso una reparación puede quedarse sin vehículo
@@ -105,7 +109,7 @@ export interface Reparacion {
   fecha_pagado: string | null
 }
 
-export type ReparacionCampos = Omit<Reparacion, 'id' | 'created_at' | 'vehiculo_id'>
+export type ReparacionCampos = Omit<Reparacion, 'id' | 'created_at' | 'vehiculo_id' | 'creado_por'>
 
 // Lo que manejan los formularios: vehículo y reparación en un solo objeto, como
 // siempre. La separación en dos tablas vive en lib/fichaReparacion.ts, no en la

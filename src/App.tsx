@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, Navigate, useParams } from 'react-router-
 import { AuthProvider } from './contexts/AuthContext'
 import { RutaProtegida } from './components/RutaProtegida'
 import { Login } from './pages/Login'
+import { RestablecerPassword } from './pages/RestablecerPassword'
 import { ListaReparaciones } from './pages/ListaReparaciones'
 import { FichaReparacion } from './pages/FichaReparacion'
 import { GestionEmpresas } from './pages/GestionEmpresas'
@@ -33,6 +34,7 @@ function App() {
       <AuthProvider>
         <Routes>
           <Route path="/login" element={<Login />} />
+          <Route path="/restablecer" element={<RestablecerPassword />} />
           <Route
             path="/"
             element={

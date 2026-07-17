@@ -6,7 +6,7 @@ import { capitalizarPalabras } from '../lib/texto'
 
 export function Login() {
   const { session } = useAuth()
-  const [modo, setModo] = useState<'login' | 'signup'>('login')
+  const [modo, setModo] = useState<'login' | 'signup' | 'reset'>('login')
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -18,12 +18,31 @@ export function Login() {
 
   if (session) return <Navigate to="/" replace />
 
-  function cambiarModo(nuevoModo: 'login' | 'signup') {
+  function cambiarModo(nuevoModo: 'login' | 'signup' | 'reset') {
     setModo(nuevoModo)
     setError(null)
     setMensajeExito(null)
     setPassword('')
     setConfirmarPassword('')
+  }
+
+  async function handleReset(e: FormEvent) {
+    e.preventDefault()
+    setError(null)
+    setMensajeExito(null)
+    setEnviando(true)
+
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/restablecer`,
+    })
+    setEnviando(false)
+
+    // No se revela si el email existe o no (buena práctica): mismo mensaje.
+    if (error) {
+      setError('No se pudo enviar el email. Inténtalo de nuevo.')
+      return
+    }
+    setMensajeExito('Si el email existe, te hemos enviado un enlace para restablecer la contraseña.')
   }
 
   async function handleLogin(e: FormEvent) {
@@ -72,7 +91,7 @@ export function Login() {
     <div className="pantalla-centrada">
       <form
         className="tarjeta formulario-login"
-        onSubmit={modo === 'login' ? handleLogin : handleSignup}
+        onSubmit={modo === 'login' ? handleLogin : modo === 'signup' ? handleSignup : handleReset}
       >
         <h1>Gestión de temporada</h1>
 
@@ -99,15 +118,17 @@ export function Login() {
           />
         </label>
 
-        <label>
-          Contraseña
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
-        </label>
+        {modo !== 'reset' && (
+          <label>
+            Contraseña
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+          </label>
+        )}
 
         {modo === 'signup' && (
           <label>
@@ -127,19 +148,36 @@ export function Login() {
           {enviando
             ? modo === 'login'
               ? 'Entrando...'
-              : 'Creando cuenta...'
+              : modo === 'signup'
+                ? 'Creando cuenta...'
+                : 'Enviando...'
             : modo === 'login'
               ? 'Entrar'
-              : 'Crear cuenta'}
+              : modo === 'signup'
+                ? 'Crear cuenta'
+                : 'Enviar enlace'}
         </button>
 
-        <button
-          type="button"
-          className="boton-enlace"
-          onClick={() => cambiarModo(modo === 'login' ? 'signup' : 'login')}
-        >
-          {modo === 'login' ? 'Crear cuenta' : '¿Ya tienes cuenta? Inicia sesión'}
-        </button>
+        {modo === 'reset' ? (
+          <button type="button" className="boton-enlace" onClick={() => cambiarModo('login')}>
+            Volver a iniciar sesión
+          </button>
+        ) : (
+          <>
+            <button
+              type="button"
+              className="boton-enlace"
+              onClick={() => cambiarModo(modo === 'login' ? 'signup' : 'login')}
+            >
+              {modo === 'login' ? 'Crear cuenta' : '¿Ya tienes cuenta? Inicia sesión'}
+            </button>
+            {modo === 'login' && (
+              <button type="button" className="boton-enlace" onClick={() => cambiarModo('reset')}>
+                He olvidado mi contraseña
+              </button>
+            )}
+          </>
+        )}
       </form>
     </div>
   )

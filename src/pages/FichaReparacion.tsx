@@ -48,6 +48,8 @@ export function FichaReparacion() {
   const [confirmandoEliminar, setConfirmandoEliminar] = useState(false)
   const [clienteEntidad, setClienteEntidad] = useState<Entidad | null>(null)
   const [presupuestosVinculados, setPresupuestosVinculados] = useState<Presupuesto[]>([])
+  // Quién creó esta reparación (de la fila cargada). Una ficha nueva es mía.
+  const [creadoPor, setCreadoPor] = useState<string | null>(null)
   const [archivoLateralIzq, setArchivoLateralIzq] = useState<File | null>(null)
   const [archivoLateralDer, setArchivoLateralDer] = useState<File | null>(null)
 
@@ -78,6 +80,7 @@ export function FichaReparacion() {
       } else {
         setDatos(ficha.datos)
         setVehiculoId(ficha.vehiculo?.id ?? null)
+        setCreadoPor(ficha.reparacion.creado_por ?? null)
       }
       setCargando(false)
     })
@@ -221,6 +224,11 @@ export function FichaReparacion() {
   const precioAFacturar = precioAFacturarDe(datos, presupuestoVinculado)
   const tienePresupuesto = presupuestoVinculado != null || datos.precio_total != null
   const esReparacionActiva = !esNuevo
+  // Una empresa puede editar SUS reparaciones (las que creó), pero no las que
+  // solo ve por figurar como pagadora/colaboradora. Una ficha nueva es suya.
+  // Los demás roles (técnico, admin...) editan según su RLS, sin bloqueo de UI.
+  const esPropia = esNuevo || creadoPor === profile?.id
+  const soloLectura = esEmpresa && !esPropia
   // La empresa (catálogo o colaboradora) es siempre opcional — solo el
   // cliente es obligatorio para guardar la ficha.
   const faltaCliente = !datos.cliente_id
@@ -367,20 +375,6 @@ export function FichaReparacion() {
 
   if (cargando) return <p className="mensaje-carga">Cargando...</p>
 
-  if (esNuevo && esEmpresa) {
-    return (
-      <div className="pantalla">
-        <header className="cabecera-pagina">
-          <Link to="/" className="enlace-volver">
-            ← Volver
-          </Link>
-          <h1>Nueva ficha de reparación</h1>
-        </header>
-        <p className="mensaje-error">No tienes permiso para crear reparaciones.</p>
-      </div>
-    )
-  }
-
   return (
     <div className="pantalla">
       <header className="cabecera-pagina">
@@ -388,21 +382,16 @@ export function FichaReparacion() {
           ← Volver
         </Link>
         <h1>{esNuevo ? 'Nueva ficha de reparación' : 'Ficha de reparación'}</h1>
-        {!esNuevo && (
+        {!esNuevo && !soloLectura && (
           <div className="acciones-lista">
-            <Link to={`/reparaciones/${cocheId}/presupuesto/nuevo`} className="boton-secundario">
-              + Nuevo presupuesto
-            </Link>
-            {!esEmpresa && (
-              <button
-                type="button"
-                className="boton-peligro"
-                disabled={eliminando}
-                onClick={() => setConfirmandoEliminar(true)}
-              >
-                {eliminando ? 'Eliminando...' : 'Eliminar reparación'}
-              </button>
-            )}
+            <button
+              type="button"
+              className="boton-peligro"
+              disabled={eliminando}
+              onClick={() => setConfirmandoEliminar(true)}
+            >
+              {eliminando ? 'Eliminando...' : 'Eliminar reparación'}
+            </button>
           </div>
         )}
       </header>
@@ -450,7 +439,7 @@ export function FichaReparacion() {
           datos={datos}
           actualizar={actualizar}
           vehiculoId={vehiculoId ?? cocheId}
-          soloLectura={esEmpresa}
+          soloLectura={soloLectura}
           porcentajeManual={porcentajeManual}
           setPorcentajeManual={setPorcentajeManual}
           contexto={esReparacionActiva ? 'reparacion' : 'presupuesto'}
@@ -467,7 +456,7 @@ export function FichaReparacion() {
                   label="Foto lateral izquierdo"
                   vehiculoId={vehiculoId ?? undefined}
                   categoria="lateral_izquierdo"
-                  soloLectura={esEmpresa}
+                  soloLectura={soloLectura}
                 />
               )}
               {!vehiculoId ? (
@@ -481,14 +470,14 @@ export function FichaReparacion() {
                   label="Foto lateral derecho"
                   vehiculoId={vehiculoId ?? undefined}
                   categoria="lateral_derecho"
-                  soloLectura={esEmpresa}
+                  soloLectura={soloLectura}
                 />
               )}
             </div>
           }
         />
 
-        <fieldset disabled={esEmpresa} ref={seccionPresupuesto}>
+        <fieldset disabled={soloLectura} ref={seccionPresupuesto}>
           <legend>Presupuesto</legend>
 
           {pagadorDiscrepa && (
@@ -520,7 +509,7 @@ export function FichaReparacion() {
                 carpetaId={cocheId}
                 nombreArchivo="presupuesto"
                 accept="image/*,application/pdf"
-                soloLectura={esEmpresa}
+                soloLectura={soloLectura}
                 onSubido={(ruta) => actualizar('presupuesto_url', ruta)}
               />
 
@@ -566,7 +555,7 @@ export function FichaReparacion() {
         </fieldset>
 
         {esReparacionActiva && (
-          <fieldset disabled={esEmpresa}>
+          <fieldset disabled={soloLectura}>
             <legend>Desmontaje</legend>
             <label className="etiqueta-checkbox">
               <input
@@ -591,7 +580,7 @@ export function FichaReparacion() {
           </fieldset>
         )}
 
-        <fieldset disabled={esEmpresa}>
+        <fieldset disabled={soloLectura}>
           <legend>Observaciones y adjuntos</legend>
           <label>
             <textarea
@@ -610,12 +599,12 @@ export function FichaReparacion() {
               onEliminar={(id) => eliminarPendiente(setAdjuntosPendientes, id)}
             />
           ) : (
-            <GaleriaAdjuntos reparacionId={cocheId} soloLectura={esEmpresa} />
+            <GaleriaAdjuntos reparacionId={cocheId} soloLectura={soloLectura} />
           )}
         </fieldset>
 
         {esReparacionActiva && (
-          <fieldset disabled={esEmpresa}>
+          <fieldset disabled={soloLectura}>
             <legend>Facturación y cobro</legend>
             <div className="checks-fila">
               <label className="etiqueta-checkbox">
@@ -692,12 +681,12 @@ export function FichaReparacion() {
           </fieldset>
         )}
 
-        {!esEmpresa && faltaCliente && (
+        {!soloLectura && faltaCliente && (
           <p className="mensaje-error">El cliente es obligatorio</p>
         )}
         {error && <p className="mensaje-error">{error}</p>}
 
-        {!esEmpresa && (
+        {!soloLectura && (
           <button type="submit" disabled={guardando || faltaCliente}>
             {guardando ? 'Guardando...' : 'Guardar'}
           </button>

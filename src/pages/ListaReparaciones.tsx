@@ -8,8 +8,9 @@ import {
   type TotalesPresupuesto,
 } from '../lib/calculo'
 import { exportarExcel } from '../lib/exportarExcel'
-import { exportarPDF, archivoPdfReparaciones } from '../lib/exportarPdf'
-import { compartirArchivoPdf } from '../lib/exportarPresupuestoPdf'
+import { exportarPDF } from '../lib/exportarPdf'
+import { compartirArchivosPdf } from '../lib/exportarPresupuestoPdf'
+import { generarPdfsDeReparaciones, descargarArchivos } from '../lib/compartirReparaciones'
 import { borrarArchivo } from '../lib/storage'
 import { useAuth } from '../contexts/AuthContext'
 import { Modal } from '../components/Modal'
@@ -61,7 +62,6 @@ export function ListaReparaciones() {
   const [clienteSeleccionado, setClienteSeleccionado] = useState('Todos')
   const [busqueda, setBusqueda] = useState('')
   const [soloSinPresupuesto, setSoloSinPresupuesto] = useState(false)
-  const [filtroTotal, setFiltroTotal] = useState<string | null>(null)
   const [filtroCategoria, setFiltroCategoria] = useState<CategoriaTotal | null>(null)
   // Por defecto, la más nueva arriba: es lo que se consulta casi siempre.
   const [ordenColumna, setOrdenColumna] = useState<OrdenColumna>('fecha')
@@ -168,7 +168,6 @@ export function ListaReparaciones() {
     const texto = busqueda.trim().toLowerCase()
     return cochesFiltrados.filter((c) => {
       if (soloSinPresupuesto && precioEfectivo(c) != null) return false
-      if (filtroTotal != null && formatearEuros(precioEfectivo(c)) !== filtroTotal) return false
 
       if (filtroCategoria) {
         const precio = precioEfectivo(c)
@@ -189,11 +188,7 @@ export function ListaReparaciones() {
         (c.num_presupuesto ?? '').toLowerCase().includes(texto)
       )
     })
-  }, [cochesFiltrados, soloSinPresupuesto, filtroTotal, filtroCategoria, busqueda, presupuestosPorCoche])
-
-  function alternarFiltroTotal(valorFormateado: string) {
-    setFiltroTotal((actual) => (actual === valorFormateado ? null : valorFormateado))
-  }
+  }, [cochesFiltrados, soloSinPresupuesto, filtroCategoria, busqueda, presupuestosPorCoche])
 
   function alternarFiltroCategoria(categoria: CategoriaTotal) {
     setFiltroCategoria((actual) => (actual === categoria ? null : categoria))
@@ -435,11 +430,6 @@ export function ListaReparaciones() {
         presupuesto
       </button>
 
-      {filtroTotal != null && (
-        <button type="button" className="badge-filtro-total" onClick={() => setFiltroTotal(null)}>
-          Filtrado por {filtroTotal} ✕
-        </button>
-      )}
 
       <div className="filtros-lista">
         <div className="filtros-dropdowns">
@@ -486,11 +476,9 @@ export function ListaReparaciones() {
       </div>
 
       <div className="acciones-lista">
-        {!esEmpresa && (
-          <Link to="/reparaciones/nueva" className="boton">
-            + Nueva ficha de reparación
-          </Link>
-        )}
+        <Link to="/reparaciones/nueva" className="boton">
+          + Nueva ficha de reparación
+        </Link>
         {seleccionados.size > 0 && (
           <>
             <button
@@ -515,20 +503,19 @@ export function ListaReparaciones() {
               type="button"
               className="boton-secundario"
               onClick={async () => {
-                const archivo = archivoPdfReparaciones(
-                  cochesSeleccionados,
-                  totalesSeleccionados,
-                  empresas,
-                  clientes,
-                  precioEfectivo
-                )
-                const compartido = await compartirArchivoPdf(archivo, 'Reparaciones')
-                // Sin soporte de compartir (escritorio): se descarga como alternativa.
-                if (!compartido)
-                  exportarPDF(cochesSeleccionados, totalesSeleccionados, empresas, clientes, precioEfectivo)
+                // Un PDF por reparación (el de su presupuesto), no una tabla única.
+                const archivos = await generarPdfsDeReparaciones(cochesSeleccionados, clientes, profile)
+                if (archivos.length === 0) {
+                  alert('Las reparaciones seleccionadas no tienen presupuesto para compartir.')
+                  return
+                }
+                const titulo = archivos.length === 1 ? 'Reparación' : 'Reparaciones'
+                const compartido = await compartirArchivosPdf(archivos, titulo)
+                // Sin soporte de compartir (escritorio): se descarga cada PDF.
+                if (!compartido) descargarArchivos(archivos)
               }}
             >
-              Compartir PDF ({seleccionados.size})
+              {seleccionados.size === 1 ? 'Compartir reparación (PDF)' : 'Compartir reparaciones (PDF)'}
             </button>
             {!esEmpresa && (
               <button
@@ -714,16 +701,7 @@ export function ListaReparaciones() {
                   {precio == null ? (
                     <span className="etiqueta-pendiente">Sin presupuesto</span>
                   ) : (
-                    <strong
-                      className="total-clickeable"
-                      onClick={(e) => {
-                        e.preventDefault()
-                        e.stopPropagation()
-                        alternarFiltroTotal(formatearEuros(precio))
-                      }}
-                    >
-                      {formatearEuros(precio)}
-                    </strong>
+                    <strong>{formatearEuros(precio)}</strong>
                   )}
                 </div>
                 <div className="fila-coche-estados">
