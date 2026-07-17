@@ -1,5 +1,6 @@
 import { useEffect, useState, type FocusEvent } from 'react'
 import { formatearEuros } from '../lib/calculo'
+import { subtotalCambioPieza } from './ModalDanosPanel'
 import { CampoFoto } from './CampoFoto'
 import { CampoArchivo } from './CampoArchivo'
 import { subirArchivo, urlFirmada, borrarArchivo, extensionDe } from '../lib/storage'
@@ -50,6 +51,11 @@ export interface PiezaGolpes {
   panel: string
   golpes: Golpe[]
   subtotal: number
+  // Cambio de pieza: si está activo, no hay golpes; el precio es
+  // piezaCoste × (1 + piezaComisionPct/100).
+  esCambioPieza?: boolean
+  piezaCoste?: number
+  piezaComisionPct?: number
 }
 
 // Estado de edición: como Golpe pero recordando si el técnico ya tocó el nivel
@@ -195,6 +201,8 @@ interface Props {
   valorInicial: PiezaGolpes | null
   // Panel "Otro": el nombre lo escribe el usuario (aparece en el PDF).
   nombreEditable?: boolean
+  // Comisión (%) por defecto del perfil para un cambio de pieza.
+  comisionPorDefecto?: number
   onGuardar: (pieza: PiezaGolpes) => void
   onCerrar: () => void
 }
@@ -204,6 +212,7 @@ export function ModalGolpesColisiones({
   carpetaId,
   valorInicial,
   nombreEditable = false,
+  comisionPorDefecto = 0,
   onGuardar,
   onCerrar,
 }: Props) {
@@ -213,6 +222,11 @@ export function ModalGolpesColisiones({
       : [golpeVacio()]
   )
   const [nombre, setNombre] = useState(valorInicial?.panel ?? panel)
+  const [esCambioPieza, setEsCambioPieza] = useState(valorInicial?.esCambioPieza ?? false)
+  const [piezaCoste, setPiezaCoste] = useState(valorInicial?.piezaCoste ?? 0)
+  const [piezaComisionPct, setPiezaComisionPct] = useState(
+    valorInicial?.piezaComisionPct ?? comisionPorDefecto
+  )
 
   function actualizar<K extends keyof GolpeEdit>(i: number, campo: K, valor: GolpeEdit[K]) {
     setGolpes((prev) => prev.map((g, idx) => (idx === i ? { ...g, [campo]: valor } : g)))
@@ -244,9 +258,22 @@ export function ModalGolpesColisiones({
     setGolpes((prev) => prev.filter((_, idx) => idx !== i))
   }
 
-  const subtotalPieza = golpes.reduce((acc, g) => acc + subtotalDe(g), 0)
+  const subtotalPieza = esCambioPieza
+    ? subtotalCambioPieza(piezaCoste, piezaComisionPct)
+    : golpes.reduce((acc, g) => acc + subtotalDe(g), 0)
 
   function guardar() {
+    if (esCambioPieza) {
+      onGuardar({
+        panel: nombreEditable ? nombre.trim() : panel,
+        golpes: [],
+        subtotal: subtotalPieza,
+        esCambioPieza: true,
+        piezaCoste,
+        piezaComisionPct,
+      })
+      return
+    }
     const golpesFinales: Golpe[] = golpes.map((g) => {
       const nivel = nivelDe(g)
       return {
@@ -286,7 +313,45 @@ export function ModalGolpesColisiones({
             />
           </label>
         )}
-        {golpes.map((g, i) => {
+
+        <label className="etiqueta-checkbox">
+          <input
+            type="checkbox"
+            checked={esCambioPieza}
+            onChange={(e) => setEsCambioPieza(e.target.checked)}
+          />
+          Cambiar pieza (servicio externo)
+        </label>
+
+        {esCambioPieza && (
+          <div className="grid-campos">
+            <label>
+              Coste de la pieza (€)
+              <input
+                type="number"
+                min={0}
+                step="0.01"
+                value={piezaCoste}
+                onChange={(e) => setPiezaCoste(Number(e.target.value))}
+                onFocus={(e) => e.target.select()}
+              />
+            </label>
+            <label>
+              Comisión (%)
+              <input
+                type="number"
+                min={0}
+                step="0.1"
+                value={piezaComisionPct}
+                onChange={(e) => setPiezaComisionPct(Number(e.target.value))}
+                onFocus={(e) => e.target.select()}
+              />
+            </label>
+          </div>
+        )}
+
+        {!esCambioPieza &&
+          golpes.map((g, i) => {
           const nivelSugerido = calcularNivelSugerido({ tamano: g.tamano })
           const nivel = nivelDe(g)
           return (
@@ -514,9 +579,11 @@ export function ModalGolpesColisiones({
           )
         })}
 
-        <button type="button" className="boton-secundario" onClick={anadirGolpe}>
-          + Añadir otro golpe
-        </button>
+        {!esCambioPieza && (
+          <button type="button" className="boton-secundario" onClick={anadirGolpe}>
+            + Añadir otro golpe
+          </button>
+        )}
 
         <p className="nota-campo">
           Subtotal de la pieza: <strong>{formatearEuros(subtotalPieza)}</strong>
@@ -525,7 +592,9 @@ export function ModalGolpesColisiones({
         <div className="acciones-lista">
           <button
             type="button"
-            disabled={golpes.length === 0 || (nombreEditable && !nombre.trim())}
+            disabled={
+              (!esCambioPieza && golpes.length === 0) || (nombreEditable && !nombre.trim())
+            }
             onClick={guardar}
           >
             Guardar pieza

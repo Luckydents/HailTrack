@@ -5,7 +5,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { capitalizarPalabras } from '../lib/texto'
 import { CampoFoto } from './CampoFoto'
 import { Modal } from './Modal'
-import type { DatosFiscales } from '../lib/tipos'
+import type { DatosFiscales, ComisionModo } from '../lib/tipos'
 
 type Pestana = 'cuenta' | 'seguridad'
 
@@ -53,6 +53,8 @@ export function PerfilFormulario() {
   // Texto (no número) para poder borrar el 0 y escribir decimales como "4.5"
   // sin que el estado controlado quite el punto intermedio.
   const [impuestosPctTexto, setImpuestosPctTexto] = useState('0')
+  const [comisionPiezaTexto, setComisionPiezaTexto] = useState('0')
+  const [comisionPiezaModo, setComisionPiezaModo] = useState<ComisionModo>('incluida')
   const [perfilCargado, setPerfilCargado] = useState(false)
 
   useEffect(() => {
@@ -72,6 +74,8 @@ export function PerfilFormulario() {
     setLogoUrl(profile.logo_url)
     setDatosFiscales({ ...datosFiscalesVacios(), ...(profile.datos_fiscales ?? {}) })
     setImpuestosPctTexto(String(profile.impuestos_pct ?? 0))
+    setComisionPiezaTexto(String(profile.comision_pieza_pct ?? 0))
+    setComisionPiezaModo(profile.comision_pieza_modo ?? 'incluida')
     setNombreFiscal(profile.nombre_fiscal ?? '')
     setNombreFiscalOriginal(profile.nombre_fiscal ?? '')
     setNombreComercial(profile.nombre_comercial ?? '')
@@ -139,6 +143,8 @@ export function PerfilFormulario() {
           logo_url: logoUrl,
           datos_fiscales: datosFiscales,
           impuestos_pct: Number(impuestosPctTexto) || 0,
+          comision_pieza_pct: Number(comisionPiezaTexto) || 0,
+          comision_pieza_modo: comisionPiezaModo,
           nombre_fiscal: nombreFiscal || null,
           nombre_comercial: nombreComercial || null,
           mostrar_nombre_comercial: mostrarNombreComercial && !!nombreComercial.trim(),
@@ -317,6 +323,32 @@ export function PerfilFormulario() {
                 required
               />
             </label>
+
+            <fieldset>
+              <legend>Cambio de pieza</legend>
+              <label>
+                Comisión por defecto (%)
+                <input
+                  type="number"
+                  min={0}
+                  step="0.1"
+                  inputMode="decimal"
+                  value={comisionPiezaTexto}
+                  onChange={(e) => setComisionPiezaTexto(e.target.value)}
+                  onFocus={(e) => e.target.select()}
+                />
+              </label>
+              <label>
+                Cómo mostrarla en el PDF
+                <select
+                  value={comisionPiezaModo}
+                  onChange={(e) => setComisionPiezaModo(e.target.value as ComisionModo)}
+                >
+                  <option value="incluida">Incluida en el precio de la pieza</option>
+                  <option value="aparte">Como línea de gestión aparte</option>
+                </select>
+              </label>
+            </fieldset>
           </>
         )}
 

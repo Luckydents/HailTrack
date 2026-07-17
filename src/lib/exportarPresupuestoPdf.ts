@@ -9,7 +9,14 @@ import { formatearEuros } from './calculo'
 import { etiquetaDesmontaje, precioDesmontaje, type DesmontajeNivel } from './precioGolpes'
 import { urlFirmada } from './storage'
 import { reducirADataUrl } from './imagenes'
-import type { Vehiculo, Entidad, Presupuesto, PresupuestoLinea, Profile } from './tipos'
+import type {
+  Vehiculo,
+  Entidad,
+  Presupuesto,
+  PresupuestoLinea,
+  Profile,
+  ComisionModo,
+} from './tipos'
 
 // `empresa` (la fila de la tabla empresas del coche) no se usa en el PDF:
 // los datos fiscales que se muestran son los del perfil que crea el
@@ -62,6 +69,34 @@ function nombresExtras(l: PresupuestoLinea): string {
   if (l.intensidad === 'clavado') partes.push('Clavado')
   if (l.intensidad === 'dificultad_extraordinaria') partes.push('Dificultad extraordinaria')
   return partes.join(', ')
+}
+
+// Cambio de pieza en el desglose. Modo 'incluida' = una línea con el total;
+// 'aparte' = dos líneas (coste de la pieza + comisión de gestión). Las columnas
+// varían entre granizo (Panel/S/M/L/XL/Factor/Subtotal) y golpes
+// (Pieza/Nivel/Tamaño/Extras/Desmontaje/Subtotal).
+function filasCambioPiezaGranizo(l: PresupuestoLinea, modo: ComisionModo): string[][] {
+  const coste = l.pieza_coste ?? 0
+  const comision = l.subtotal_panel - coste
+  if (modo === 'aparte') {
+    return [
+      [l.panel, '', '', '', '', 'Pieza', formatearEuros(coste)],
+      [`${l.panel} · gestión`, '', '', '', '', 'Comisión', formatearEuros(comision)],
+    ]
+  }
+  return [[l.panel, '', '', '', '', 'Cambio de pieza', formatearEuros(l.subtotal_panel)]]
+}
+
+function filasCambioPiezaGolpes(l: PresupuestoLinea, modo: ComisionModo): string[][] {
+  const coste = l.pieza_coste ?? 0
+  const comision = l.subtotal_panel - coste
+  if (modo === 'aparte') {
+    return [
+      [l.panel, '', 'Pieza', '', '', formatearEuros(coste)],
+      [`${l.panel} · gestión`, '', 'Comisión', '', '', formatearEuros(comision)],
+    ]
+  }
+  return [[l.panel, '', 'Cambio de pieza', '', '', formatearEuros(l.subtotal_panel)]]
 }
 
 // El desmontaje sí muestra su precio en el PDF.
@@ -238,20 +273,28 @@ async function construirPresupuestoPdf(
 
   const esGranizo = presupuesto.tipo_trabajo === 'Granizo'
 
+  const modoComision = presupuesto.comision_pieza_modo
+
   if (esGranizo) {
     autoTable(doc, {
       startY: y,
       margin: { left: margen, right: margen },
       head: [['Panel', 'S', 'M', 'L', 'XL', 'Factor', 'Subtotal']],
-      body: lineas.map((l) => [
-        l.panel,
-        l.golpes_s || '',
-        l.golpes_m || '',
-        l.golpes_l || '',
-        l.golpes_xl || '',
-        factoresAbreviados(l),
-        formatearEuros(l.subtotal_panel),
-      ]),
+      body: lineas.flatMap((l) =>
+        l.es_cambio_pieza
+          ? filasCambioPiezaGranizo(l, modoComision)
+          : [
+              [
+                l.panel,
+                l.golpes_s || '',
+                l.golpes_m || '',
+                l.golpes_l || '',
+                l.golpes_xl || '',
+                factoresAbreviados(l),
+                formatearEuros(l.subtotal_panel),
+              ],
+            ]
+      ),
       styles: { fontSize: 8, textColor: TEXTO, lineColor: BORDE },
       headStyles: { fillColor: ACENTO, textColor: [255, 255, 255] },
     })
@@ -260,14 +303,20 @@ async function construirPresupuestoPdf(
       startY: y,
       margin: { left: margen, right: margen },
       head: [['Pieza', 'Nivel', 'Tamaño', 'Extras técnicos', 'Desmontaje', 'Subtotal']],
-      body: lineas.map((l) => [
-        l.panel,
-        l.nivel != null ? `N${l.nivel}` : '',
-        etiquetaTamano(l.tamano),
-        nombresExtras(l),
-        desmontajeConPrecio(l.desmontaje),
-        formatearEuros(l.subtotal_panel),
-      ]),
+      body: lineas.flatMap((l) =>
+        l.es_cambio_pieza
+          ? filasCambioPiezaGolpes(l, modoComision)
+          : [
+              [
+                l.panel,
+                l.nivel != null ? `N${l.nivel}` : '',
+                etiquetaTamano(l.tamano),
+                nombresExtras(l),
+                desmontajeConPrecio(l.desmontaje),
+                formatearEuros(l.subtotal_panel),
+              ],
+            ]
+      ),
       styles: { fontSize: 8, textColor: TEXTO, lineColor: BORDE },
       headStyles: { fillColor: ACENTO, textColor: [255, 255, 255] },
     })

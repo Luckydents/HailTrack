@@ -19,9 +19,14 @@ export interface DanosPanel {
   pushToPaint: boolean
   pegamento: boolean
   rsv: boolean
+  // Cambio de pieza: si está activo, no hay impactos; el precio es
+  // piezaCoste × (1 + piezaComisionPct/100).
+  esCambioPieza: boolean
+  piezaCoste: number
+  piezaComisionPct: number
 }
 
-function danosVacios(panel: string): DanosPanel {
+function danosVacios(panel: string, comisionPct = 0): DanosPanel {
   return {
     panel,
     golpesS: 0,
@@ -32,7 +37,15 @@ function danosVacios(panel: string): DanosPanel {
     pushToPaint: false,
     pegamento: false,
     rsv: false,
+    esCambioPieza: false,
+    piezaCoste: 0,
+    piezaComisionPct: comisionPct,
   }
+}
+
+// Precio de un cambio de pieza: coste + comisión (%).
+export function subtotalCambioPieza(coste: number, comisionPct: number): number {
+  return coste * (1 + comisionPct / 100)
 }
 
 interface Props {
@@ -43,6 +56,8 @@ interface Props {
   valorInicial: DanosPanel | null
   // Panel "Otro": el nombre lo escribe el usuario (aparece en el PDF).
   nombreEditable?: boolean
+  // Comisión (%) por defecto del perfil para un cambio de pieza.
+  comisionPorDefecto?: number
   onGuardar: (datos: DanosPanel) => void
   onCerrar: () => void
 }
@@ -54,23 +69,28 @@ export function ModalDanosPanel({
   tarifaHora,
   valorInicial,
   nombreEditable = false,
+  comisionPorDefecto = 0,
   onGuardar,
   onCerrar,
 }: Props) {
-  const [datos, setDatos] = useState<DanosPanel>(valorInicial ?? danosVacios(panel))
+  const [datos, setDatos] = useState<DanosPanel>(
+    valorInicial ?? danosVacios(panel, comisionPorDefecto)
+  )
   const [nombre, setNombre] = useState(valorInicial?.panel ?? panel)
 
   function actualizar<K extends keyof DanosPanel>(campo: K, valor: DanosPanel[K]) {
     setDatos((prev) => ({ ...prev, [campo]: valor }))
   }
 
-  const subtotal = calcularSubtotalPanel(
-    matriz,
-    { s: datos.golpesS, m: datos.golpesM, l: datos.golpesL, xl: datos.golpesXl },
-    { aluminum: datos.aluminum, pushToPaint: datos.pushToPaint, pegamento: datos.pegamento },
-    factoresValor,
-    tarifaHora
-  )
+  const subtotal = datos.esCambioPieza
+    ? subtotalCambioPieza(datos.piezaCoste, datos.piezaComisionPct)
+    : calcularSubtotalPanel(
+        matriz,
+        { s: datos.golpesS, m: datos.golpesM, l: datos.golpesL, xl: datos.golpesXl },
+        { aluminum: datos.aluminum, pushToPaint: datos.pushToPaint, pegamento: datos.pegamento },
+        factoresValor,
+        tarifaHora
+      )
 
   return (
     <Modal titulo={nombreEditable ? nombre || 'Otro' : panel} onCerrar={onCerrar}>
@@ -87,6 +107,45 @@ export function ModalDanosPanel({
             />
           </label>
         )}
+
+        <label className="etiqueta-checkbox">
+          <input
+            type="checkbox"
+            checked={datos.esCambioPieza}
+            onChange={(e) => actualizar('esCambioPieza', e.target.checked)}
+          />
+          Cambiar pieza (servicio externo)
+        </label>
+
+        {datos.esCambioPieza && (
+          <div className="grid-campos">
+            <label>
+              Coste de la pieza (€)
+              <input
+                type="number"
+                min={0}
+                step="0.01"
+                value={datos.piezaCoste}
+                onChange={(e) => actualizar('piezaCoste', Number(e.target.value))}
+                onFocus={seleccionarAlEnfocar}
+              />
+            </label>
+            <label>
+              Comisión (%)
+              <input
+                type="number"
+                min={0}
+                step="0.1"
+                value={datos.piezaComisionPct}
+                onChange={(e) => actualizar('piezaComisionPct', Number(e.target.value))}
+                onFocus={seleccionarAlEnfocar}
+              />
+            </label>
+          </div>
+        )}
+
+        {!datos.esCambioPieza && (
+          <>
         <div className="grid-campos">
           <label>
             S
@@ -164,6 +223,8 @@ export function ModalDanosPanel({
             RSV · Reserva de pintura
           </label>
         </div>
+        </>
+        )}
 
         <p className="nota-campo">
           Subtotal: <strong>{formatearEuros(subtotal)}</strong>

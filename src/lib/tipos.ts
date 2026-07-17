@@ -31,9 +31,16 @@ export interface Profile {
   factor_push_to_paint: number
   factor_pegamento: number
   impuestos_pct: number
+  // Cambio de pieza: comisión por defecto (%) y cómo mostrarla en el PDF.
+  comision_pieza_pct: number
+  comision_pieza_modo: ComisionModo
   tema: Tema
   created_at: string
 }
+
+// Cómo se refleja la comisión de un cambio de pieza en el PDF: incluida en el
+// precio de la pieza (una línea) o como línea de gestión aparte (dos líneas).
+export type ComisionModo = 'incluida' | 'aparte'
 
 // El coche, y solo el coche. Lo comparten presupuestos y reparaciones: un mismo
 // vehículo puede pasar por dos granizadas, cada una con su ficha.
@@ -223,6 +230,8 @@ export interface Presupuesto {
   total_facturar: number
   empresa_colaboradora_id: string | null
   observaciones: string | null
+  // Snapshot del modo de comisión con el que se creó (ver ComisionModo).
+  comision_pieza_modo: ComisionModo
   creado_por: string
   created_at: string
 }
@@ -259,6 +268,11 @@ export interface PresupuestoLinea {
   extra_ptp: boolean | null
   rsv: boolean | null
   intensidad: string | null
+  // Cambio de pieza: si es_cambio_pieza, la línea no tiene impactos; su precio es
+  // pieza_coste × (1 + pieza_comision_pct/100), guardado en subtotal_panel.
+  es_cambio_pieza: boolean | null
+  pieza_coste: number | null
+  pieza_comision_pct: number | null
   foto1_url: string | null
   foto2_url: string | null
   video_url: string | null

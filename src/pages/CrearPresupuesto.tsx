@@ -7,7 +7,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { CamposDatosVehiculo } from '../components/CamposDatosVehiculo'
 import { CampoFotoLateralPendiente } from '../components/CampoFotoLateralPendiente'
 import { SelectorColaboradora } from '../components/SelectorColaboradora'
-import { ModalDanosPanel, type DanosPanel } from '../components/ModalDanosPanel'
+import { ModalDanosPanel, subtotalCambioPieza, type DanosPanel } from '../components/ModalDanosPanel'
 import { ModalGolpesColisiones, type PiezaGolpes } from '../components/ModalGolpesColisiones'
 import {
   exportarPresupuestoPdf,
@@ -161,13 +161,15 @@ export function CrearPresupuesto() {
 
   const lineas = Object.values(danos)
   const subtotales = lineas.map((l) =>
-    calcularSubtotalPanel(
-      matriz,
-      { s: l.golpesS, m: l.golpesM, l: l.golpesL, xl: l.golpesXl },
-      { aluminum: l.aluminum, pushToPaint: l.pushToPaint, pegamento: l.pegamento },
-      factoresValor,
-      tarifaHora
-    )
+    l.esCambioPieza
+      ? subtotalCambioPieza(l.piezaCoste, l.piezaComisionPct)
+      : calcularSubtotalPanel(
+          matriz,
+          { s: l.golpesS, m: l.golpesM, l: l.golpesL, xl: l.golpesXl },
+          { aluminum: l.aluminum, pushToPaint: l.pushToPaint, pegamento: l.pegamento },
+          factoresValor,
+          tarifaHora
+        )
   )
   const piezasGolpes = Object.values(golpes)
 
@@ -255,8 +257,9 @@ export function CrearPresupuesto() {
     if (panelAbierto) {
       setGolpes((prev) => {
         const siguiente = { ...prev }
-        // Una pieza sin golpes se quita del presupuesto.
-        if (pieza.golpes.length === 0) delete siguiente[panelAbierto]
+        // Una pieza sin golpes se quita... salvo que sea un cambio de pieza (que
+        // no tiene golpes por definición).
+        if (pieza.golpes.length === 0 && !pieza.esCambioPieza) delete siguiente[panelAbierto]
         else siguiente[panelAbierto] = pieza
         return siguiente
       })
@@ -325,6 +328,8 @@ export function CrearPresupuesto() {
         descuento_pct: descuentoPct,
         total_facturar: totalFacturar,
         empresa_colaboradora_id: colaboradoraId,
+        // Snapshot: cómo mostrar la comisión de cambio de pieza en el PDF.
+        comision_pieza_modo: profile?.comision_pieza_modo ?? 'incluida',
       })
       .select('*')
       .single()
@@ -347,33 +352,48 @@ export function CrearPresupuesto() {
           factor_push_to_paint: l.pushToPaint,
           factor_pegamento: l.pegamento,
           rsv: l.rsv,
+          es_cambio_pieza: l.esCambioPieza,
+          pieza_coste: l.esCambioPieza ? l.piezaCoste : null,
+          pieza_comision_pct: l.esCambioPieza ? l.piezaComisionPct : null,
           subtotal_panel: subtotales[i],
         }))
-      : piezasGolpes.flatMap((p) =>
-          p.golpes.map((g) => ({
-            presupuesto_id: presupuesto.id,
-            panel: p.panel,
-            nivel: g.nivel,
-            tamano: g.tamano,
-            intensidad: g.intensidad,
-            desmontaje: g.desmontaje,
-            horas_adicionales: g.horasAdicionales,
-            precio_manual: g.precioManual,
-            extra_aluminio: g.extras.aluminio,
-            extra_linea_nervio: g.extras.lineaNervio === 'ninguno' ? null : g.extras.lineaNervio,
-            extra_gpr_only: g.extras.gprOnly,
-            extra_solo_varilla: g.extras.soloVarilla,
-            extra_estirado: g.extras.estirado,
-            extra_acceso_tecnico: g.extras.accesoTecnico,
-            extra_doble_chapa: g.extras.dobleChapa,
-            extra_aislamiento_acustico: g.extras.aislamientoAcustico,
-            extra_ptp: g.extras.ptp,
-            rsv: g.extras.rsv,
-            foto1_url: g.foto1Url,
-            foto2_url: g.foto2Url,
-            video_url: g.videoUrl,
-            subtotal_panel: g.subtotal,
-          }))
+      : piezasGolpes.flatMap((p): Record<string, unknown>[] =>
+          p.esCambioPieza
+            ? [
+                {
+                  presupuesto_id: presupuesto.id,
+                  panel: p.panel,
+                  es_cambio_pieza: true,
+                  pieza_coste: p.piezaCoste ?? 0,
+                  pieza_comision_pct: p.piezaComisionPct ?? 0,
+                  subtotal_panel: p.subtotal,
+                },
+              ]
+            : p.golpes.map((g) => ({
+                presupuesto_id: presupuesto.id,
+                panel: p.panel,
+                nivel: g.nivel,
+                tamano: g.tamano,
+                intensidad: g.intensidad,
+                desmontaje: g.desmontaje,
+                horas_adicionales: g.horasAdicionales,
+                precio_manual: g.precioManual,
+                extra_aluminio: g.extras.aluminio,
+                extra_linea_nervio:
+                  g.extras.lineaNervio === 'ninguno' ? null : g.extras.lineaNervio,
+                extra_gpr_only: g.extras.gprOnly,
+                extra_solo_varilla: g.extras.soloVarilla,
+                extra_estirado: g.extras.estirado,
+                extra_acceso_tecnico: g.extras.accesoTecnico,
+                extra_doble_chapa: g.extras.dobleChapa,
+                extra_aislamiento_acustico: g.extras.aislamientoAcustico,
+                extra_ptp: g.extras.ptp,
+                rsv: g.extras.rsv,
+                foto1_url: g.foto1Url,
+                foto2_url: g.foto2Url,
+                video_url: g.videoUrl,
+                subtotal_panel: g.subtotal,
+              }))
         )
 
     const { error: errorLineas } = await supabase.from('presupuesto_lineas').insert(filas)
@@ -518,15 +538,24 @@ export function CrearPresupuesto() {
                         <span>{nombre}</span>
                         {esGranizo && d && (
                           <span className="nota-campo">
-                            {totalGolpes(d)} golpes ·{' '}
-                            {formatearEuros(
-                              calcularSubtotalPanel(
-                                matriz,
-                                { s: d.golpesS, m: d.golpesM, l: d.golpesL, xl: d.golpesXl },
-                                { aluminum: d.aluminum, pushToPaint: d.pushToPaint, pegamento: d.pegamento },
-                                factoresValor,
-                                tarifaHora
-                              )
+                            {d.esCambioPieza ? (
+                              <>
+                                Cambio de pieza ·{' '}
+                                {formatearEuros(subtotalCambioPieza(d.piezaCoste, d.piezaComisionPct))}
+                              </>
+                            ) : (
+                              <>
+                                {totalGolpes(d)} golpes ·{' '}
+                                {formatearEuros(
+                                  calcularSubtotalPanel(
+                                    matriz,
+                                    { s: d.golpesS, m: d.golpesM, l: d.golpesL, xl: d.golpesXl },
+                                    { aluminum: d.aluminum, pushToPaint: d.pushToPaint, pegamento: d.pegamento },
+                                    factoresValor,
+                                    tarifaHora
+                                  )
+                                )}
+                              </>
                             )}
                           </span>
                         )}
@@ -572,15 +601,24 @@ export function CrearPresupuesto() {
                         <span>{nombreDelPanel(id) || 'Otro'}</span>
                         {esGranizo && d && (
                           <span className="nota-campo">
-                            {totalGolpes(d)} golpes ·{' '}
-                            {formatearEuros(
-                              calcularSubtotalPanel(
-                                matriz,
-                                { s: d.golpesS, m: d.golpesM, l: d.golpesL, xl: d.golpesXl },
-                                { aluminum: d.aluminum, pushToPaint: d.pushToPaint, pegamento: d.pegamento },
-                                factoresValor,
-                                tarifaHora
-                              )
+                            {d.esCambioPieza ? (
+                              <>
+                                Cambio de pieza ·{' '}
+                                {formatearEuros(subtotalCambioPieza(d.piezaCoste, d.piezaComisionPct))}
+                              </>
+                            ) : (
+                              <>
+                                {totalGolpes(d)} golpes ·{' '}
+                                {formatearEuros(
+                                  calcularSubtotalPanel(
+                                    matriz,
+                                    { s: d.golpesS, m: d.golpesM, l: d.golpesL, xl: d.golpesXl },
+                                    { aluminum: d.aluminum, pushToPaint: d.pushToPaint, pegamento: d.pegamento },
+                                    factoresValor,
+                                    tarifaHora
+                                  )
+                                )}
+                              </>
                             )}
                           </span>
                         )}
@@ -627,6 +665,7 @@ export function CrearPresupuesto() {
             <ModalDanosPanel
               panel={nombreDelPanel(panelAbierto)}
               nombreEditable={esOtro(panelAbierto)}
+              comisionPorDefecto={profile?.comision_pieza_pct ?? 0}
               matriz={matriz}
               factoresValor={factoresValor}
               tarifaHora={tarifaHora}
@@ -639,6 +678,7 @@ export function CrearPresupuesto() {
             <ModalGolpesColisiones
               panel={nombreDelPanel(panelAbierto)}
               nombreEditable={esOtro(panelAbierto)}
+              comisionPorDefecto={profile?.comision_pieza_pct ?? 0}
               carpetaId={vehiculoId}
               valorInicial={golpes[panelAbierto] ?? null}
               onGuardar={guardarGolpe}
@@ -692,9 +732,11 @@ export function CrearPresupuesto() {
                           <td>{l.golpesL || ''}</td>
                           <td>{l.golpesXl || ''}</td>
                           <td>
-                            {[l.aluminum && 'ALU', l.pushToPaint && 'PTP', l.pegamento && 'GPR', l.rsv && 'RSV']
-                              .filter(Boolean)
-                              .join(' ')}
+                            {l.esCambioPieza
+                              ? 'Cambio de pieza'
+                              : [l.aluminum && 'ALU', l.pushToPaint && 'PTP', l.pegamento && 'GPR', l.rsv && 'RSV']
+                                  .filter(Boolean)
+                                  .join(' ')}
                           </td>
                           <td>{formatearEuros(subtotales[i])}</td>
                         </tr>
@@ -721,16 +763,27 @@ export function CrearPresupuesto() {
                     </thead>
                     <tbody>
                       {piezasGolpes.flatMap((p) =>
-                        p.golpes.map((g, i) => (
-                          <tr key={`${p.panel}::${i}`}>
-                            <td>{p.panel}</td>
-                            <td>N{g.nivel}</td>
-                            <td>{g.tamano}</td>
-                            <td>{etiquetaIntensidad(g.intensidad)}</td>
-                            <td>{etiquetaDesmontaje(g.desmontaje)}</td>
-                            <td>{formatearEuros(g.subtotal)}</td>
-                          </tr>
-                        ))
+                        p.esCambioPieza
+                          ? [
+                              <tr key={`${p.panel}::cambio`}>
+                                <td>{p.panel}</td>
+                                <td></td>
+                                <td>Cambio de pieza</td>
+                                <td></td>
+                                <td></td>
+                                <td>{formatearEuros(p.subtotal)}</td>
+                              </tr>,
+                            ]
+                          : p.golpes.map((g, i) => (
+                              <tr key={`${p.panel}::${i}`}>
+                                <td>{p.panel}</td>
+                                <td>N{g.nivel}</td>
+                                <td>{g.tamano}</td>
+                                <td>{etiquetaIntensidad(g.intensidad)}</td>
+                                <td>{etiquetaDesmontaje(g.desmontaje)}</td>
+                                <td>{formatearEuros(g.subtotal)}</td>
+                              </tr>
+                            ))
                       )}
                     </tbody>
                   </table>
