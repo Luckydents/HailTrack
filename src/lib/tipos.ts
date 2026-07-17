@@ -116,9 +116,23 @@ export interface Reparacion {
   fecha_enviado: string | null
   pagado: boolean
   fecha_pagado: string | null
+  // Borrado compartido: cada parte oculta la ficha por su lado. No son del
+  // formulario; se gestionan aparte al eliminar.
+  oculta_creador: boolean
+  oculta_tecnico: boolean
+  oculta_empresa_colab: boolean
 }
 
-export type ReparacionCampos = Omit<Reparacion, 'id' | 'created_at' | 'vehiculo_id' | 'creado_por'>
+export type ReparacionCampos = Omit<
+  Reparacion,
+  | 'id'
+  | 'created_at'
+  | 'vehiculo_id'
+  | 'creado_por'
+  | 'oculta_creador'
+  | 'oculta_tecnico'
+  | 'oculta_empresa_colab'
+>
 
 // Lo que manejan los formularios: vehículo y reparación en un solo objeto, como
 // siempre. La separación en dos tablas vive en lib/fichaReparacion.ts, no en la
