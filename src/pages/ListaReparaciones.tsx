@@ -8,8 +8,9 @@ import {
   type TotalesPresupuesto,
 } from '../lib/calculo'
 import { exportarExcel } from '../lib/exportarExcel'
-import { exportarPDF, archivoPdfReparaciones } from '../lib/exportarPdf'
-import { compartirArchivoPdf } from '../lib/exportarPresupuestoPdf'
+import { exportarPDF } from '../lib/exportarPdf'
+import { compartirArchivosPdf } from '../lib/exportarPresupuestoPdf'
+import { generarPdfsDeReparaciones, descargarArchivos } from '../lib/compartirReparaciones'
 import { borrarArchivo } from '../lib/storage'
 import { useAuth } from '../contexts/AuthContext'
 import { Modal } from '../components/Modal'
@@ -502,20 +503,19 @@ export function ListaReparaciones() {
               type="button"
               className="boton-secundario"
               onClick={async () => {
-                const archivo = archivoPdfReparaciones(
-                  cochesSeleccionados,
-                  totalesSeleccionados,
-                  empresas,
-                  clientes,
-                  precioEfectivo
-                )
-                const compartido = await compartirArchivoPdf(archivo, 'Reparaciones')
-                // Sin soporte de compartir (escritorio): se descarga como alternativa.
-                if (!compartido)
-                  exportarPDF(cochesSeleccionados, totalesSeleccionados, empresas, clientes, precioEfectivo)
+                // Un PDF por reparación (el de su presupuesto), no una tabla única.
+                const archivos = await generarPdfsDeReparaciones(cochesSeleccionados, clientes, profile)
+                if (archivos.length === 0) {
+                  alert('Las reparaciones seleccionadas no tienen presupuesto para compartir.')
+                  return
+                }
+                const titulo = archivos.length === 1 ? 'Reparación' : 'Reparaciones'
+                const compartido = await compartirArchivosPdf(archivos, titulo)
+                // Sin soporte de compartir (escritorio): se descarga cada PDF.
+                if (!compartido) descargarArchivos(archivos)
               }}
             >
-              Compartir PDF ({seleccionados.size})
+              {seleccionados.size === 1 ? 'Compartir reparación (PDF)' : 'Compartir reparaciones (PDF)'}
             </button>
             {!esEmpresa && (
               <button
