@@ -13,6 +13,7 @@ import { Presupuestos } from './pages/Presupuestos'
 import { CrearPresupuesto } from './pages/CrearPresupuesto'
 import { GestionCampanas } from './pages/GestionCampanas'
 import { GestionDescuentos } from './pages/GestionDescuentos'
+import { GestionServicios } from './pages/GestionServicios'
 import { Colaboradores } from './pages/Colaboradores'
 import { FichaPresupuesto } from './pages/FichaPresupuesto'
 
@@ -117,6 +118,14 @@ function App() {
             element={
               <RutaProtegida>
                 <GestionDescuentos />
+              </RutaProtegida>
+            }
+          />
+          <Route
+            path="/servicios"
+            element={
+              <RutaProtegida>
+                <GestionServicios />
               </RutaProtegida>
             }
           />
