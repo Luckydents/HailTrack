@@ -8,7 +8,7 @@ import {
   type EstadisticaEmpresa,
 } from '../lib/estadisticas'
 import { aplanar } from '../lib/tipos'
-import type { ReparacionConVehiculo, Entidad } from '../lib/tipos'
+import type { ReparacionConVehiculo, Entidad, ColaboracionConContraparte } from '../lib/tipos'
 
 function formatearDias(valor: number | null): string {
   if (valor == null) return '—'
@@ -25,7 +25,8 @@ export function Estadisticas() {
     Promise.all([
       supabase.from('reparaciones').select('*, vehiculos(*)'),
       supabase.from('empresas').select('*'),
-    ]).then(async ([respCoches, respEmpresas]) => {
+      supabase.rpc('listar_colaboraciones'),
+    ]).then(async ([respCoches, respEmpresas, respColab]) => {
       if (respCoches.error || respEmpresas.error) {
         setError('No se pudieron cargar los datos.')
         setCargando(false)
@@ -34,6 +35,12 @@ export function Estadisticas() {
 
       const coches = ((respCoches.data ?? []) as ReparacionConVehiculo[]).map(aplanar)
       const empresas = (respEmpresas.data ?? []) as Entidad[]
+
+      // Nombres de las empresas colaboradoras (no están en el catálogo empresas).
+      const nombresColaboradoras = new Map<string, string>()
+      for (const c of (respColab.data ?? []) as ColaboracionConContraparte[]) {
+        nombresColaboradoras.set(c.contraparte_id, c.contraparte_nombre || c.contraparte_email)
+      }
 
       // El precio de una reparación enlazada vive en su presupuesto (la fila de
       // reparación tiene precio_total nulo). Se cargan los presupuestos y se
@@ -60,7 +67,7 @@ export function Estadisticas() {
       })
 
       setDatos(calcularEstadisticas(cochesConPrecio))
-      setPorEmpresa(calcularEstadisticasPorEmpresa(cochesConPrecio, empresas))
+      setPorEmpresa(calcularEstadisticasPorEmpresa(cochesConPrecio, empresas, nombresColaboradoras))
       setCargando(false)
     })
   }, [])
