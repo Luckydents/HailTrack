@@ -1,4 +1,5 @@
 import { capitalizarPalabras } from '../lib/texto'
+import { SelectorCampana } from './SelectorCampana'
 import type { DatosFiscales, EntidadFormulario } from '../lib/tipos'
 
 interface Props {
@@ -88,6 +89,11 @@ export function CamposEntidad({ datos, actualizar }: Props) {
           />
         </label>
       </div>
+
+      <SelectorCampana
+        valor={datos.campana}
+        onCambiar={(nombre) => actualizar('campana', nombre)}
+      />
 
       <label>
         Teléfono

@@ -1,9 +1,12 @@
-import type { ReactNode } from 'react'
-import { type ReparacionFormulario, type TipoTrabajo } from '../lib/tipos'
+import { useEffect, useState, type ReactNode } from 'react'
+import { supabase } from '../lib/supabaseClient'
+import { type ReparacionFormulario, type TipoTrabajo, type Entidad } from '../lib/tipos'
+import { sugerirCampana } from '../lib/campanaSugerida'
 import { CampoFoto } from './CampoFoto'
 import { SelectorEntidad } from './SelectorEntidad'
 import { SelectorEmpresaOColaboradora } from './SelectorEmpresaOColaboradora'
 import { SelectorCampana } from './SelectorCampana'
+import { AvisoCampana } from './AvisoCampana'
 
 const TIPOS_TRABAJO: TipoTrabajo[] = ['Granizo', 'Golpes y colisiones']
 
@@ -44,13 +47,79 @@ export function CamposDatosVehiculo({
 }: Props) {
   const esPresupuesto = contexto === 'presupuesto'
 
+  const [clienteEntidad, setClienteEntidad] = useState<Entidad | null>(null)
+  const [empresaEntidad, setEmpresaEntidad] = useState<Entidad | null>(null)
+
+  // Carga (o recarga) la entidad de una tabla por id; null si no hay id.
+  async function cargarEntidad(
+    tabla: 'clientes' | 'empresas',
+    id: string | null
+  ): Promise<Entidad | null> {
+    if (!id) return null
+    const { data } = await supabase.from(tabla).select('*').eq('id', id).single()
+    return (data as Entidad) ?? null
+  }
+
+  async function recargarEntidades() {
+    setClienteEntidad(await cargarEntidad('clientes', datos.cliente_id))
+    setEmpresaEntidad(await cargarEntidad('empresas', datos.empresa_id))
+  }
+
+  useEffect(() => {
+    let vivo = true
+    cargarEntidad('clientes', datos.cliente_id).then((e) => {
+      if (vivo) setClienteEntidad(e)
+    })
+    return () => {
+      vivo = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [datos.cliente_id])
+
+  useEffect(() => {
+    let vivo = true
+    cargarEntidad('empresas', datos.empresa_id).then((e) => {
+      if (vivo) setEmpresaEntidad(e)
+    })
+    return () => {
+      vivo = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [datos.empresa_id])
+
+  // Autorelleno: si el campo campaña está vacío, sugerir a partir de las por
+  // defecto de cliente y empresa. No pisa lo tecleado (lo garantiza el helper) y
+  // no actúa en solo lectura.
+  useEffect(() => {
+    if (soloLectura) return
+    const { sugerida } = sugerirCampana({
+      clienteCampana: clienteEntidad?.campana ?? null,
+      empresaCampana: empresaEntidad?.campana ?? null,
+      actual: datos.campana,
+    })
+    if (sugerida != null && sugerida !== (datos.campana ?? '')) {
+      actualizar('campana', sugerida)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clienteEntidad, empresaEntidad])
+
   return (
     <>
       <fieldset disabled={soloLectura}>
         <legend>Datos generales</legend>
 
         <div className="grid-campos grid-cabecera">
-          <SelectorCampana valor={datos.campana} onCambiar={(nombre) => actualizar('campana', nombre)} />
+          <div className="campo-campana">
+            <SelectorCampana valor={datos.campana} onCambiar={(nombre) => actualizar('campana', nombre)} />
+            {!soloLectura && (
+              <AvisoCampana
+                campanaElegida={datos.campana}
+                cliente={clienteEntidad}
+                empresa={empresaEntidad}
+                onActualizado={recargarEntidades}
+              />
+            )}
+          </div>
 
           <label>
             Tipo de trabajo
