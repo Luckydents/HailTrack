@@ -14,7 +14,23 @@ import type {
   EstadoTrabajo,
 } from '../lib/tipos'
 
-type PresupuestoConCoche = Presupuesto & { vehiculos: Vehiculo | null }
+// Fila de la RPC mis_presupuestos (plano: presupuesto + datos del coche).
+interface FilaCliente {
+  id: string
+  num_presupuesto: string
+  estado: EstadoPresupuesto
+  trabajo_estado: EstadoTrabajo | null
+  observaciones: string | null
+  cliente_id: string | null
+  marca: string | null
+  modelo: string | null
+  color: string | null
+  matricula: string | null
+  bastidor: string | null
+  foto_frontal_url: string | null
+  foto_trasera_url: string | null
+  foto_bastidor_url: string | null
+}
 
 const ESTADOS: { valor: EstadoPresupuesto; etiqueta: string }[] = [
   { valor: 'esperando_aprobacion', etiqueta: 'Esperando aprobación' },
@@ -30,20 +46,19 @@ const ESTADOS_TRABAJO: { valor: EstadoTrabajo | ''; etiqueta: string }[] = [
 
 // Pantalla reducida del usuario Cliente: solo sus presupuestos, con PDF, datos del
 // coche, observaciones y los dos estatus editables. Sin comisiones ni desglose.
+// Los datos llegan por RPC (mis_presupuestos / perfil_creador_de_presupuesto)
+// para no depender de políticas RLS que causaban recursión.
 export function MisPresupuestos() {
   const { session, profile, cargando } = useAuth()
-  const [lista, setLista] = useState<PresupuestoConCoche[]>([])
+  const [lista, setLista] = useState<FilaCliente[]>([])
   const [cargandoLista, setCargandoLista] = useState(true)
   const [pdfUrl, setPdfUrl] = useState<string | null>(null)
   const [generandoPdf, setGenerandoPdf] = useState(false)
 
   const cargar = useCallback(async () => {
     setCargandoLista(true)
-    const { data } = await supabase
-      .from('presupuestos')
-      .select('*, vehiculos(*)')
-      .order('created_at', { ascending: false })
-    setLista((data ?? []) as PresupuestoConCoche[])
+    const { data } = await supabase.rpc('mis_presupuestos')
+    setLista((data ?? []) as FilaCliente[])
     setCargandoLista(false)
   }, [])
 
@@ -52,39 +67,51 @@ export function MisPresupuestos() {
   }, [session, cargar])
 
   async function cambiarEstatus(
-    p: PresupuestoConCoche,
+    fila: FilaCliente,
     estado: EstadoPresupuesto,
     trabajo: EstadoTrabajo | ''
   ) {
     await supabase.rpc('cliente_cambiar_estatus', {
-      p_id: p.id,
+      p_id: fila.id,
       p_estado: estado,
       p_trabajo_estado: trabajo,
     })
     setLista((prev) =>
       prev.map((x) =>
-        x.id === p.id ? { ...x, estado, trabajo_estado: (trabajo || null) as EstadoTrabajo | null } : x
+        x.id === fila.id
+          ? { ...x, estado, trabajo_estado: (trabajo || null) as EstadoTrabajo | null }
+          : x
       )
     )
   }
 
-  async function verPdf(p: PresupuestoConCoche) {
+  async function verPdf(fila: FilaCliente) {
     setGenerandoPdf(true)
-    const [{ data: lineas }, { data: cliente }, { data: perfil }] = await Promise.all([
-      supabase.from('presupuesto_lineas').select('*').eq('presupuesto_id', p.id),
-      p.cliente_id
-        ? supabase.from('clientes').select('*').eq('id', p.cliente_id).maybeSingle()
+    const [{ data: pres }, { data: lineas }, clienteResp, { data: perfilRows }] = await Promise.all([
+      supabase.from('presupuestos').select('*').eq('id', fila.id).single(),
+      supabase.from('presupuesto_lineas').select('*').eq('presupuesto_id', fila.id),
+      fila.cliente_id
+        ? supabase.from('clientes').select('*').eq('id', fila.cliente_id).maybeSingle()
         : Promise.resolve({ data: null }),
-      p.creado_por
-        ? supabase.from('profiles').select('*').eq('id', p.creado_por).maybeSingle()
-        : Promise.resolve({ data: null }),
+      supabase.rpc('perfil_creador_de_presupuesto', { p_id: fila.id }),
     ])
+    const perfil = ((perfilRows ?? []) as Profile[])[0] ?? null
+    const coche = {
+      marca: fila.marca,
+      modelo: fila.modelo,
+      color: fila.color,
+      matricula: fila.matricula,
+      bastidor: fila.bastidor,
+      foto_frontal_url: fila.foto_frontal_url,
+      foto_trasera_url: fila.foto_trasera_url,
+      foto_bastidor_url: fila.foto_bastidor_url,
+    } as Vehiculo
     const url = await previsualizarPresupuestoPdf(
-      p,
+      pres as Presupuesto,
       (lineas ?? []) as PresupuestoLinea[],
-      p.vehiculos ?? ({} as Vehiculo),
-      (cliente ?? null) as Entidad | null,
-      (perfil ?? null) as Profile | null,
+      coche,
+      (clienteResp?.data ?? null) as Entidad | null,
+      perfil,
       true
     )
     setGenerandoPdf(false)
@@ -103,12 +130,16 @@ export function MisPresupuestos() {
     <div className="pantalla">
       <header className="cabecera-pagina">
         <h1>Mis presupuestos</h1>
-        <button type="button" className="boton-secundario boton-pequeno" onClick={() => supabase.auth.signOut()}>
+        <button
+          type="button"
+          className="boton-secundario boton-pequeno"
+          onClick={() => supabase.auth.signOut()}
+        >
           Cerrar sesión
         </button>
       </header>
 
-      {profile?.rol !== 'cliente' && (
+      {profile && profile.rol !== 'cliente' && (
         <p className="nota-campo">Esta pantalla es para usuarios Cliente.</p>
       )}
 
@@ -116,25 +147,25 @@ export function MisPresupuestos() {
       {!cargandoLista && lista.length === 0 && <p>Todavía no tienes presupuestos.</p>}
 
       <ul className="lista-entidades">
-        {lista.map((p) => (
-          <li key={p.id} className="tarjeta">
+        {lista.map((fila) => (
+          <li key={fila.id} className="tarjeta">
             <div className="fila-entidad-info">
-              <strong>{p.num_presupuesto}</strong>
+              <strong>{fila.num_presupuesto}</strong>
               <span className="nota-campo">
-                {[p.vehiculos?.marca, p.vehiculos?.modelo, p.vehiculos?.matricula]
-                  .filter(Boolean)
-                  .join(' · ')}
+                {[fila.marca, fila.modelo, fila.matricula].filter(Boolean).join(' · ')}
               </span>
             </div>
 
-            {p.observaciones && <p className="nota-campo">{p.observaciones}</p>}
+            {fila.observaciones && <p className="nota-campo">{fila.observaciones}</p>}
 
             <div className="grid-campos">
               <label>
                 Aprobación
                 <select
-                  value={p.estado}
-                  onChange={(e) => cambiarEstatus(p, e.target.value as EstadoPresupuesto, p.trabajo_estado ?? '')}
+                  value={fila.estado}
+                  onChange={(e) =>
+                    cambiarEstatus(fila, e.target.value as EstadoPresupuesto, fila.trabajo_estado ?? '')
+                  }
                 >
                   {ESTADOS.map((s) => (
                     <option key={s.valor} value={s.valor}>
@@ -146,8 +177,8 @@ export function MisPresupuestos() {
               <label>
                 Estado del trabajo
                 <select
-                  value={p.trabajo_estado ?? ''}
-                  onChange={(e) => cambiarEstatus(p, p.estado, e.target.value as EstadoTrabajo | '')}
+                  value={fila.trabajo_estado ?? ''}
+                  onChange={(e) => cambiarEstatus(fila, fila.estado, e.target.value as EstadoTrabajo | '')}
                 >
                   {ESTADOS_TRABAJO.map((s) => (
                     <option key={s.valor} value={s.valor}>
@@ -159,7 +190,12 @@ export function MisPresupuestos() {
             </div>
 
             <div className="acciones-lista">
-              <button type="button" className="boton-secundario" disabled={generandoPdf} onClick={() => verPdf(p)}>
+              <button
+                type="button"
+                className="boton-secundario"
+                disabled={generandoPdf}
+                onClick={() => verPdf(fila)}
+              >
                 {generandoPdf ? 'Generando...' : 'Ver PDF'}
               </button>
             </div>
@@ -169,7 +205,7 @@ export function MisPresupuestos() {
 
       {pdfUrl && (
         <Modal titulo="Presupuesto" onCerrar={cerrarPdf}>
-          <iframe title="PDF" src={pdfUrl} className="pdf-preview" style={{ width: '100%', height: '70vh', border: 0 }} />
+          <iframe title="PDF" src={pdfUrl} style={{ width: '100%', height: '70vh', border: 0 }} />
         </Modal>
       )}
     </div>
