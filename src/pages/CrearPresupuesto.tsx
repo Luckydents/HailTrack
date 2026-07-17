@@ -513,7 +513,22 @@ export function CrearPresupuesto() {
             setPorcentajeManual={setPorcentajeManual}
             contexto="presupuesto"
             extraDatosGenerales={
-              <SelectorColaboradora valor={colaboradoraId} onCambiar={setColaboradoraId} />
+              <>
+                <SelectorColaboradora valor={colaboradoraId} onCambiar={setColaboradoraId} />
+                {esGranizo && (
+                  <label>
+                    Precio por hora (€)
+                    <input
+                      type="number"
+                      step="0.01"
+                      min={0}
+                      value={tarifaHora}
+                      onChange={(e) => setTarifaElegida(Number(e.target.value))}
+                      onFocus={(e) => e.target.select()}
+                    />
+                  </label>
+                )}
+              </>
             }
             extraFotos={
               <div className="fotos-coche">
@@ -874,26 +889,6 @@ export function CrearPresupuesto() {
               ))}
           </fieldset>
 
-          {esGranizo && (
-            <fieldset>
-              <legend>Tarifa</legend>
-              <label>
-                Precio por hora (€)
-                <input
-                  type="number"
-                  step="0.01"
-                  min={0}
-                  value={tarifaHora}
-                  onChange={(e) => setTarifaElegida(Number(e.target.value))}
-                  onFocus={(e) => e.target.select()}
-                />
-              </label>
-              <p className="nota-campo">
-                Los precios de todos los paneles se recalculan al cambiarla. Por defecto se usa la
-                tarifa de tu perfil.
-              </p>
-            </fieldset>
-          )}
 
           <fieldset>
             <legend>Desmontaje</legend>

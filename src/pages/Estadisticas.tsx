@@ -25,15 +25,42 @@ export function Estadisticas() {
     Promise.all([
       supabase.from('reparaciones').select('*, vehiculos(*)'),
       supabase.from('empresas').select('*'),
-    ]).then(([respCoches, respEmpresas]) => {
+    ]).then(async ([respCoches, respEmpresas]) => {
       if (respCoches.error || respEmpresas.error) {
         setError('No se pudieron cargar los datos.')
-      } else {
-        const coches = ((respCoches.data ?? []) as ReparacionConVehiculo[]).map(aplanar)
-        const empresas = (respEmpresas.data ?? []) as Entidad[]
-        setDatos(calcularEstadisticas(coches))
-        setPorEmpresa(calcularEstadisticasPorEmpresa(coches, empresas))
+        setCargando(false)
+        return
       }
+
+      const coches = ((respCoches.data ?? []) as ReparacionConVehiculo[]).map(aplanar)
+      const empresas = (respEmpresas.data ?? []) as Entidad[]
+
+      // El precio de una reparación enlazada vive en su presupuesto (la fila de
+      // reparación tiene precio_total nulo). Se cargan los presupuestos y se
+      // vuelca su total en cada reparación para que el cálculo (que usa
+      // precio_total y precio_desmontaje) vea el importe real. Igual que la lista.
+      const idsPresupuesto = [...new Set(coches.map((c) => c.presupuesto_id).filter((id): id is string => !!id))]
+      const totalesPorPresupuesto = new Map<string, { total_facturar: number; total_desmontaje: number }>()
+      if (idsPresupuesto.length > 0) {
+        const { data: presupuestos } = await supabase
+          .from('presupuestos')
+          .select('id, total_facturar, total_desmontaje')
+          .in('id', idsPresupuesto)
+        for (const p of presupuestos ?? []) {
+          totalesPorPresupuesto.set(p.id, {
+            total_facturar: p.total_facturar,
+            total_desmontaje: p.total_desmontaje,
+          })
+        }
+      }
+
+      const cochesConPrecio = coches.map((c) => {
+        const t = c.presupuesto_id ? totalesPorPresupuesto.get(c.presupuesto_id) : undefined
+        return t ? { ...c, precio_total: t.total_facturar, precio_desmontaje: t.total_desmontaje } : c
+      })
+
+      setDatos(calcularEstadisticas(cochesConPrecio))
+      setPorEmpresa(calcularEstadisticasPorEmpresa(cochesConPrecio, empresas))
       setCargando(false)
     })
   }, [])

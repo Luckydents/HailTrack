@@ -464,7 +464,11 @@ export function ModalGolpesColisiones({
                     <input
                       type="checkbox"
                       checked={g.extras.gprOnly}
-                      onChange={(e) => actualizarExtra(i, 'gprOnly', e.target.checked)}
+                      onChange={(e) => {
+                        // GPR only y Solo varilla son excluyentes.
+                        actualizarExtra(i, 'gprOnly', e.target.checked)
+                        if (e.target.checked) actualizarExtra(i, 'soloVarilla', false)
+                      }}
                     />
                     GPR only (+20%)
                   </label>
@@ -472,7 +476,10 @@ export function ModalGolpesColisiones({
                     <input
                       type="checkbox"
                       checked={g.extras.soloVarilla}
-                      onChange={(e) => actualizarExtra(i, 'soloVarilla', e.target.checked)}
+                      onChange={(e) => {
+                        actualizarExtra(i, 'soloVarilla', e.target.checked)
+                        if (e.target.checked) actualizarExtra(i, 'gprOnly', false)
+                      }}
                     />
                     Solo varilla (+20%)
                   </label>

@@ -202,9 +202,13 @@ export function ModalDanosPanel({
             <input
               type="checkbox"
               checked={datos.pushToPaint}
-              onChange={(e) => actualizar('pushToPaint', e.target.checked)}
+              onChange={(e) => {
+                // PTP y RSV son excluyentes: marcar una desmarca la otra.
+                actualizar('pushToPaint', e.target.checked)
+                if (e.target.checked) actualizar('rsv', false)
+              }}
             />
-            Push to paint
+            PTP · Push to paint
           </label>
           <label className="etiqueta-checkbox">
             <input
@@ -218,7 +222,10 @@ export function ModalDanosPanel({
             <input
               type="checkbox"
               checked={datos.rsv}
-              onChange={(e) => actualizar('rsv', e.target.checked)}
+              onChange={(e) => {
+                actualizar('rsv', e.target.checked)
+                if (e.target.checked) actualizar('pushToPaint', false)
+              }}
             />
             RSV · Reserva de pintura
           </label>
