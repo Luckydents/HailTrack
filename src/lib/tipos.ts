@@ -31,6 +31,9 @@ export interface Profile {
   factor_push_to_paint: number
   factor_pegamento: number
   impuestos_pct: number
+  // Comisión de reparto (%): mi parte cuando participo en un presupuesto como
+  // técnico o empresa. Se muestra en las fichas, nunca en el PDF.
+  comision_pct: number
   // Cambio de pieza: comisión por defecto (%) y cómo mostrarla en el PDF.
   comision_pieza_pct: number
   comision_pieza_modo: ComisionModo
