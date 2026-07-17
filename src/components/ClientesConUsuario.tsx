@@ -1,0 +1,147 @@
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { supabase } from '../lib/supabaseClient'
+import { useAuth } from '../contexts/AuthContext'
+import { Modal } from './Modal'
+import type { Entidad } from '../lib/tipos'
+
+interface ClienteUsuario {
+  cliente_usuario_id: string
+  nombre: string
+  email: string
+}
+
+// Sección "Clientes con usuario": lista los usuarios Cliente que colaboran con el
+// técnico/empresa e invita a nuevos por email (Edge Function invitar-cliente).
+export function ClientesConUsuario() {
+  const { profile } = useAuth()
+  const puedeInvitar = profile?.rol === 'tecnico' || profile?.rol === 'empresa' || profile?.rol === 'admin'
+
+  const [lista, setLista] = useState<ClienteUsuario[]>([])
+  const [modalAbierto, setModalAbierto] = useState(false)
+  const [email, setEmail] = useState('')
+  const [catalogo, setCatalogo] = useState<Entidad[]>([])
+  const [catalogoClienteId, setCatalogoClienteId] = useState<string>('')
+  const [enviando, setEnviando] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [exito, setExito] = useState<string | null>(null)
+
+  const cargar = useCallback(async () => {
+    const { data } = await supabase.rpc('listar_clientes_usuario')
+    setLista((data ?? []) as ClienteUsuario[])
+  }, [])
+
+  useEffect(() => {
+    cargar()
+  }, [cargar])
+
+  function abrir() {
+    setEmail('')
+    setCatalogoClienteId('')
+    setError(null)
+    setExito(null)
+    setModalAbierto(true)
+    supabase
+      .from('clientes')
+      .select('*')
+      .order('nombre_comercial', { ascending: true })
+      .then(({ data }) => setCatalogo((data ?? []) as Entidad[]))
+  }
+
+  async function invitar(e: FormEvent) {
+    e.preventDefault()
+    setError(null)
+    setExito(null)
+    setEnviando(true)
+
+    const { data, error: errorFn } = await supabase.functions.invoke('invitar-cliente', {
+      body: { email: email.trim(), catalogoClienteId: catalogoClienteId || null },
+    })
+    setEnviando(false)
+
+    const respuesta = data as { estado?: string; error?: string } | null
+    if (errorFn || respuesta?.error) {
+      setError(respuesta?.error ?? 'No se pudo invitar. Inténtalo de nuevo.')
+      return
+    }
+    setExito(
+      respuesta?.estado === 'creado'
+        ? 'Cuenta creada y email de acceso enviado.'
+        : 'Cliente añadido; ya tenía cuenta.'
+    )
+    setEmail('')
+    setCatalogoClienteId('')
+    await cargar()
+  }
+
+  if (!puedeInvitar) return null
+
+  return (
+    <section className="clientes-con-usuario">
+      <div className="acciones-lista">
+        <h2>Clientes con usuario</h2>
+        <button type="button" onClick={abrir}>
+          Invitar a Cliente
+        </button>
+      </div>
+
+      {lista.length === 0 ? (
+        <p className="nota-campo">Todavía no colaboras con ningún usuario Cliente.</p>
+      ) : (
+        <ul className="lista-entidades">
+          {lista.map((c) => (
+            <li key={c.cliente_usuario_id} className="tarjeta fila-entidad">
+              <div className="fila-entidad-info">
+                <strong>{c.nombre}</strong>
+                <span className="nota-campo">{c.email}</span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {modalAbierto && (
+        <Modal titulo="Invitar a Cliente" onCerrar={() => setModalAbierto(false)}>
+          <form className="formulario-ficha" onSubmit={invitar}>
+            <label>
+              Email del cliente
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                autoFocus
+              />
+            </label>
+            <label>
+              Copiar datos de un cliente del catálogo (opcional)
+              <select value={catalogoClienteId} onChange={(e) => setCatalogoClienteId(e.target.value)}>
+                <option value="">No copiar</option>
+                {catalogo.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.nombre_comercial}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p className="nota-campo">
+              Si ya tiene cuenta, se añade como colaborador. Si no, se le crea la cuenta y se le envía
+              un email para entrar.
+            </p>
+
+            {error && <p className="mensaje-error">{error}</p>}
+            {exito && <p className="nota-campo">{exito}</p>}
+
+            <div className="acciones-lista">
+              <button type="submit" disabled={enviando}>
+                {enviando ? 'Invitando...' : 'Invitar'}
+              </button>
+              <button type="button" className="boton-secundario" onClick={() => setModalAbierto(false)}>
+                Cerrar
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
+    </section>
+  )
+}

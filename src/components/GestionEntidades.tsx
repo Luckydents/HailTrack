@@ -10,9 +10,11 @@ interface Props {
   columnaFk: 'empresa_id' | 'cliente_id'
   etiqueta: string
   etiquetaPlural: string
+  // Contenido extra bajo la cabecera (p. ej. "Clientes con usuario").
+  encabezadoExtra?: import('react').ReactNode
 }
 
-export function GestionEntidades({ tabla, columnaFk, etiqueta, etiquetaPlural }: Props) {
+export function GestionEntidades({ tabla, columnaFk, etiqueta, etiquetaPlural, encabezadoExtra }: Props) {
   const nuevaPalabra = tabla === 'empresas' ? 'Nueva' : 'Nuevo'
   const estaEntidad = tabla === 'empresas' ? 'esta empresa' : 'este cliente'
 
@@ -125,6 +127,8 @@ export function GestionEntidades({ tabla, columnaFk, etiqueta, etiquetaPlural }:
         </Link>
         <h1>Gestión de {etiquetaPlural.toLowerCase()}</h1>
       </header>
+
+      {encabezadoExtra}
 
       {!formularioAbierto && (
         <div className="acciones-lista">

@@ -4,7 +4,7 @@ import type { TamanoGolpe, Acceso, DescuentoTipo } from './precioGolpes'
 
 export type TipoTrabajo = 'Granizo' | 'Golpes y colisiones' | 'Otros servicios'
 
-export type Rol = 'tecnico' | 'empresa' | 'admin' | 'comercial' | 'perito' | 'taller'
+export type Rol = 'tecnico' | 'empresa' | 'admin' | 'comercial' | 'perito' | 'cliente'
 
 export type Tema = 'claro' | 'oscuro'
 
@@ -247,9 +247,12 @@ export interface Entidad {
   // hechos para esta entidad. Es texto, snapshot en el presupuesto/reparación.
   campana: string | null
   porcentaje: number
+  // Cuenta de usuario Cliente atada a esta ficha de catálogo (solo clientes).
+  // No es del formulario; lo gestiona la invitación. En empresas será undefined.
+  usuario_id: string | null
 }
 
-export type EntidadFormulario = Omit<Entidad, 'id' | 'created_at'>
+export type EntidadFormulario = Omit<Entidad, 'id' | 'created_at' | 'usuario_id'>
 
 export type EstadoPresupuesto = 'esperando_aprobacion' | 'aprobado' | 'denegado'
 export type EstadoTrabajo = 'en_reparacion' | 'reparado' | 'entregado'
@@ -261,6 +264,8 @@ export interface Presupuesto {
   // lo que sale impreso en el PDF. La reparación los hereda al enlazar, pero
   // también puede elegirlos sola (presupuesto externo, sin nada que heredar).
   cliente_id: string | null
+  // Usuario Cliente para quien es el presupuesto (lo ve en su pantalla reducida).
+  cliente_usuario_id: string | null
   empresa_id: string | null
   campana: string | null
   tipo_trabajo: TipoTrabajo

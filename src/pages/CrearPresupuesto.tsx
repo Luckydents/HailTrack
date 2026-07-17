@@ -360,6 +360,8 @@ export function CrearPresupuesto() {
       .insert({
         vehiculo_id: vehiculoId,
         cliente_id: datos.cliente_id,
+        // Enlace al usuario Cliente, si el cliente elegido tiene cuenta.
+        cliente_usuario_id: clienteEntidad?.usuario_id ?? null,
         empresa_id: datos.empresa_id,
         campana: datos.campana,
         tipo_trabajo: datos.tipo_trabajo,
