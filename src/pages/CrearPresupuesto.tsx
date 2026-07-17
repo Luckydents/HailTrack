@@ -9,6 +9,7 @@ import { CampoFotoLateralPendiente } from '../components/CampoFotoLateralPendien
 import { SelectorColaboradora } from '../components/SelectorColaboradora'
 import { ModalDanosPanel, subtotalCambioPieza, type DanosPanel } from '../components/ModalDanosPanel'
 import { ModalGolpesColisiones, type PiezaGolpes } from '../components/ModalGolpesColisiones'
+import { PanelServicios, subtotalServicio, type LineaServicio } from '../components/PanelServicios'
 import {
   exportarPresupuestoPdf,
   previsualizarPresupuestoPdf,
@@ -26,6 +27,7 @@ import {
   type Presupuesto,
   type CategoriaAdjunto,
   type Descuento,
+  type Servicio,
 } from '../lib/tipos'
 import {
   calcularSubtotalPanel,
@@ -53,6 +55,11 @@ export function CrearPresupuesto() {
 
   const [datos, setDatos] = useState<ReparacionFormulario>(reparacionVacia())
   const esGranizo = datos.tipo_trabajo === 'Granizo'
+  const esOtrosServicios = datos.tipo_trabajo === 'Otros servicios'
+  const [catalogoServicios, setCatalogoServicios] = useState<Servicio[]>([])
+  const [lineasServicio, setLineasServicio] = useState<LineaServicio[]>([])
+  const [horasExtra, setHorasExtra] = useState(0)
+  const [precioHoraExtra, setPrecioHoraExtra] = useState<number | null>(null)
   const [porcentajeManual, setPorcentajeManual] = useState(false)
   const [clienteEntidad, setClienteEntidad] = useState<Entidad | null>(null)
   // La fila de "vehiculos" todavía no existe, así que no se puede insertar en
@@ -110,6 +117,14 @@ export function CrearPresupuesto() {
   }, [])
 
   useEffect(() => {
+    supabase
+      .from('servicios')
+      .select('*')
+      .order('titulo', { ascending: true })
+      .then(({ data }) => setCatalogoServicios((data ?? []) as Servicio[]))
+  }, [])
+
+  useEffect(() => {
     if (!datos.cliente_id) {
       setClienteEntidad(null)
       return
@@ -153,6 +168,7 @@ export function CrearPresupuesto() {
   }
 
   const tarifaHora = tarifaElegida ?? profile?.tarifa_hora ?? 80
+  const precioHoraExtraValor = precioHoraExtra ?? profile?.tarifa_hora ?? 80
   const factoresValor: FactoresValor = {
     aluminum: profile?.factor_aluminum ?? 1.25,
     pushToPaint: profile?.factor_push_to_paint ?? 0.85,
@@ -173,9 +189,13 @@ export function CrearPresupuesto() {
   )
   const piezasGolpes = Object.values(golpes)
 
-  const totalPresupuesto = esGranizo
-    ? subtotales.reduce((a, b) => a + b, 0)
-    : piezasGolpes.reduce((a, p) => a + p.subtotal, 0)
+  const totalServicios =
+    lineasServicio.reduce((a, l) => a + subtotalServicio(l), 0) + horasExtra * precioHoraExtraValor
+  const totalPresupuesto = esOtrosServicios
+    ? totalServicios
+    : esGranizo
+      ? subtotales.reduce((a, b) => a + b, 0)
+      : piezasGolpes.reduce((a, p) => a + p.subtotal, 0)
 
   const totalBruto = totalPresupuesto + desmontaje
   // Los descuentos se aplican DESPUÉS de los extras (ya incluidos en cada golpe):
@@ -324,6 +344,8 @@ export function CrearPresupuesto() {
         tarifa_hora: tarifaHora,
         total_horas: totalHoras,
         total_desmontaje: desmontaje,
+        horas_extra: esOtrosServicios ? horasExtra : 0,
+        precio_hora_extra: esOtrosServicios ? precioHoraExtraValor : 0,
         total_presupuesto: totalPresupuesto,
         descuento_pct: descuentoPct,
         total_facturar: totalFacturar,
@@ -340,7 +362,18 @@ export function CrearPresupuesto() {
       return
     }
 
-    const filas: Record<string, unknown>[] = esGranizo
+    const filas: Record<string, unknown>[] = esOtrosServicios
+      ? lineasServicio.map((l) => ({
+          presupuesto_id: presupuesto.id,
+          panel: l.titulo,
+          es_servicio: true,
+          servicio_titulo: l.titulo,
+          servicio_descripcion: l.descripcion || null,
+          servicio_cantidad: l.cantidad,
+          servicio_precio_unitario: l.precioUnitario,
+          subtotal_panel: subtotalServicio(l),
+        }))
+      : esGranizo
       ? lineas.map((l, i) => ({
           presupuesto_id: presupuesto.id,
           panel: l.panel,
@@ -517,7 +550,18 @@ export function CrearPresupuesto() {
 
       {paso === 2 && (
         <div className="tarjeta formulario-ficha">
-          <p className="nota-campo">Paso 2 de 3 · Daños por panel</p>
+          <p className="nota-campo">Paso 2 de 3 · {esOtrosServicios ? 'Servicios' : 'Daños por panel'}</p>
+          {esOtrosServicios ? (
+            <PanelServicios
+              catalogo={catalogoServicios}
+              lineas={lineasServicio}
+              onCambiarLineas={setLineasServicio}
+              horasExtra={horasExtra}
+              precioHoraExtra={precioHoraExtraValor}
+              onCambiarHorasExtra={setHorasExtra}
+              onCambiarPrecioHoraExtra={setPrecioHoraExtra}
+            />
+          ) : (
           <div className="grupos-paneles">
             {GRUPOS_PANELES.map((grupo) => (
               <div key={grupo.vista} className="grupo-paneles">
@@ -647,6 +691,7 @@ export function CrearPresupuesto() {
               </div>
             </div>
           </div>
+          )}
 
           <p className="nota-campo">
             Total presupuesto: <strong>{formatearEuros(totalPresupuesto)}</strong>
@@ -705,8 +750,46 @@ export function CrearPresupuesto() {
           </fieldset>
 
           <fieldset>
-            <legend>{esGranizo ? 'Paneles' : 'Piezas'}</legend>
-            {esGranizo &&
+            <legend>{esOtrosServicios ? 'Servicios' : esGranizo ? 'Paneles' : 'Piezas'}</legend>
+            {esOtrosServicios &&
+              (lineasServicio.length === 0 ? (
+                <p className="nota-campo">No se ha añadido ningún servicio.</p>
+              ) : (
+                <div className="tabla-scroll">
+                  <table className="tabla-empresas">
+                    <thead>
+                      <tr>
+                        <th>Servicio</th>
+                        <th>Descripción</th>
+                        <th>Cantidad</th>
+                        <th>Precio</th>
+                        <th>Subtotal</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {lineasServicio.map((l, i) => (
+                        <tr key={i}>
+                          <td>{l.titulo}</td>
+                          <td>{l.descripcion}</td>
+                          <td>{l.cantidad}</td>
+                          <td>{formatearEuros(l.precioUnitario)}</td>
+                          <td>{formatearEuros(subtotalServicio(l))}</td>
+                        </tr>
+                      ))}
+                      {horasExtra > 0 && (
+                        <tr>
+                          <td>Horas extra</td>
+                          <td></td>
+                          <td>{horasExtra}</td>
+                          <td>{formatearEuros(precioHoraExtraValor)}</td>
+                          <td>{formatearEuros(horasExtra * precioHoraExtraValor)}</td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              ))}
+            {!esOtrosServicios && esGranizo &&
               (lineas.length === 0 ? (
                 <p className="nota-campo">No se ha añadido ningún daño.</p>
               ) : (
@@ -745,7 +828,7 @@ export function CrearPresupuesto() {
                   </table>
                 </div>
               ))}
-            {!esGranizo &&
+            {!esOtrosServicios && !esGranizo &&
               (piezasGolpes.length === 0 ? (
                 <p className="nota-campo">No se ha añadido ninguna pieza.</p>
               ) : (

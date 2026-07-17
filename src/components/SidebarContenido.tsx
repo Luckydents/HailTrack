@@ -22,6 +22,7 @@ export function SidebarContenido({ onNavegar }: { onNavegar?: () => void }) {
     { ruta: '/clientes', etiqueta: 'Clientes' },
     { ruta: '/campanas', etiqueta: 'Campañas' },
     { ruta: '/descuentos', etiqueta: 'Descuentos' },
+    { ruta: '/servicios', etiqueta: 'Servicios' },
     // Una sola pantalla de colaboraciones para todos: invitar (solo empresa),
     // aceptar/denegar/cancelar. Antes había dos (Colaboradores / Empresas
     // colaboradoras) que acabaron mostrando lo mismo.

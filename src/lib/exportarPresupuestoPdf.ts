@@ -272,10 +272,37 @@ async function construirPresupuestoPdf(
   y = seccion('Desglose')
 
   const esGranizo = presupuesto.tipo_trabajo === 'Granizo'
+  const esOtrosServicios = presupuesto.tipo_trabajo === 'Otros servicios'
 
   const modoComision = presupuesto.comision_pieza_modo
 
-  if (esGranizo) {
+  if (esOtrosServicios) {
+    autoTable(doc, {
+      startY: y,
+      margin: { left: margen, right: margen },
+      head: [['Servicio', 'Descripción', 'Cantidad', 'Precio', 'Subtotal']],
+      body: [
+        ...lineas.map((l) => [
+          l.servicio_titulo ?? l.panel,
+          l.servicio_descripcion ?? '',
+          String(l.servicio_cantidad ?? ''),
+          formatearEuros(l.servicio_precio_unitario ?? 0),
+          formatearEuros(l.subtotal_panel),
+        ]),
+        ...(presupuesto.horas_extra > 0
+          ? [[
+              'Horas extra',
+              '',
+              String(presupuesto.horas_extra),
+              formatearEuros(presupuesto.precio_hora_extra),
+              formatearEuros(presupuesto.horas_extra * presupuesto.precio_hora_extra),
+            ]]
+          : []),
+      ],
+      styles: { fontSize: 8, textColor: TEXTO, lineColor: BORDE },
+      headStyles: { fillColor: ACENTO, textColor: [255, 255, 255] },
+    })
+  } else if (esGranizo) {
     autoTable(doc, {
       startY: y,
       margin: { left: margen, right: margen },

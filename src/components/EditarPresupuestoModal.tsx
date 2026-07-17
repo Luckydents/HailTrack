@@ -6,6 +6,7 @@ import { formatearEuros } from '../lib/calculo'
 import { GRUPOS_PANELES, PANELES_CON_ID } from '../lib/paneles'
 import { ModalDanosPanel, subtotalCambioPieza, type DanosPanel } from './ModalDanosPanel'
 import { ModalGolpesColisiones, subtotalGolpe, type Golpe, type PiezaGolpes } from './ModalGolpesColisiones'
+import { PanelServicios, subtotalServicio, type LineaServicio } from './PanelServicios'
 import { type ExtrasGolpe } from '../lib/precioGolpes'
 import { Modal } from './Modal'
 import {
@@ -14,7 +15,7 @@ import {
   type FactoresValor,
   type FilaMatriz,
 } from '../lib/precioMatriz'
-import type { Presupuesto, PresupuestoLinea, Descuento } from '../lib/tipos'
+import type { Presupuesto, PresupuestoLinea, Descuento, Servicio } from '../lib/tipos'
 
 // Reconstruye el id único (vista::nombre) de cada línea guardada a partir de
 // su nombre de panel. "Tapa de combustible o carga" existe en los 2
@@ -111,6 +112,24 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
   const { profile } = useAuth()
   const [matriz, setMatriz] = useState<FilaMatriz[]>([])
   const esGranizo = presupuesto.tipo_trabajo === 'Granizo'
+  const esOtrosServicios = presupuesto.tipo_trabajo === 'Otros servicios'
+  const [catalogoServicios, setCatalogoServicios] = useState<Servicio[]>([])
+  const [lineasServicio, setLineasServicio] = useState<LineaServicio[]>(() =>
+    esOtrosServicios
+      ? lineasIniciales
+          .filter((l) => l.es_servicio)
+          .map((l) => ({
+            titulo: l.servicio_titulo ?? l.panel,
+            descripcion: l.servicio_descripcion ?? '',
+            precioUnitario: l.servicio_precio_unitario ?? 0,
+            cantidad: l.servicio_cantidad ?? 1,
+          }))
+      : []
+  )
+  const [horasExtra, setHorasExtra] = useState(presupuesto.horas_extra ?? 0)
+  const [precioHoraExtra, setPrecioHoraExtra] = useState(
+    presupuesto.precio_hora_extra || profile?.tarifa_hora || 80
+  )
   // El tipo del presupuesto decide a qué mapa va cada línea: las de cambio de
   // pieza tienen nivel null igual que las de granizo, así que hay que routear por
   // tipo, no por nivel.
@@ -162,6 +181,14 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
       .then(({ data }) => setDescuentos((data ?? []) as Descuento[]))
   }, [])
 
+  useEffect(() => {
+    supabase
+      .from('servicios')
+      .select('*')
+      .order('titulo', { ascending: true })
+      .then(({ data }) => setCatalogoServicios((data ?? []) as Servicio[]))
+  }, [])
+
   const factoresValor: FactoresValor = {
     aluminum: profile?.factor_aluminum ?? 1.25,
     pushToPaint: profile?.factor_push_to_paint ?? 0.85,
@@ -182,9 +209,13 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
   )
   const piezasGolpes = Object.values(golpes)
 
-  const totalPresupuesto = esGranizo
-    ? subtotales.reduce((a, b) => a + b, 0)
-    : piezasGolpes.reduce((a, p) => a + p.subtotal, 0)
+  const totalServicios =
+    lineasServicio.reduce((a, l) => a + subtotalServicio(l), 0) + horasExtra * precioHoraExtra
+  const totalPresupuesto = esOtrosServicios
+    ? totalServicios
+    : esGranizo
+      ? subtotales.reduce((a, b) => a + b, 0)
+      : piezasGolpes.reduce((a, p) => a + p.subtotal, 0)
   const totalBruto = totalPresupuesto + desmontaje
   const descuentoOficial = descuentos.find((d) => d.id === descuentoOficialId) ?? null
   // Ninguno = 0. Elegido pero lista aún sin cargar = el snapshot guardado.
@@ -274,7 +305,18 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
     setGuardando(true)
     setError(null)
 
-    const filas: Record<string, unknown>[] = esGranizo
+    const filas: Record<string, unknown>[] = esOtrosServicios
+      ? lineasServicio.map((l) => ({
+          presupuesto_id: presupuesto.id,
+          panel: l.titulo,
+          es_servicio: true,
+          servicio_titulo: l.titulo,
+          servicio_descripcion: l.descripcion || null,
+          servicio_cantidad: l.cantidad,
+          servicio_precio_unitario: l.precioUnitario,
+          subtotal_panel: subtotalServicio(l),
+        }))
+      : esGranizo
       ? lineasGranizo.map((l, i) => ({
           presupuesto_id: presupuesto.id,
           panel: l.panel,
@@ -355,6 +397,8 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
         tarifa_hora: tarifaHora,
         total_horas: totalHoras,
         total_desmontaje: desmontaje,
+        horas_extra: esOtrosServicios ? horasExtra : 0,
+        precio_hora_extra: esOtrosServicios ? precioHoraExtra : 0,
         total_presupuesto: totalPresupuesto,
         descuento_pct: descuentoPct,
         descuento_oficial_id: descuentoOficialId,
@@ -375,6 +419,8 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
       tarifa_hora: tarifaHora,
       total_horas: totalHoras,
       total_desmontaje: desmontaje,
+      horas_extra: esOtrosServicios ? horasExtra : 0,
+      precio_hora_extra: esOtrosServicios ? precioHoraExtra : 0,
       total_presupuesto: totalPresupuesto,
       descuento_pct: descuentoPct,
       descuento_oficial_id: descuentoOficialId,
@@ -391,6 +437,17 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
           <strong>{formatearEuros(totalFacturar)}</strong>
         </div>
 
+        {esOtrosServicios ? (
+          <PanelServicios
+            catalogo={catalogoServicios}
+            lineas={lineasServicio}
+            onCambiarLineas={setLineasServicio}
+            horasExtra={horasExtra}
+            precioHoraExtra={precioHoraExtra}
+            onCambiarHorasExtra={setHorasExtra}
+            onCambiarPrecioHoraExtra={setPrecioHoraExtra}
+          />
+        ) : (
         <div className="grupos-paneles">
           {GRUPOS_PANELES.map((grupo) => (
             <div key={grupo.vista} className="grupo-paneles">
@@ -508,6 +565,7 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
             </div>
           </div>
         </div>
+        )}
 
         {esGranizo && (
           <fieldset>

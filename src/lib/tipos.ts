@@ -2,7 +2,7 @@
 
 import type { TamanoGolpe, Acceso, DescuentoTipo } from './precioGolpes'
 
-export type TipoTrabajo = 'Granizo' | 'Golpes y colisiones'
+export type TipoTrabajo = 'Granizo' | 'Golpes y colisiones' | 'Otros servicios'
 
 export type Rol = 'tecnico' | 'empresa' | 'admin' | 'comercial' | 'perito' | 'taller'
 
@@ -148,6 +148,21 @@ export interface Descuento {
   created_at: string
 }
 
+export interface Servicio {
+  id: string
+  titulo: string
+  descripcion: string | null
+  precio: number
+  creado_por: string
+  created_at: string
+}
+
+export type ServicioFormulario = Pick<Servicio, 'titulo' | 'descripcion' | 'precio'>
+
+export function servicioVacio(): ServicioFormulario {
+  return { titulo: '', descripcion: null, precio: 0 }
+}
+
 export type EstadoColaboracion = 'pendiente' | 'confirmada' | 'rechazada'
 
 export interface Colaboracion {
@@ -225,6 +240,9 @@ export interface Presupuesto {
   tarifa_hora: number
   total_horas: number
   total_desmontaje: number
+  // "Otros servicios": horas extra y su precio/hora. 0 en granizo/golpes.
+  horas_extra: number
+  precio_hora_extra: number
   total_presupuesto: number
   descuento_pct: number
   descuento_tipo: DescuentoTipo | null
@@ -279,6 +297,12 @@ export interface PresupuestoLinea {
   foto1_url: string | null
   foto2_url: string | null
   video_url: string | null
+  // "Otros servicios": una línea = un servicio. subtotal_panel = cantidad × precio.
+  es_servicio: boolean | null
+  servicio_titulo: string | null
+  servicio_descripcion: string | null
+  servicio_cantidad: number | null
+  servicio_precio_unitario: number | null
 }
 
 export function entidadVacia(): EntidadFormulario {

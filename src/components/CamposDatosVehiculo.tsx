@@ -8,7 +8,7 @@ import { SelectorEmpresaOColaboradora } from './SelectorEmpresaOColaboradora'
 import { SelectorCampana } from './SelectorCampana'
 import { AvisoCampana } from './AvisoCampana'
 
-const TIPOS_TRABAJO: TipoTrabajo[] = ['Granizo', 'Golpes y colisiones']
+const TIPOS_TRABAJO: TipoTrabajo[] = ['Granizo', 'Golpes y colisiones', 'Otros servicios']
 
 interface Props {
   datos: ReparacionFormulario
