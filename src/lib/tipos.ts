@@ -148,6 +148,21 @@ export interface Descuento {
   created_at: string
 }
 
+export interface Servicio {
+  id: string
+  titulo: string
+  descripcion: string | null
+  precio: number
+  creado_por: string
+  created_at: string
+}
+
+export type ServicioFormulario = Pick<Servicio, 'titulo' | 'descripcion' | 'precio'>
+
+export function servicioVacio(): ServicioFormulario {
+  return { titulo: '', descripcion: null, precio: 0 }
+}
+
 export type EstadoColaboracion = 'pendiente' | 'confirmada' | 'rechazada'
 
 export interface Colaboracion {
