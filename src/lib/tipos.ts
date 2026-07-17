@@ -196,6 +196,9 @@ export interface Entidad {
   telefono: string | null
   email: string | null
   persona_contacto: string | null
+  // Campaña por defecto: autorellena la campaña de presupuestos/reparaciones
+  // hechos para esta entidad. Es texto, snapshot en el presupuesto/reparación.
+  campana: string | null
   porcentaje: number
 }
 
@@ -288,6 +291,7 @@ export function entidadVacia(): EntidadFormulario {
     telefono: '',
     email: '',
     persona_contacto: '',
+    campana: null,
     porcentaje: 50,
   }
 }
