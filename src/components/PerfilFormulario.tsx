@@ -222,11 +222,6 @@ export function PerfilFormulario() {
               />
             </label>
 
-            <label>
-              Email
-              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-            </label>
-
             {session && (
               <CampoFoto
                 label="Logo"
@@ -354,6 +349,15 @@ export function PerfilFormulario() {
 
         {pestana === 'seguridad' && (
           <>
+            <label>
+              Email
+              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            </label>
+            <p className="nota-campo">
+              Al cambiar el email se envía un enlace de confirmación a la nueva dirección; el cambio
+              no se aplica hasta que lo confirmes.
+            </p>
+
             <label>
               Nueva contraseña
               <input
