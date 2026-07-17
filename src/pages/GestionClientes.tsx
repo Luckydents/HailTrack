@@ -1,4 +1,5 @@
 import { GestionEntidades } from '../components/GestionEntidades'
+import { ClientesConUsuario } from '../components/ClientesConUsuario'
 
 export function GestionClientes() {
   return (
@@ -7,6 +8,7 @@ export function GestionClientes() {
       columnaFk="cliente_id"
       etiqueta="Cliente"
       etiquetaPlural="Clientes"
+      encabezadoExtra={<ClientesConUsuario />}
     />
   )
 }
