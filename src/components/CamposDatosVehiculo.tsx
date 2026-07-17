@@ -6,6 +6,7 @@ import { CampoFoto } from './CampoFoto'
 import { SelectorEntidad } from './SelectorEntidad'
 import { SelectorEmpresaOColaboradora } from './SelectorEmpresaOColaboradora'
 import { SelectorCampana } from './SelectorCampana'
+import { AvisoCampana } from './AvisoCampana'
 
 const TIPOS_TRABAJO: TipoTrabajo[] = ['Granizo', 'Golpes y colisiones']
 
@@ -108,7 +109,17 @@ export function CamposDatosVehiculo({
         <legend>Datos generales</legend>
 
         <div className="grid-campos grid-cabecera">
-          <SelectorCampana valor={datos.campana} onCambiar={(nombre) => actualizar('campana', nombre)} />
+          <div className="campo-campana">
+            <SelectorCampana valor={datos.campana} onCambiar={(nombre) => actualizar('campana', nombre)} />
+            {!soloLectura && (
+              <AvisoCampana
+                campanaElegida={datos.campana}
+                cliente={clienteEntidad}
+                empresa={empresaEntidad}
+                onActualizado={recargarEntidades}
+              />
+            )}
+          </div>
 
           <label>
             Tipo de trabajo

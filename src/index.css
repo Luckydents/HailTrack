@@ -626,6 +626,13 @@ input[type='file'] {
   margin: 0;
 }
 
+.aviso-campana {
+  color: #a15c00;
+}
+.aviso-campana .acciones-lista {
+  margin-top: 0.25rem;
+}
+
 .selector-entidad {
   display: flex;
   flex-direction: column;
