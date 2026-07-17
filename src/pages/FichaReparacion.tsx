@@ -21,6 +21,8 @@ import { CampoFotoLateralPendiente } from '../components/CampoFotoLateralPendien
 import { GaleriaAdjuntos } from '../components/GaleriaAdjuntos'
 import { AdjuntosPendientes, type AdjuntoPendiente } from '../components/AdjuntosPendientes'
 import { CamposDatosVehiculo } from '../components/CamposDatosVehiculo'
+import { SelectorColaboradora } from '../components/SelectorColaboradora'
+import { SeccionComisiones } from '../components/SeccionComisiones'
 import { BuscadorPresupuestos, type PresupuestoConVehiculo } from '../components/BuscadorPresupuestos'
 import { ListaPresupuestos } from '../components/ListaPresupuestos'
 import { Modal } from '../components/Modal'
@@ -50,6 +52,12 @@ export function FichaReparacion() {
   const [presupuestosVinculados, setPresupuestosVinculados] = useState<Presupuesto[]>([])
   // Quién creó esta reparación (de la fila cargada). Una ficha nueva es mía.
   const [creadoPor, setCreadoPor] = useState<string | null>(null)
+  // Flags de borrado compartido (de la fila cargada).
+  const [ocultaCreador, setOcultaCreador] = useState(false)
+  const [ocultaTecnico, setOcultaTecnico] = useState(false)
+  // Confirmación al guardar cuando se asigna un técnico nuevo.
+  const [confirmandoTecnico, setConfirmandoTecnico] = useState(false)
+  const [tecnicoOriginal, setTecnicoOriginal] = useState<string | null>(null)
   const [archivoLateralIzq, setArchivoLateralIzq] = useState<File | null>(null)
   const [archivoLateralDer, setArchivoLateralDer] = useState<File | null>(null)
 
@@ -81,6 +89,9 @@ export function FichaReparacion() {
         setDatos(ficha.datos)
         setVehiculoId(ficha.vehiculo?.id ?? null)
         setCreadoPor(ficha.reparacion.creado_por ?? null)
+        setOcultaCreador(ficha.reparacion.oculta_creador ?? false)
+        setOcultaTecnico(ficha.reparacion.oculta_tecnico ?? false)
+        setTecnicoOriginal(ficha.reparacion.tecnico_colaborador_id ?? null)
       }
       setCargando(false)
     })
@@ -165,6 +176,33 @@ export function FichaReparacion() {
 
     setEliminando(true)
 
+    const soyCreador = creadoPor === profile?.id
+    const soyTecnico = datos.tecnico_colaborador_id === profile?.id
+    const hayTecnicoColab = !!datos.tecnico_colaborador_id
+
+    // Empresa colaboradora (solo vista): solo se quita de su propia lista.
+    if (!soyCreador && !soyTecnico && datos.empresa_colaboradora_id === profile?.id) {
+      await supabase.from('reparaciones').update({ oculta_empresa_colab: true }).eq('id', cocheId)
+      setEliminando(false)
+      setConfirmandoEliminar(false)
+      navigate('/')
+      return
+    }
+
+    // Borrado compartido: es definitivo solo si soy dueño único (sin técnico
+    // colaborador) o si la otra parte dueña ya la había ocultado. Si no, oculto
+    // mi lado y la ficha sigue existiendo para la otra parte.
+    const otraYaBorro = soyCreador ? ocultaTecnico : ocultaCreador
+    const definitivo = !hayTecnicoColab || otraYaBorro
+    if (!definitivo) {
+      const campo = soyCreador ? 'oculta_creador' : 'oculta_tecnico'
+      await supabase.from('reparaciones').update({ [campo]: true }).eq('id', cocheId)
+      setEliminando(false)
+      setConfirmandoEliminar(false)
+      navigate('/')
+      return
+    }
+
     const { data: adjuntosReparacion } = await supabase
       .from('adjuntos')
       .select('archivo_url')
@@ -227,8 +265,23 @@ export function FichaReparacion() {
   // Una empresa puede editar SUS reparaciones (las que creó), pero no las que
   // solo ve por figurar como pagadora/colaboradora. Una ficha nueva es suya.
   // Los demás roles (técnico, admin...) editan según su RLS, sin bloqueo de UI.
-  const esPropia = esNuevo || creadoPor === profile?.id
+  const esPropia = esNuevo || creadoPor === profile?.id || datos.tecnico_colaborador_id === profile?.id
   const soloLectura = esEmpresa && !esPropia
+
+  // Roles del que mira respecto a esta reparación (para el borrado compartido).
+  const soyCreador = creadoPor === profile?.id
+  const soyTecnicoColab = !esNuevo && datos.tecnico_colaborador_id === profile?.id
+  const soyEmpresaColab =
+    !esNuevo && !soyCreador && !soyTecnicoColab && datos.empresa_colaboradora_id === profile?.id
+  const hayTecnicoColab = !!datos.tecnico_colaborador_id
+  // Mensaje del modal de borrado según quién borra.
+  const avisoBorrado = soyEmpresaColab
+    ? 'Solo se quita de tu lista; la ficha seguirá existiendo con todos sus datos para las partes.'
+    : hayTecnicoColab && soyCreador && !ocultaTecnico
+      ? 'La ficha seguirá existiendo con todos sus datos para el técnico. Para borrarla del todo, también debe borrarla él.'
+      : hayTecnicoColab && soyTecnicoColab && !ocultaCreador
+        ? 'La reparación seguirá existiendo con todos sus datos para la empresa. Para borrarla del todo, también debe borrarla ella.'
+        : '¿Eliminar esta reparación? Se borrarán también sus adjuntos. Esta acción no se puede deshacer.'
   // La empresa (catálogo o colaboradora) es siempre opcional — solo el
   // cliente es obligatorio para guardar la ficha.
   const faltaCliente = !datos.cliente_id
@@ -341,6 +394,18 @@ export function FichaReparacion() {
       return
     }
 
+    // Al asignar un técnico nuevo (al crear o al añadirlo después), se confirma
+    // antes de guardar.
+    if (datos.tecnico_colaborador_id && datos.tecnico_colaborador_id !== tecnicoOriginal) {
+      setConfirmandoTecnico(true)
+      return
+    }
+
+    await guardar()
+  }
+
+  async function guardar() {
+    setConfirmandoTecnico(false)
     setGuardando(true)
 
     const payload: ReparacionFormulario = {
@@ -398,23 +463,30 @@ export function FichaReparacion() {
 
       {confirmandoEliminar && (
         <Modal titulo="Eliminar reparación" onCerrar={() => setConfirmandoEliminar(false)}>
-          {presupuestoVinculado ? (
-            <p>
-              El vehículo volverá a su ficha de presupuesto{' '}
-              <strong>{presupuestoVinculado.num_presupuesto}</strong>. Se conservan el presupuesto,
-              las fotos y los adjuntos; solo se elimina la ficha de reparación.
-            </p>
-          ) : (
-            <p>
-              ¿Eliminar esta reparación? Se borrarán también sus adjuntos. Esta acción no se puede
-              deshacer.
-            </p>
-          )}
+          <p>{avisoBorrado}</p>
           <div className="acciones-lista">
             <button type="button" className="boton-peligro" disabled={eliminando} onClick={handleEliminar}>
               {eliminando ? 'Eliminando...' : 'Sí, eliminar'}
             </button>
             <button type="button" className="boton-secundario" onClick={() => setConfirmandoEliminar(false)}>
+              Cancelar
+            </button>
+          </div>
+        </Modal>
+      )}
+
+      {confirmandoTecnico && (
+        <Modal titulo="Confirmar técnico" onCerrar={() => setConfirmandoTecnico(false)}>
+          <p>
+            Vas a asignar un técnico colaborador a esta reparación. Comprueba que es el técnico
+            correcto: podrá editar la ficha, y para borrarla definitivamente deberá borrarla tanto la
+            empresa como el técnico.
+          </p>
+          <div className="acciones-lista">
+            <button type="button" disabled={guardando} onClick={guardar}>
+              {guardando ? 'Guardando...' : 'Sí, es correcto'}
+            </button>
+            <button type="button" className="boton-secundario" onClick={() => setConfirmandoTecnico(false)}>
               Cancelar
             </button>
           </div>
@@ -553,6 +625,55 @@ export function FichaReparacion() {
             </>
           )}
         </fieldset>
+
+        {(
+          <fieldset disabled={soloLectura}>
+            <legend>Colaboración</legend>
+            <SelectorColaboradora
+              valor={datos.tecnico_colaborador_id}
+              onCambiar={(id) => actualizar('tecnico_colaborador_id', id)}
+              rolFiltro="tecnico"
+              etiqueta="Técnico colaborador (opcional)"
+              vacio="Sin técnico colaborador"
+            />
+            <SelectorColaboradora
+              valor={datos.empresa_colaboradora_id}
+              onCambiar={(id) => actualizar('empresa_colaboradora_id', id)}
+              rolFiltro="empresa"
+              etiqueta="Empresa colaboradora (opcional)"
+              vacio="Sin empresa colaboradora"
+            />
+            <p className="nota-campo">
+              El técnico colaborador podrá editar esta ficha. La empresa colaboradora solo la ve.
+            </p>
+          </fieldset>
+        )}
+
+        {(
+          <SeccionComisiones
+            reparto={{
+              tecnico: datos.comision_tecnico_pct,
+              empresa: datos.comision_empresa_pct,
+              taller: datos.comision_taller_pct,
+            }}
+            hayTecnico
+            hayEmpresa
+            resaltar={
+              profile?.rol === 'tecnico' ? 'tecnico' : profile?.rol === 'empresa' ? 'empresa' : null
+            }
+            soloLectura={soloLectura}
+            onCambiar={(parte, valor) =>
+              actualizar(
+                parte === 'tecnico'
+                  ? 'comision_tecnico_pct'
+                  : parte === 'empresa'
+                    ? 'comision_empresa_pct'
+                    : 'comision_taller_pct',
+                valor
+              )
+            }
+          />
+        )}
 
         {esReparacionActiva && (
           <fieldset disabled={soloLectura}>

@@ -3,6 +3,8 @@ import { useNavigate, useParams, Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { uuid } from '../lib/uuid'
 import { useAuth } from '../contexts/AuthContext'
+import { SeccionComisiones } from '../components/SeccionComisiones'
+import type { Reparto } from '../lib/comisionReparto'
 import { borrarArchivo } from '../lib/storage'
 import { formatearEuros } from '../lib/calculo'
 import {
@@ -33,6 +35,7 @@ export function FichaPresupuesto() {
   const [clienteEntidad, setClienteEntidad] = useState<Entidad | null>(null)
   const [porcentajeManual, setPorcentajeManual] = useState(false)
   const [observaciones, setObservaciones] = useState('')
+  const [comisiones, setComisiones] = useState<Reparto>({ tecnico: 0, empresa: 0, taller: 0 })
 
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -70,6 +73,11 @@ export function FichaPresupuesto() {
     const { vehiculos: vehiculo, ...pres } = data as Presupuesto & { vehiculos: Vehiculo }
     setPresupuesto(pres as Presupuesto)
     setObservaciones(pres.observaciones ?? '')
+    setComisiones({
+      tecnico: pres.comision_tecnico_pct ?? 0,
+      empresa: pres.comision_empresa_pct ?? 0,
+      taller: pres.comision_taller_pct ?? 0,
+    })
 
     // El formulario ve un solo objeto (vehículo + datos comerciales), aunque en
     // la base de datos vivan en dos tablas.
@@ -193,6 +201,9 @@ export function FichaPresupuesto() {
         empresa_colaboradora_id: presupuesto.empresa_colaboradora_id,
         campana: datos.campana,
         observaciones: observaciones || null,
+        comision_tecnico_pct: comisiones.tecnico,
+        comision_empresa_pct: comisiones.empresa,
+        comision_taller_pct: comisiones.taller,
       })
       .eq('id', presupuesto.id)
 
@@ -254,12 +265,16 @@ export function FichaPresupuesto() {
       cliente_id: presupuesto.cliente_id,
       empresa_id: presupuesto.empresa_id,
       empresa_colaboradora_id: presupuesto.empresa_colaboradora_id,
-      tipo_trabajo: 'Granizo',
+      tipo_trabajo: presupuesto.tipo_trabajo,
       // Sin esto queda a NULL, y la fórmula trata el NULL como "no es propio":
       // restaría el desmontaje del total antes de aplicar el porcentaje.
       desmontaje_propio: true,
       campana: presupuesto.campana,
       porcentaje: clienteEntidad?.porcentaje ?? 50,
+      // Hereda el reparto de comisión del presupuesto (editable en la ficha).
+      comision_tecnico_pct: presupuesto.comision_tecnico_pct,
+      comision_empresa_pct: presupuesto.comision_empresa_pct,
+      comision_taller_pct: presupuesto.comision_taller_pct,
     })
 
     setCreandoReparacion(false)
@@ -566,6 +581,14 @@ export function FichaPresupuesto() {
             </button>
           </div>
         </fieldset>
+
+        <SeccionComisiones
+          reparto={comisiones}
+          hayTecnico
+          hayEmpresa
+          resaltar={profile?.rol === 'tecnico' ? 'tecnico' : profile?.rol === 'empresa' ? 'empresa' : null}
+          onCambiar={(parte, valor) => setComisiones((prev) => ({ ...prev, [parte]: valor }))}
+        />
 
         <fieldset>
           <legend>Observaciones y adjuntos</legend>

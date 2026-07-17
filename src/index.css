@@ -633,6 +633,16 @@ input[type='file'] {
 .aviso-campana {
   color: #a15c00;
 }
+
+/* La comisión del que mira, resaltada con elegancia (sin renombrarla). */
+.seccion-comisiones .comision-propia > input {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.seccion-comisiones .comision-propia {
+  color: var(--accent);
+  font-weight: 600;
+}
 .aviso-campana .acciones-lista {
   margin-top: 0.25rem;
 }

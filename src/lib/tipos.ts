@@ -31,6 +31,9 @@ export interface Profile {
   factor_push_to_paint: number
   factor_pegamento: number
   impuestos_pct: number
+  // Comisión de reparto (%): mi parte cuando participo en un presupuesto como
+  // técnico o empresa. Se muestra en las fichas, nunca en el PDF.
+  comision_pct: number
   // Cambio de pieza: comisión por defecto (%) y cómo mostrarla en el PDF.
   comision_pieza_pct: number
   comision_pieza_modo: ComisionModo
@@ -87,6 +90,12 @@ export interface Reparacion {
   empresa_colaboradora_id: string | null
   cliente_id: string | null
   porcentaje: number
+  // Reparación compartida: el técnico que la empresa asigna (puede editarla).
+  tecnico_colaborador_id: string | null
+  // Reparto de comisión (heredado del presupuesto, editable). Nunca en el PDF.
+  comision_tecnico_pct: number
+  comision_empresa_pct: number
+  comision_taller_pct: number
 
   horas_invertidas: number | null
 
@@ -107,9 +116,23 @@ export interface Reparacion {
   fecha_enviado: string | null
   pagado: boolean
   fecha_pagado: string | null
+  // Borrado compartido: cada parte oculta la ficha por su lado. No son del
+  // formulario; se gestionan aparte al eliminar.
+  oculta_creador: boolean
+  oculta_tecnico: boolean
+  oculta_empresa_colab: boolean
 }
 
-export type ReparacionCampos = Omit<Reparacion, 'id' | 'created_at' | 'vehiculo_id' | 'creado_por'>
+export type ReparacionCampos = Omit<
+  Reparacion,
+  | 'id'
+  | 'created_at'
+  | 'vehiculo_id'
+  | 'creado_por'
+  | 'oculta_creador'
+  | 'oculta_tecnico'
+  | 'oculta_empresa_colab'
+>
 
 // Lo que manejan los formularios: vehículo y reparación en un solo objeto, como
 // siempre. La separación en dos tablas vive en lib/fichaReparacion.ts, no en la
@@ -189,6 +212,11 @@ export interface ColaboracionConContraparte {
   contraparte_logo_url: string | null
   contraparte_email: string
   soy_invitado: boolean
+  // Comisión (%) de reparto de la contraparte (para autorrellenar su parte).
+  contraparte_comision_pct: number
+  // Rol de la contraparte ('tecnico' | 'empresa' | ...), para separar en la UI
+  // los técnicos colaboradores de las empresas colaboradoras.
+  contraparte_rol: Rol
 }
 
 export type CategoriaAdjunto = 'lateral_izquierdo' | 'lateral_derecho'
@@ -257,6 +285,11 @@ export interface Presupuesto {
   observaciones: string | null
   // Snapshot del modo de comisión con el que se creó (ver ComisionModo).
   comision_pieza_modo: ComisionModo
+  // Reparto de comisión (%) entre las 3 partes. Snapshot; se ve en la ficha,
+  // nunca en el PDF. Ver src/lib/comisionReparto.ts.
+  comision_tecnico_pct: number
+  comision_empresa_pct: number
+  comision_taller_pct: number
   creado_por: string
   created_at: string
 }
@@ -330,6 +363,10 @@ export function reparacionVacia(): ReparacionFormulario {
     empresa_id: null,
     empresa_colaboradora_id: null,
     cliente_id: null,
+    tecnico_colaborador_id: null,
+    comision_tecnico_pct: 0,
+    comision_empresa_pct: 0,
+    comision_taller_pct: 0,
     tipo_trabajo: 'Granizo',
     marca: '',
     modelo: '',

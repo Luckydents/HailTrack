@@ -53,6 +53,7 @@ export function PerfilFormulario() {
   // Texto (no número) para poder borrar el 0 y escribir decimales como "4.5"
   // sin que el estado controlado quite el punto intermedio.
   const [impuestosPctTexto, setImpuestosPctTexto] = useState('0')
+  const [comisionPctTexto, setComisionPctTexto] = useState('0')
   const [comisionPiezaTexto, setComisionPiezaTexto] = useState('0')
   const [comisionPiezaModo, setComisionPiezaModo] = useState<ComisionModo>('incluida')
   const [perfilCargado, setPerfilCargado] = useState(false)
@@ -74,6 +75,7 @@ export function PerfilFormulario() {
     setLogoUrl(profile.logo_url)
     setDatosFiscales({ ...datosFiscalesVacios(), ...(profile.datos_fiscales ?? {}) })
     setImpuestosPctTexto(String(profile.impuestos_pct ?? 0))
+    setComisionPctTexto(String(profile.comision_pct ?? 0))
     setComisionPiezaTexto(String(profile.comision_pieza_pct ?? 0))
     setComisionPiezaModo(profile.comision_pieza_modo ?? 'incluida')
     setNombreFiscal(profile.nombre_fiscal ?? '')
@@ -143,6 +145,7 @@ export function PerfilFormulario() {
           logo_url: logoUrl,
           datos_fiscales: datosFiscales,
           impuestos_pct: Number(impuestosPctTexto) || 0,
+          comision_pct: Number(comisionPctTexto) || 0,
           comision_pieza_pct: Number(comisionPiezaTexto) || 0,
           comision_pieza_modo: comisionPiezaModo,
           nombre_fiscal: nombreFiscal || null,
@@ -318,6 +321,24 @@ export function PerfilFormulario() {
                 required
               />
             </label>
+
+            <label>
+              Comisión (%)
+              <input
+                type="number"
+                min={0}
+                max={100}
+                step="0.01"
+                inputMode="decimal"
+                value={comisionPctTexto}
+                onChange={(e) => setComisionPctTexto(e.target.value)}
+                onFocus={(e) => e.target.select()}
+              />
+            </label>
+            <p className="nota-campo">
+              Tu parte del reparto cuando participas en un presupuesto. Se ve en las fichas, nunca en
+              el PDF.
+            </p>
 
             <fieldset>
               <legend>Cambio de pieza</legend>

@@ -24,7 +24,7 @@ export function CamposEntidad({ datos, actualizar }: Props) {
         />
       </label>
       <label>
-        Porcentaje (%)
+        Comisión (%)
         <input
           type="number"
           step="1"
