@@ -21,6 +21,8 @@ import { CampoFotoLateralPendiente } from '../components/CampoFotoLateralPendien
 import { GaleriaAdjuntos } from '../components/GaleriaAdjuntos'
 import { AdjuntosPendientes, type AdjuntoPendiente } from '../components/AdjuntosPendientes'
 import { CamposDatosVehiculo } from '../components/CamposDatosVehiculo'
+import { SelectorColaboradora } from '../components/SelectorColaboradora'
+import { SeccionComisiones } from '../components/SeccionComisiones'
 import { BuscadorPresupuestos, type PresupuestoConVehiculo } from '../components/BuscadorPresupuestos'
 import { ListaPresupuestos } from '../components/ListaPresupuestos'
 import { Modal } from '../components/Modal'
@@ -553,6 +555,55 @@ export function FichaReparacion() {
             </>
           )}
         </fieldset>
+
+        {esReparacionActiva && (
+          <fieldset disabled={soloLectura}>
+            <legend>Colaboración</legend>
+            <SelectorColaboradora
+              valor={datos.tecnico_colaborador_id}
+              onCambiar={(id) => actualizar('tecnico_colaborador_id', id)}
+              rolFiltro="tecnico"
+              etiqueta="Técnico colaborador (opcional)"
+              vacio="Sin técnico colaborador"
+            />
+            <SelectorColaboradora
+              valor={datos.empresa_colaboradora_id}
+              onCambiar={(id) => actualizar('empresa_colaboradora_id', id)}
+              rolFiltro="empresa"
+              etiqueta="Empresa colaboradora (opcional)"
+              vacio="Sin empresa colaboradora"
+            />
+            <p className="nota-campo">
+              El técnico colaborador podrá editar esta ficha. La empresa colaboradora solo la ve.
+            </p>
+          </fieldset>
+        )}
+
+        {esReparacionActiva && (
+          <SeccionComisiones
+            reparto={{
+              tecnico: datos.comision_tecnico_pct,
+              empresa: datos.comision_empresa_pct,
+              taller: datos.comision_taller_pct,
+            }}
+            hayTecnico
+            hayEmpresa
+            resaltar={
+              profile?.rol === 'tecnico' ? 'tecnico' : profile?.rol === 'empresa' ? 'empresa' : null
+            }
+            soloLectura={soloLectura}
+            onCambiar={(parte, valor) =>
+              actualizar(
+                parte === 'tecnico'
+                  ? 'comision_tecnico_pct'
+                  : parte === 'empresa'
+                    ? 'comision_empresa_pct'
+                    : 'comision_taller_pct',
+                valor
+              )
+            }
+          />
+        )}
 
         {esReparacionActiva && (
           <fieldset disabled={soloLectura}>

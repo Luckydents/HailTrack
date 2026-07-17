@@ -265,12 +265,16 @@ export function FichaPresupuesto() {
       cliente_id: presupuesto.cliente_id,
       empresa_id: presupuesto.empresa_id,
       empresa_colaboradora_id: presupuesto.empresa_colaboradora_id,
-      tipo_trabajo: 'Granizo',
+      tipo_trabajo: presupuesto.tipo_trabajo,
       // Sin esto queda a NULL, y la fórmula trata el NULL como "no es propio":
       // restaría el desmontaje del total antes de aplicar el porcentaje.
       desmontaje_propio: true,
       campana: presupuesto.campana,
       porcentaje: clienteEntidad?.porcentaje ?? 50,
+      // Hereda el reparto de comisión del presupuesto (editable en la ficha).
+      comision_tecnico_pct: presupuesto.comision_tecnico_pct,
+      comision_empresa_pct: presupuesto.comision_empresa_pct,
+      comision_taller_pct: presupuesto.comision_taller_pct,
     })
 
     setCreandoReparacion(false)

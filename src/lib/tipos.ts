@@ -90,6 +90,12 @@ export interface Reparacion {
   empresa_colaboradora_id: string | null
   cliente_id: string | null
   porcentaje: number
+  // Reparación compartida: el técnico que la empresa asigna (puede editarla).
+  tecnico_colaborador_id: string | null
+  // Reparto de comisión (heredado del presupuesto, editable). Nunca en el PDF.
+  comision_tecnico_pct: number
+  comision_empresa_pct: number
+  comision_taller_pct: number
 
   horas_invertidas: number | null
 
@@ -194,6 +200,9 @@ export interface ColaboracionConContraparte {
   soy_invitado: boolean
   // Comisión (%) de reparto de la contraparte (para autorrellenar su parte).
   contraparte_comision_pct: number
+  // Rol de la contraparte ('tecnico' | 'empresa' | ...), para separar en la UI
+  // los técnicos colaboradores de las empresas colaboradoras.
+  contraparte_rol: Rol
 }
 
 export type CategoriaAdjunto = 'lateral_izquierdo' | 'lateral_derecho'
@@ -340,6 +349,10 @@ export function reparacionVacia(): ReparacionFormulario {
     empresa_id: null,
     empresa_colaboradora_id: null,
     cliente_id: null,
+    tecnico_colaborador_id: null,
+    comision_tecnico_pct: 0,
+    comision_empresa_pct: 0,
+    comision_taller_pct: 0,
     tipo_trabajo: 'Granizo',
     marca: '',
     modelo: '',
