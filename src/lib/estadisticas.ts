@@ -88,16 +88,27 @@ export interface EstadisticaEmpresa {
 
 export function calcularEstadisticasPorEmpresa(
   coches: Reparacion[],
-  empresas: Entidad[]
+  empresas: Entidad[],
+  // Nombres de las empresas colaboradoras (contraparte_id → nombre), que no están
+  // en el catálogo "empresas" sino que vienen de listar_colaboraciones.
+  nombresColaboradoras: Map<string, string> = new Map()
 ): EstadisticaEmpresa[] {
   const nombreDe = new Map(empresas.map((e) => [e.id, e.nombre_comercial]))
+  for (const [id, nombre] of nombresColaboradoras) nombreDe.set(id, nombre)
 
+  // Cada reparación cuenta en la empresa que paga (empresa_id) Y en la
+  // colaboradora (empresa_colaboradora_id), si las hay: así las colaboradoras
+  // también quedan reflejadas en el desglose.
   const porEmpresa = new Map<string, Reparacion[]>()
   for (const coche of coches) {
-    if (!coche.empresa_id) continue
-    const lista = porEmpresa.get(coche.empresa_id) ?? []
-    lista.push(coche)
-    porEmpresa.set(coche.empresa_id, lista)
+    const ids = [coche.empresa_id, coche.empresa_colaboradora_id].filter(
+      (x): x is string => !!x
+    )
+    for (const id of ids) {
+      const lista = porEmpresa.get(id) ?? []
+      lista.push(coche)
+      porEmpresa.set(id, lista)
+    }
   }
 
   const resultado: EstadisticaEmpresa[] = []
