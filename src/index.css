@@ -536,7 +536,11 @@ input[type='radio'] {
   .formulario-ficha textarea,
   .filtros-dropdowns select,
   .filtros-lista input[type='search'] {
-    font-size: 16px;
+    /* !important: hay reglas posteriores (p. ej. .formulario-ficha input a 13px,
+       usada también en los modales de impactos) que, con igual especificidad y
+       al ir después, ganarían y volverían a disparar el zoom de iOS al enfocar.
+       En táctil el tamaño mínimo de 16px manda siempre. */
+    font-size: 16px !important;
   }
 }
 
