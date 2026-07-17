@@ -28,6 +28,7 @@ import {
   type CategoriaAdjunto,
   type Descuento,
   type Servicio,
+  type ColaboracionConContraparte,
 } from '../lib/tipos'
 import {
   calcularSubtotalPanel,
@@ -85,6 +86,9 @@ export function CrearPresupuesto() {
   // llega de forma asíncrona). En cuanto se edita, manda lo que ponga aquí.
   const [tarifaElegida, setTarifaElegida] = useState<number | null>(null)
   const [colaboradoraId, setColaboradoraId] = useState<string | null>(null)
+  // Comisión (%) de cada empresa colaboradora (contraparte_id → comisión), para
+  // autorrellenar la parte de la empresa en el reparto.
+  const [comisionColaboradoras, setComisionColaboradoras] = useState<Map<string, number>>(new Map())
 
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -122,6 +126,16 @@ export function CrearPresupuesto() {
       .select('*')
       .order('titulo', { ascending: true })
       .then(({ data }) => setCatalogoServicios((data ?? []) as Servicio[]))
+  }, [])
+
+  useEffect(() => {
+    supabase.rpc('listar_colaboraciones').then(({ data }) => {
+      const mapa = new Map<string, number>()
+      for (const c of (data ?? []) as ColaboracionConContraparte[]) {
+        mapa.set(c.contraparte_id, c.contraparte_comision_pct ?? 0)
+      }
+      setComisionColaboradoras(mapa)
+    })
   }, [])
 
   useEffect(() => {
@@ -331,6 +345,16 @@ export function CrearPresupuesto() {
     await subirFotoLateral(archivoLateralIzq, 'lateral_izquierdo')
     await subirFotoLateral(archivoLateralDer, 'lateral_derecho')
 
+    // Reparto de comisión autorrellenado. Si el creador es empresa, su comisión
+    // va a la parte "empresa" (el técnico se asigna luego en la reparación); si
+    // es técnico, a la parte "técnico" y la empresa colaboradora (si hay) aporta
+    // su comisión. El taller es el cliente.
+    const esCreadorEmpresa = profile?.rol === 'empresa'
+    const comisionColab = colaboradoraId ? comisionColaboradoras.get(colaboradoraId) ?? 0 : 0
+    const comisionTecnicoPct = esCreadorEmpresa ? 0 : profile?.comision_pct ?? 0
+    const comisionEmpresaPct = esCreadorEmpresa ? profile?.comision_pct ?? 0 : comisionColab
+    const comisionTallerPct = clienteEntidad?.porcentaje ?? 0
+
     const { data: presupuesto, error: errorPresupuesto } = await supabase
       .from('presupuestos')
       .insert({
@@ -350,6 +374,9 @@ export function CrearPresupuesto() {
         descuento_pct: descuentoPct,
         total_facturar: totalFacturar,
         empresa_colaboradora_id: colaboradoraId,
+        comision_tecnico_pct: comisionTecnicoPct,
+        comision_empresa_pct: comisionEmpresaPct,
+        comision_taller_pct: comisionTallerPct,
         // Snapshot: cómo mostrar la comisión de cambio de pieza en el PDF.
         comision_pieza_modo: profile?.comision_pieza_modo ?? 'incluida',
       })

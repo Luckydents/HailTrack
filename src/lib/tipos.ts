@@ -192,6 +192,8 @@ export interface ColaboracionConContraparte {
   contraparte_logo_url: string | null
   contraparte_email: string
   soy_invitado: boolean
+  // Comisión (%) de reparto de la contraparte (para autorrellenar su parte).
+  contraparte_comision_pct: number
 }
 
 export type CategoriaAdjunto = 'lateral_izquierdo' | 'lateral_derecho'
@@ -260,6 +262,11 @@ export interface Presupuesto {
   observaciones: string | null
   // Snapshot del modo de comisión con el que se creó (ver ComisionModo).
   comision_pieza_modo: ComisionModo
+  // Reparto de comisión (%) entre las 3 partes. Snapshot; se ve en la ficha,
+  // nunca en el PDF. Ver src/lib/comisionReparto.ts.
+  comision_tecnico_pct: number
+  comision_empresa_pct: number
+  comision_taller_pct: number
   creado_por: string
   created_at: string
 }
