@@ -25,6 +25,7 @@ import {
   type ReparacionFormulario,
   type Entidad,
   type Presupuesto,
+  type PresupuestoLinea,
   type CategoriaAdjunto,
   type Descuento,
   type Servicio,
@@ -38,6 +39,7 @@ import {
 } from '../lib/precioMatriz'
 import { GRUPOS_PANELES, PANELES_CON_ID } from '../lib/paneles'
 import { etiquetaIntensidad, etiquetaDesmontaje } from '../lib/precioGolpes'
+import { snapshotDeEntidad, snapshotDeColaboradora, entidadDesdeSnapshot } from '../lib/snapshotPrueba'
 
 type Paso = 1 | 2 | 3 | 4
 
@@ -89,6 +91,7 @@ export function CrearPresupuesto() {
   // Comisión (%) de cada empresa colaboradora (contraparte_id → comisión), para
   // autorrellenar la parte de la empresa en el reparto.
   const [comisionColaboradoras, setComisionColaboradoras] = useState<Map<string, number>>(new Map())
+  const [colaboradoras, setColaboradoras] = useState<ColaboracionConContraparte[]>([])
 
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -135,6 +138,12 @@ export function CrearPresupuesto() {
         mapa.set(c.contraparte_id, c.contraparte_comision_pct ?? 0)
       }
       setComisionColaboradoras(mapa)
+    })
+  }, [])
+
+  useEffect(() => {
+    supabase.rpc('listar_colaboraciones').then(({ data }) => {
+      setColaboradoras(((data ?? []) as ColaboracionConContraparte[]).filter((c) => c.estado === 'confirmada'))
     })
   }, [])
 
@@ -355,6 +364,20 @@ export function CrearPresupuesto() {
     const comisionEmpresaPct = esCreadorEmpresa ? profile?.comision_pct ?? 0 : comisionColab
     const comisionTallerPct = clienteEntidad?.porcentaje ?? 0
 
+    // Snapshot de la empresa colaboradora para la prueba. Si la lista aún no ha
+    // cargado (carrera al guardar rápido), se recupera al vuelo para no perder la
+    // prueba de a quién se le hizo el trabajo.
+    let colabSnap = snapshotDeColaboradora(
+      colaboradoras.find((c) => c.contraparte_id === colaboradoraId) ?? null
+    )
+    if (colaboradoraId && !colabSnap) {
+      const { data } = await supabase.rpc('listar_colaboraciones')
+      const fila = ((data ?? []) as ColaboracionConContraparte[]).find(
+        (c) => c.contraparte_id === colaboradoraId
+      )
+      colabSnap = snapshotDeColaboradora(fila ?? null)
+    }
+
     const { data: presupuesto, error: errorPresupuesto } = await supabase
       .from('presupuestos')
       .insert({
@@ -381,6 +404,8 @@ export function CrearPresupuesto() {
         comision_taller_pct: comisionTallerPct,
         // Snapshot: cómo mostrar la comisión de cambio de pieza en el PDF.
         comision_pieza_modo: profile?.comision_pieza_modo ?? 'incluida',
+        cliente_snapshot: snapshotDeEntidad(clienteEntidad),
+        empresa_colaboradora_snapshot: colabSnap,
       })
       .select('*')
       .single()
@@ -467,6 +492,31 @@ export function CrearPresupuesto() {
       return
     }
 
+    // Guarda el PDF como prueba inmutable en Storage (bucket privado). No bloquea
+    // el guardado: si falla, el PDF se puede regenerar del snapshot igualmente.
+    try {
+      const { data: lineasPdf, error: errorLineasPdf } = await supabase
+        .from('presupuesto_lineas')
+        .select('*')
+        .eq('presupuesto_id', presupuesto.id)
+      // Si no se pueden leer las líneas, no subir un PDF vacío como "prueba".
+      if (errorLineasPdf) throw errorLineasPdf
+      const clienteParaPdf =
+        entidadDesdeSnapshot((presupuesto as Presupuesto).cliente_snapshot) ?? clienteEntidad
+      const archivo = await archivoPresupuestoPdf(
+        presupuesto as Presupuesto,
+        (lineasPdf ?? []) as PresupuestoLinea[],
+        datos,
+        clienteParaPdf,
+        profile,
+        false
+      )
+      const ruta = await subirArchivo(`presupuestos/${presupuesto.id}.pdf`, archivo)
+      await supabase.from('presupuestos').update({ pdf_path: ruta }).eq('id', presupuesto.id)
+    } catch (e) {
+      console.error('No se pudo guardar el PDF de prueba', e)
+    }
+
     setPresupuestoGuardado(presupuesto as Presupuesto)
     setPaso(4)
   }
@@ -478,7 +528,8 @@ export function CrearPresupuesto() {
       .from('presupuesto_lineas')
       .select('*')
       .eq('presupuesto_id', presupuestoGuardado.id)
-    await exportarPresupuestoPdf(presupuestoGuardado, lineasGuardadas ?? [], datos, clienteEntidad, profile, false)
+    const clienteParaPdf = entidadDesdeSnapshot(presupuestoGuardado.cliente_snapshot) ?? clienteEntidad
+    await exportarPresupuestoPdf(presupuestoGuardado, lineasGuardadas ?? [], datos, clienteParaPdf, profile, false)
     setExportando(false)
   }
 
@@ -490,9 +541,10 @@ export function CrearPresupuesto() {
       .select('*')
       .eq('presupuesto_id', presupuestoGuardado.id)
     const lineas = lineasGuardadas ?? []
+    const clienteParaPdf = entidadDesdeSnapshot(presupuestoGuardado.cliente_snapshot) ?? clienteEntidad
     const [url, archivo] = await Promise.all([
-      previsualizarPresupuestoPdf(presupuestoGuardado, lineas, datos, clienteEntidad, profile, false),
-      archivoPresupuestoPdf(presupuestoGuardado, lineas, datos, clienteEntidad, profile, false),
+      previsualizarPresupuestoPdf(presupuestoGuardado, lineas, datos, clienteParaPdf, profile, false),
+      archivoPresupuestoPdf(presupuestoGuardado, lineas, datos, clienteParaPdf, profile, false),
     ])
     setExportando(false)
     setPdfUrl(url)
@@ -541,9 +593,16 @@ export function CrearPresupuesto() {
             porcentajeManual={porcentajeManual}
             setPorcentajeManual={setPorcentajeManual}
             contexto="presupuesto"
+            colaboradoraId={colaboradoraId}
             extraDatosGenerales={
               <>
-                <SelectorColaboradora valor={colaboradoraId} onCambiar={setColaboradoraId} />
+                <SelectorColaboradora
+                  valor={colaboradoraId}
+                  onCambiar={(id) => {
+                    setColaboradoraId(id)
+                    actualizar('cliente_id', null)
+                  }}
+                />
                 {esGranizo && (
                   <label>
                     Precio por hora (€)

@@ -7,6 +7,7 @@ import { SeccionComisiones } from '../components/SeccionComisiones'
 import type { Reparto } from '../lib/comisionReparto'
 import { borrarArchivo } from '../lib/storage'
 import { formatearEuros } from '../lib/calculo'
+import { entidadDesdeSnapshot } from '../lib/snapshotPrueba'
 import {
   exportarPresupuestoPdf,
   previsualizarPresupuestoPdf,
@@ -154,8 +155,10 @@ export function FichaPresupuesto() {
       .select('*')
       .eq('id', datos.cliente_id)
       .single()
-      .then(({ data }) => setClienteEntidad(data ?? null))
-  }, [datos.cliente_id])
+      .then(({ data }) =>
+        setClienteEntidad(data ?? entidadDesdeSnapshot(presupuesto?.cliente_snapshot ?? null))
+      )
+  }, [datos.cliente_id, presupuesto])
 
   // Pre-genera el PDF para que "Compartir" pueda abrir la hoja nativa dentro del
   // gesto (en iOS navigator.share no admite awaits largos antes de llamarse).
@@ -275,6 +278,8 @@ export function FichaPresupuesto() {
       comision_tecnico_pct: presupuesto.comision_tecnico_pct,
       comision_empresa_pct: presupuesto.comision_empresa_pct,
       comision_taller_pct: presupuesto.comision_taller_pct,
+      cliente_snapshot: presupuesto.cliente_snapshot ?? null,
+      empresa_colaboradora_snapshot: presupuesto.empresa_colaboradora_snapshot ?? null,
     })
 
     setCreandoReparacion(false)

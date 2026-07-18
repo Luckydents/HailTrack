@@ -1,6 +1,7 @@
 // Tipos que reflejan la estructura de las tablas en Supabase (ver ESPECIFICACIÓN, sección 4)
 
 import type { TamanoGolpe, Acceso, DescuentoTipo } from './precioGolpes'
+import type { EmpresaColaboradoraSnapshot } from './snapshotPrueba'
 
 export type TipoTrabajo = 'Granizo' | 'Golpes y colisiones' | 'Otros servicios'
 
@@ -89,6 +90,8 @@ export interface Reparacion {
   empresa_id: string | null
   empresa_colaboradora_id: string | null
   cliente_id: string | null
+  cliente_snapshot: Entidad | null
+  empresa_colaboradora_snapshot: EmpresaColaboradoraSnapshot | null
   porcentaje: number
   // Reparación compartida: el técnico que la empresa asigna (puede editarla).
   tecnico_colaborador_id: string | null
@@ -132,6 +135,8 @@ export type ReparacionCampos = Omit<
   | 'oculta_creador'
   | 'oculta_tecnico'
   | 'oculta_empresa_colab'
+  | 'cliente_snapshot'
+  | 'empresa_colaboradora_snapshot'
 >
 
 // Lo que manejan los formularios: vehículo y reparación en un solo objeto, como
@@ -287,6 +292,9 @@ export interface Presupuesto {
   descuento_oficial_pct: number
   total_facturar: number
   empresa_colaboradora_id: string | null
+  cliente_snapshot: Entidad | null
+  empresa_colaboradora_snapshot: EmpresaColaboradoraSnapshot | null
+  pdf_path: string | null
   observaciones: string | null
   // Snapshot del modo de comisión con el que se creó (ver ComisionModo).
   comision_pieza_modo: ComisionModo

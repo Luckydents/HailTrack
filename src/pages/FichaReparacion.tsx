@@ -13,7 +13,9 @@ import {
   type Entidad,
   type Presupuesto,
   type CategoriaAdjunto,
+  type ColaboracionConContraparte,
 } from '../lib/tipos'
+import { snapshotDeEntidad, snapshotDeColaboradora, entidadDesdeSnapshot } from '../lib/snapshotPrueba'
 import { useAuth } from '../contexts/AuthContext'
 import { CampoFoto } from '../components/CampoFoto'
 import { CampoFotoLateral } from '../components/CampoFotoLateral'
@@ -49,6 +51,7 @@ export function FichaReparacion() {
   const [eliminando, setEliminando] = useState(false)
   const [confirmandoEliminar, setConfirmandoEliminar] = useState(false)
   const [clienteEntidad, setClienteEntidad] = useState<Entidad | null>(null)
+  const [clienteSnapshotGuardado, setClienteSnapshotGuardado] = useState<Entidad | null>(null)
   const [presupuestosVinculados, setPresupuestosVinculados] = useState<Presupuesto[]>([])
   // Quién creó esta reparación (de la fila cargada). Una ficha nueva es mía.
   const [creadoPor, setCreadoPor] = useState<string | null>(null)
@@ -92,6 +95,7 @@ export function FichaReparacion() {
         setOcultaCreador(ficha.reparacion.oculta_creador ?? false)
         setOcultaTecnico(ficha.reparacion.oculta_tecnico ?? false)
         setTecnicoOriginal(ficha.reparacion.tecnico_colaborador_id ?? null)
+        setClienteSnapshotGuardado(entidadDesdeSnapshot(ficha.reparacion.cliente_snapshot))
       }
       setCargando(false)
     })
@@ -111,8 +115,8 @@ export function FichaReparacion() {
       .select('*')
       .eq('id', datos.cliente_id)
       .single()
-      .then(({ data }) => setClienteEntidad(data ?? null))
-  }, [datos.cliente_id])
+      .then(({ data }) => setClienteEntidad(data ?? clienteSnapshotGuardado))
+  }, [datos.cliente_id, clienteSnapshotGuardado])
 
   // Los presupuestos DEL VEHÍCULO: son los candidatos a enlazar. El que esté
   // enlazado ahora mismo sale de datos.presupuesto_id.
@@ -427,6 +431,29 @@ export function FichaReparacion() {
     }
 
     setVehiculoId(resultado.vehiculoId)
+
+    // Snapshot de prueba: congela cliente + empresa colaboradora en la reparación,
+    // por si B cancela la colaboración o borra sus datos. Solo sobreescribe con
+    // datos vivos; si no hay (colaboración cancelada), conserva el ya guardado.
+    try {
+      const clienteSnap = snapshotDeEntidad(clienteEntidad)
+      let colabSnap = null
+      if (datos.empresa_colaboradora_id) {
+        const { data } = await supabase.rpc('listar_colaboraciones')
+        const fila = ((data ?? []) as ColaboracionConContraparte[]).find(
+          (c) => c.contraparte_id === datos.empresa_colaboradora_id
+        )
+        colabSnap = snapshotDeColaboradora(fila ?? null)
+      }
+      const patch: Record<string, unknown> = {}
+      if (clienteSnap) patch.cliente_snapshot = clienteSnap
+      if (colabSnap) patch.empresa_colaboradora_snapshot = colabSnap
+      if (Object.keys(patch).length > 0) {
+        await supabase.from('reparaciones').update(patch).eq('id', cocheId)
+      }
+    } catch {
+      // No bloquear el guardado por un fallo del snapshot.
+    }
 
     if (esNuevo) {
       await subirPendientes(adjuntosPendientes, null)
