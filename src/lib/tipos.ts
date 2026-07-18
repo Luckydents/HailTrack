@@ -1,6 +1,7 @@
 // Tipos que reflejan la estructura de las tablas en Supabase (ver ESPECIFICACIÓN, sección 4)
 
 import type { TamanoGolpe, Acceso, DescuentoTipo } from './precioGolpes'
+import type { EmpresaColaboradoraSnapshot } from './snapshotPrueba'
 
 export type TipoTrabajo = 'Granizo' | 'Golpes y colisiones' | 'Otros servicios'
 
@@ -287,6 +288,9 @@ export interface Presupuesto {
   descuento_oficial_pct: number
   total_facturar: number
   empresa_colaboradora_id: string | null
+  cliente_snapshot: Entidad | null
+  empresa_colaboradora_snapshot: EmpresaColaboradoraSnapshot | null
+  pdf_path: string | null
   observaciones: string | null
   // Snapshot del modo de comisión con el que se creó (ver ComisionModo).
   comision_pieza_modo: ComisionModo
