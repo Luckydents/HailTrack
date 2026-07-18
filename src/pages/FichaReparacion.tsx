@@ -13,7 +13,9 @@ import {
   type Entidad,
   type Presupuesto,
   type CategoriaAdjunto,
+  type ColaboracionConContraparte,
 } from '../lib/tipos'
+import { snapshotDeEntidad, snapshotDeColaboradora } from '../lib/snapshotPrueba'
 import { useAuth } from '../contexts/AuthContext'
 import { CampoFoto } from '../components/CampoFoto'
 import { CampoFotoLateral } from '../components/CampoFotoLateral'
@@ -427,6 +429,29 @@ export function FichaReparacion() {
     }
 
     setVehiculoId(resultado.vehiculoId)
+
+    // Snapshot de prueba: congela cliente + empresa colaboradora en la reparación,
+    // por si B cancela la colaboración o borra sus datos. Solo sobreescribe con
+    // datos vivos; si no hay (colaboración cancelada), conserva el ya guardado.
+    try {
+      const clienteSnap = snapshotDeEntidad(clienteEntidad)
+      let colabSnap = null
+      if (datos.empresa_colaboradora_id) {
+        const { data } = await supabase.rpc('listar_colaboraciones')
+        const fila = ((data ?? []) as ColaboracionConContraparte[]).find(
+          (c) => c.contraparte_id === datos.empresa_colaboradora_id
+        )
+        colabSnap = snapshotDeColaboradora(fila ?? null)
+      }
+      const patch: Record<string, unknown> = {}
+      if (clienteSnap) patch.cliente_snapshot = clienteSnap
+      if (colabSnap) patch.empresa_colaboradora_snapshot = colabSnap
+      if (Object.keys(patch).length > 0) {
+        await supabase.from('reparaciones').update(patch).eq('id', cocheId)
+      }
+    } catch {
+      // No bloquear el guardado por un fallo del snapshot.
+    }
 
     if (esNuevo) {
       await subirPendientes(adjuntosPendientes, null)

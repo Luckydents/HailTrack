@@ -38,6 +38,7 @@ import {
 } from '../lib/precioMatriz'
 import { GRUPOS_PANELES, PANELES_CON_ID } from '../lib/paneles'
 import { etiquetaIntensidad, etiquetaDesmontaje } from '../lib/precioGolpes'
+import { snapshotDeEntidad, snapshotDeColaboradora } from '../lib/snapshotPrueba'
 
 type Paso = 1 | 2 | 3 | 4
 
@@ -89,6 +90,7 @@ export function CrearPresupuesto() {
   // Comisión (%) de cada empresa colaboradora (contraparte_id → comisión), para
   // autorrellenar la parte de la empresa en el reparto.
   const [comisionColaboradoras, setComisionColaboradoras] = useState<Map<string, number>>(new Map())
+  const [colaboradoras, setColaboradoras] = useState<ColaboracionConContraparte[]>([])
 
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -135,6 +137,12 @@ export function CrearPresupuesto() {
         mapa.set(c.contraparte_id, c.contraparte_comision_pct ?? 0)
       }
       setComisionColaboradoras(mapa)
+    })
+  }, [])
+
+  useEffect(() => {
+    supabase.rpc('listar_colaboraciones').then(({ data }) => {
+      setColaboradoras(((data ?? []) as ColaboracionConContraparte[]).filter((c) => c.estado === 'confirmada'))
     })
   }, [])
 
@@ -381,6 +389,10 @@ export function CrearPresupuesto() {
         comision_taller_pct: comisionTallerPct,
         // Snapshot: cómo mostrar la comisión de cambio de pieza en el PDF.
         comision_pieza_modo: profile?.comision_pieza_modo ?? 'incluida',
+        cliente_snapshot: snapshotDeEntidad(clienteEntidad),
+        empresa_colaboradora_snapshot: snapshotDeColaboradora(
+          colaboradoras.find((c) => c.contraparte_id === colaboradoraId) ?? null
+        ),
       })
       .select('*')
       .single()

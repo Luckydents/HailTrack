@@ -275,6 +275,8 @@ export function FichaPresupuesto() {
       comision_tecnico_pct: presupuesto.comision_tecnico_pct,
       comision_empresa_pct: presupuesto.comision_empresa_pct,
       comision_taller_pct: presupuesto.comision_taller_pct,
+      cliente_snapshot: presupuesto.cliente_snapshot ?? null,
+      empresa_colaboradora_snapshot: presupuesto.empresa_colaboradora_snapshot ?? null,
     })
 
     setCreandoReparacion(false)

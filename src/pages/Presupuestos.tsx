@@ -107,6 +107,8 @@ export function Presupuestos() {
       // restaría el desmontaje del total antes de aplicar el porcentaje.
       desmontaje_propio: true,
       campana: p.campana,
+      cliente_snapshot: p.cliente_snapshot ?? null,
+      empresa_colaboradora_snapshot: p.empresa_colaboradora_snapshot ?? null,
     })
 
     setCreandoId(null)
