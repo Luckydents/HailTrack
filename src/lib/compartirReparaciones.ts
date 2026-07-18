@@ -46,26 +46,25 @@ export async function generarPdfsDeReparaciones(
     if (!presupuesto) continue
     const clienteVivo = coche.cliente_id ? clientePorId.get(coche.cliente_id) ?? null : null
     const cliente = clienteVivo ?? entidadDesdeSnapshot(presupuesto.cliente_snapshot)
-    let archivo: File
+    // Preferir el PDF guardado (prueba inmutable). Cualquier fallo —ruta vacía,
+    // respuesta no-ok, o error de red en fetch— cae a regenerar del snapshot, sin
+    // abortar el resto de reparaciones.
+    let archivo: File | null = null
     if (presupuesto.pdf_path) {
-      const url = await urlFirmada(presupuesto.pdf_path)
-      const resp = url ? await fetch(url) : null
-      if (resp && resp.ok) {
-        const blob = await resp.blob()
-        archivo = new File([blob], `presupuesto-${presupuesto.num_presupuesto ?? presupuesto.id}.pdf`, {
-          type: 'application/pdf',
-        })
-      } else {
-        archivo = await archivoPresupuestoPdf(
-          presupuesto,
-          lineasPorPresupuesto.get(presupuesto.id) ?? [],
-          coche,
-          cliente,
-          perfil,
-          false
-        )
+      try {
+        const url = await urlFirmada(presupuesto.pdf_path)
+        const resp = url ? await fetch(url) : null
+        if (resp && resp.ok) {
+          const blob = await resp.blob()
+          archivo = new File([blob], `presupuesto-${presupuesto.num_presupuesto ?? presupuesto.id}.pdf`, {
+            type: 'application/pdf',
+          })
+        }
+      } catch {
+        // Descarga del PDF guardado falló: se regenera del snapshot más abajo.
       }
-    } else {
+    }
+    if (!archivo) {
       archivo = await archivoPresupuestoPdf(
         presupuesto,
         lineasPorPresupuesto.get(presupuesto.id) ?? [],

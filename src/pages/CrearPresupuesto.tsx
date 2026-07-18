@@ -495,10 +495,12 @@ export function CrearPresupuesto() {
     // Guarda el PDF como prueba inmutable en Storage (bucket privado). No bloquea
     // el guardado: si falla, el PDF se puede regenerar del snapshot igualmente.
     try {
-      const { data: lineasPdf } = await supabase
+      const { data: lineasPdf, error: errorLineasPdf } = await supabase
         .from('presupuesto_lineas')
         .select('*')
         .eq('presupuesto_id', presupuesto.id)
+      // Si no se pueden leer las líneas, no subir un PDF vacío como "prueba".
+      if (errorLineasPdf) throw errorLineasPdf
       const clienteParaPdf =
         entidadDesdeSnapshot((presupuesto as Presupuesto).cliente_snapshot) ?? clienteEntidad
       const archivo = await archivoPresupuestoPdf(
