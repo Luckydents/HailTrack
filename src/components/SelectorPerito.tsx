@@ -52,7 +52,19 @@ export function SelectorPerito({ valor, onCambiar, empresaColaboradoraId }: Prop
     })
     setGuardando(false)
     if (err || (data && (data as { error?: string }).error)) {
-      setError((data as { error?: string })?.error ?? 'No se pudo dar de alta el perito.')
+      let mensaje = (data as { error?: string })?.error ?? null
+      // En respuestas no-2xx, supabase-js deja data en null y pone la Response en
+      // err.context; el motivo real (p. ej. "Ese email ya pertenece a otro tipo de
+      // usuario.") vive en su cuerpo JSON, así que lo leemos de ahí.
+      const contexto = (err as { context?: Response } | null)?.context
+      if (!mensaje && contexto && typeof contexto.json === 'function') {
+        try {
+          mensaje = ((await contexto.json()) as { error?: string })?.error ?? null
+        } catch {
+          // El cuerpo no era JSON (p. ej. la función arrancó en frío): se ignora.
+        }
+      }
+      setError(mensaje ?? 'No se pudo dar de alta el perito. Inténtalo de nuevo.')
       return
     }
     await cargar()
