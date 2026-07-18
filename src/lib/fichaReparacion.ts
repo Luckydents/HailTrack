@@ -63,6 +63,7 @@ export function unir(reparacion: Reparacion, vehiculo: Vehiculo | null): Reparac
     empresa_id: reparacion.empresa_id,
     empresa_colaboradora_id: reparacion.empresa_colaboradora_id,
     cliente_id: reparacion.cliente_id,
+    perito_usuario_id: reparacion.perito_usuario_id,
     tecnico_colaborador_id: reparacion.tecnico_colaborador_id,
     comision_tecnico_pct: reparacion.comision_tecnico_pct,
     comision_empresa_pct: reparacion.comision_empresa_pct,
