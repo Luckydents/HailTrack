@@ -10,9 +10,12 @@ interface Props {
   valor: string | null
   onCambiar: (id: string | null, entidad: Entidad | null) => void
   requerido?: boolean
+  // Cuando viene (solo clientes): el desplegable muestra únicamente los clientes
+  // de esa cuenta (empresa colaboradora), y "+" los crea en su cuenta.
+  creadoPorFiltro?: string | null
 }
 
-export function SelectorEntidad({ tabla, etiqueta, valor, onCambiar, requerido = false }: Props) {
+export function SelectorEntidad({ tabla, etiqueta, valor, onCambiar, requerido = false, creadoPorFiltro = null }: Props) {
   const generoFemenino = tabla === 'empresas'
   const nuevaPalabra = generoFemenino ? 'nueva' : 'nuevo'
   const nuevaPalabraCapital = generoFemenino ? 'Nueva' : 'Nuevo'
@@ -24,12 +27,13 @@ export function SelectorEntidad({ tabla, etiqueta, valor, onCambiar, requerido =
   const [error, setError] = useState<string | null>(null)
 
   const cargar = useCallback(async () => {
-    const { data } = await supabase
-      .from(tabla)
-      .select('*')
-      .order('nombre_comercial', { ascending: true })
+    let query = supabase.from(tabla).select('*').order('nombre_comercial', { ascending: true })
+    if (tabla === 'clientes' && creadoPorFiltro) {
+      query = query.eq('creado_por', creadoPorFiltro)
+    }
+    const { data } = await query
     setEntidades(data ?? [])
-  }, [tabla])
+  }, [tabla, creadoPorFiltro])
 
   useEffect(() => {
     cargar()
@@ -53,7 +57,11 @@ export function SelectorEntidad({ tabla, etiqueta, valor, onCambiar, requerido =
     setError(null)
     setGuardando(true)
 
-    const { data, error } = await supabase.from(tabla).insert(datosNuevo).select().single()
+    const fila =
+      tabla === 'clientes' && creadoPorFiltro
+        ? { ...datosNuevo, creado_por: creadoPorFiltro }
+        : datosNuevo
+    const { data, error } = await supabase.from(tabla).insert(fila).select().single()
     setGuardando(false)
 
     if (error) {
@@ -104,6 +112,11 @@ export function SelectorEntidad({ tabla, etiqueta, valor, onCambiar, requerido =
           onCerrar={() => setModalAbierto(false)}
         >
           <form className="formulario-ficha" onSubmit={crear}>
+            {tabla === 'clientes' && creadoPorFiltro && (
+              <p className="mensaje-info">
+                Este cliente se creará en la cuenta de la empresa colaboradora.
+              </p>
+            )}
             <fieldset>
               <CamposEntidad datos={datosNuevo} actualizar={actualizarNuevo} />
             </fieldset>
