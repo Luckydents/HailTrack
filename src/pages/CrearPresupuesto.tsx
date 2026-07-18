@@ -541,9 +541,16 @@ export function CrearPresupuesto() {
             porcentajeManual={porcentajeManual}
             setPorcentajeManual={setPorcentajeManual}
             contexto="presupuesto"
+            colaboradoraId={colaboradoraId}
             extraDatosGenerales={
               <>
-                <SelectorColaboradora valor={colaboradoraId} onCambiar={setColaboradoraId} />
+                <SelectorColaboradora
+                  valor={colaboradoraId}
+                  onCambiar={(id) => {
+                    setColaboradoraId(id)
+                    actualizar('cliente_id', null)
+                  }}
+                />
                 {esGranizo && (
                   <label>
                     Precio por hora (€)

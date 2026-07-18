@@ -31,6 +31,9 @@ interface Props {
   // fieldsets en vez de duplicarlos aparte.
   extraDatosGenerales?: ReactNode
   extraFotos?: ReactNode
+  // Cuando viene (solo en crear presupuesto): filtra el desplegable de Cliente a
+  // los clientes de esa empresa colaboradora, y "+" los crea en su cuenta.
+  colaboradoraId?: string | null
 }
 
 export function CamposDatosVehiculo({
@@ -44,6 +47,7 @@ export function CamposDatosVehiculo({
   tipoTrabajoBloqueado = false,
   extraDatosGenerales,
   extraFotos,
+  colaboradoraId = null,
 }: Props) {
   const esPresupuesto = contexto === 'presupuesto'
 
@@ -155,6 +159,7 @@ export function CamposDatosVehiculo({
             tabla="clientes"
             etiqueta="Cliente"
             valor={datos.cliente_id}
+            creadoPorFiltro={colaboradoraId}
             onCambiar={(id, entidad) => {
               actualizar('cliente_id', id)
               if (!porcentajeManual && entidad) actualizar('porcentaje', entidad.porcentaje)
