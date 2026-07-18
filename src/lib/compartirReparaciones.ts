@@ -6,6 +6,7 @@
 import { supabase } from './supabaseClient'
 import { archivoPresupuestoPdf } from './exportarPresupuestoPdf'
 import { entidadDesdeSnapshot } from './snapshotPrueba'
+import { urlFirmada } from './storage'
 import type {
   ReparacionPlana,
   Entidad,
@@ -45,14 +46,35 @@ export async function generarPdfsDeReparaciones(
     if (!presupuesto) continue
     const clienteVivo = coche.cliente_id ? clientePorId.get(coche.cliente_id) ?? null : null
     const cliente = clienteVivo ?? entidadDesdeSnapshot(presupuesto.cliente_snapshot)
-    const archivo = await archivoPresupuestoPdf(
-      presupuesto,
-      lineasPorPresupuesto.get(presupuesto.id) ?? [],
-      coche,
-      cliente,
-      perfil,
-      false
-    )
+    let archivo: File
+    if (presupuesto.pdf_path) {
+      const url = await urlFirmada(presupuesto.pdf_path)
+      const resp = url ? await fetch(url) : null
+      if (resp && resp.ok) {
+        const blob = await resp.blob()
+        archivo = new File([blob], `presupuesto-${presupuesto.num_presupuesto ?? presupuesto.id}.pdf`, {
+          type: 'application/pdf',
+        })
+      } else {
+        archivo = await archivoPresupuestoPdf(
+          presupuesto,
+          lineasPorPresupuesto.get(presupuesto.id) ?? [],
+          coche,
+          cliente,
+          perfil,
+          false
+        )
+      }
+    } else {
+      archivo = await archivoPresupuestoPdf(
+        presupuesto,
+        lineasPorPresupuesto.get(presupuesto.id) ?? [],
+        coche,
+        cliente,
+        perfil,
+        false
+      )
+    }
     archivos.push(archivo)
   }
   return archivos

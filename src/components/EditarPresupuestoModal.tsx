@@ -404,6 +404,9 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
         descuento_oficial_id: descuentoOficialId,
         descuento_oficial_pct: descuentoOficialPct,
         total_facturar: totalFacturar,
+        // El PDF guardado deja de reflejar el presupuesto; se regenera del snapshot
+        // bajo demanda al compartir.
+        pdf_path: null,
       })
       .eq('id', presupuesto.id)
 

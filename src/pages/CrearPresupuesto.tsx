@@ -25,6 +25,7 @@ import {
   type ReparacionFormulario,
   type Entidad,
   type Presupuesto,
+  type PresupuestoLinea,
   type CategoriaAdjunto,
   type Descuento,
   type Servicio,
@@ -489,6 +490,29 @@ export function CrearPresupuesto() {
     if (errorLineas) {
       setError('Presupuesto guardado pero hubo un error con las líneas: ' + errorLineas.message)
       return
+    }
+
+    // Guarda el PDF como prueba inmutable en Storage (bucket privado). No bloquea
+    // el guardado: si falla, el PDF se puede regenerar del snapshot igualmente.
+    try {
+      const { data: lineasPdf } = await supabase
+        .from('presupuesto_lineas')
+        .select('*')
+        .eq('presupuesto_id', presupuesto.id)
+      const clienteParaPdf =
+        entidadDesdeSnapshot((presupuesto as Presupuesto).cliente_snapshot) ?? clienteEntidad
+      const archivo = await archivoPresupuestoPdf(
+        presupuesto as Presupuesto,
+        (lineasPdf ?? []) as PresupuestoLinea[],
+        datos,
+        clienteParaPdf,
+        profile,
+        false
+      )
+      const ruta = await subirArchivo(`presupuestos/${presupuesto.id}.pdf`, archivo)
+      await supabase.from('presupuestos').update({ pdf_path: ruta }).eq('id', presupuesto.id)
+    } catch (e) {
+      console.error('No se pudo guardar el PDF de prueba', e)
     }
 
     setPresupuestoGuardado(presupuesto as Presupuesto)
