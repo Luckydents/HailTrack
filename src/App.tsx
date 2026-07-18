@@ -4,6 +4,8 @@ import { RutaProtegida } from './components/RutaProtegida'
 import { Login } from './pages/Login'
 import { RestablecerPassword } from './pages/RestablecerPassword'
 import { MisPresupuestos } from './pages/MisPresupuestos'
+import { MisPeritajes } from './pages/MisPeritajes'
+import { CambiarContrasena } from './pages/CambiarContrasena'
 import { ListaReparaciones } from './pages/ListaReparaciones'
 import { FichaReparacion } from './pages/FichaReparacion'
 import { GestionEmpresas } from './pages/GestionEmpresas'
@@ -37,6 +39,8 @@ function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/restablecer" element={<RestablecerPassword />} />
           <Route path="/mis-presupuestos" element={<MisPresupuestos />} />
+          <Route path="/mis-peritajes" element={<MisPeritajes />} />
+          <Route path="/cambiar-contrasena" element={<CambiarContrasena />} />
           <Route
             path="/"
             element={
