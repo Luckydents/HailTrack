@@ -14,6 +14,7 @@ import {
   type Presupuesto,
   type CategoriaAdjunto,
   type ColaboracionConContraparte,
+  type EstadoPeritaje,
 } from '../lib/tipos'
 import { snapshotDeEntidad, snapshotDeColaboradora, entidadDesdeSnapshot } from '../lib/snapshotPrueba'
 import { useAuth } from '../contexts/AuthContext'
@@ -24,6 +25,7 @@ import { GaleriaAdjuntos } from '../components/GaleriaAdjuntos'
 import { AdjuntosPendientes, type AdjuntoPendiente } from '../components/AdjuntosPendientes'
 import { CamposDatosVehiculo } from '../components/CamposDatosVehiculo'
 import { SelectorColaboradora } from '../components/SelectorColaboradora'
+import { SelectorPerito } from '../components/SelectorPerito'
 import { SeccionComisiones } from '../components/SeccionComisiones'
 import { BuscadorPresupuestos, type PresupuestoConVehiculo } from '../components/BuscadorPresupuestos'
 import { ListaPresupuestos } from '../components/ListaPresupuestos'
@@ -63,6 +65,7 @@ export function FichaReparacion() {
   const [tecnicoOriginal, setTecnicoOriginal] = useState<string | null>(null)
   const [archivoLateralIzq, setArchivoLateralIzq] = useState<File | null>(null)
   const [archivoLateralDer, setArchivoLateralDer] = useState<File | null>(null)
+  const [estadoPeritaje, setEstadoPeritaje] = useState<EstadoPeritaje>('pendiente')
 
   // Antes de guardar la ficha por primera vez, cocheId todavía no existe como
   // fila real en la tabla — no se puede insertar en "adjuntos" (su FK
@@ -96,6 +99,7 @@ export function FichaReparacion() {
         setOcultaTecnico(ficha.reparacion.oculta_tecnico ?? false)
         setTecnicoOriginal(ficha.reparacion.tecnico_colaborador_id ?? null)
         setClienteSnapshotGuardado(entidadDesdeSnapshot(ficha.reparacion.cliente_snapshot))
+        setEstadoPeritaje(ficha.reparacion.estado_peritaje)
       }
       setCargando(false)
     })
@@ -670,6 +674,19 @@ export function FichaReparacion() {
               etiqueta="Empresa colaboradora (opcional)"
               vacio="Sin empresa colaboradora"
             />
+            <SelectorPerito
+              valor={datos.perito_usuario_id}
+              onCambiar={(id) => actualizar('perito_usuario_id', id)}
+              empresaColaboradoraId={datos.empresa_colaboradora_id}
+            />
+            {datos.perito_usuario_id && (
+              <p className="nota-campo">
+                Peritaje:{' '}
+                <strong>
+                  {{ pendiente: 'Pendiente', aprobado: 'Aprobado', rechazado: 'Rechazado' }[estadoPeritaje]}
+                </strong>
+              </p>
+            )}
             <p className="nota-campo">
               El técnico colaborador podrá editar esta ficha. La empresa colaboradora solo la ve.
             </p>
