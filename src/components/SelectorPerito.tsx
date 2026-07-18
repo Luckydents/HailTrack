@@ -24,9 +24,10 @@ export function SelectorPerito({ valor, onCambiar, empresaColaboradoraId }: Prop
   const [credenciales, setCredenciales] = useState<{ email: string; password: string } | null>(null)
 
   const cargar = useCallback(async () => {
-    const { data } = await supabase.rpc('listar_peritos_disponibles', {
+    const { data, error } = await supabase.rpc('listar_peritos_disponibles', {
       p_colaboradora: empresaColaboradoraId,
     })
+    if (error) console.error('No se pudieron cargar los peritos', error)
     setPeritos((data ?? []) as PeritoDisponible[])
   }, [empresaColaboradoraId])
 
@@ -55,7 +56,7 @@ export function SelectorPerito({ valor, onCambiar, empresaColaboradoraId }: Prop
       return
     }
     await cargar()
-    const resp = data as { estado: string; email?: string; password_temporal?: string }
+    const resp = (data ?? {}) as { estado?: string; email?: string; password_temporal?: string }
     if (resp.estado === 'creado' && resp.password_temporal) {
       // Mostrar credenciales; el técnico se las pasa al perito.
       setCredenciales({ email: resp.email ?? email, password: resp.password_temporal })
