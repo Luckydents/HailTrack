@@ -363,6 +363,20 @@ export function CrearPresupuesto() {
     const comisionEmpresaPct = esCreadorEmpresa ? profile?.comision_pct ?? 0 : comisionColab
     const comisionTallerPct = clienteEntidad?.porcentaje ?? 0
 
+    // Snapshot de la empresa colaboradora para la prueba. Si la lista aún no ha
+    // cargado (carrera al guardar rápido), se recupera al vuelo para no perder la
+    // prueba de a quién se le hizo el trabajo.
+    let colabSnap = snapshotDeColaboradora(
+      colaboradoras.find((c) => c.contraparte_id === colaboradoraId) ?? null
+    )
+    if (colaboradoraId && !colabSnap) {
+      const { data } = await supabase.rpc('listar_colaboraciones')
+      const fila = ((data ?? []) as ColaboracionConContraparte[]).find(
+        (c) => c.contraparte_id === colaboradoraId
+      )
+      colabSnap = snapshotDeColaboradora(fila ?? null)
+    }
+
     const { data: presupuesto, error: errorPresupuesto } = await supabase
       .from('presupuestos')
       .insert({
@@ -390,9 +404,7 @@ export function CrearPresupuesto() {
         // Snapshot: cómo mostrar la comisión de cambio de pieza en el PDF.
         comision_pieza_modo: profile?.comision_pieza_modo ?? 'incluida',
         cliente_snapshot: snapshotDeEntidad(clienteEntidad),
-        empresa_colaboradora_snapshot: snapshotDeColaboradora(
-          colaboradoras.find((c) => c.contraparte_id === colaboradoraId) ?? null
-        ),
+        empresa_colaboradora_snapshot: colabSnap,
       })
       .select('*')
       .single()
