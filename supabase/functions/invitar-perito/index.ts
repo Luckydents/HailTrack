@@ -50,10 +50,11 @@ Deno.serve(async (req) => {
   const nombre = (body.nombre ?? '').trim() || null
   if (!email || !email.includes('@')) return json({ error: 'Email no válido' }, 400)
 
-  async function crearColaboracion(peritoId: string) {
+  async function crearColaboracion(peritoId: string, estado: 'confirmada' | 'pendiente') {
+    // Upsert; si ya existía (p. ej. una rechazada), se reabre con el estado indicado.
     await admin.from('colaboraciones_perito').upsert(
-      { invitador_id: caller.id, perito_usuario_id: peritoId },
-      { onConflict: 'invitador_id,perito_usuario_id', ignoreDuplicates: true }
+      { invitador_id: caller.id, perito_usuario_id: peritoId, estado },
+      { onConflict: 'invitador_id,perito_usuario_id' }
     )
   }
 
@@ -64,8 +65,9 @@ Deno.serve(async (req) => {
     if (existente.rol !== 'perito') {
       return json({ error: 'Ese email ya pertenece a otro tipo de usuario.' }, 409)
     }
-    await crearColaboracion(existente.id)
-    return json({ estado: 'colaborando' })
+    // Empresa/técnico adicional: queda pendiente hasta que el perito confirme.
+    await crearColaboracion(existente.id, 'pendiente')
+    return json({ estado: 'solicitado' })
   }
 
   const password = contrasenaTemporal()
@@ -80,7 +82,8 @@ Deno.serve(async (req) => {
   }
   const nuevoId = creado.user.id
   await admin.from('profiles').update({ rol: 'perito', nombre }).eq('id', nuevoId)
-  await crearColaboracion(nuevoId)
+  // Creador del perito: auto-confirmado, puede asignarle al momento.
+  await crearColaboracion(nuevoId, 'confirmada')
   // Email best-effort (no bloquea; puede fallar si Auth no tiene SMTP).
   try {
     await admin.auth.admin.inviteUserByEmail(email, { redirectTo: `${APP_URL}/cambiar-contrasena` })
