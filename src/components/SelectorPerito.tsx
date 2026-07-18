@@ -101,8 +101,16 @@ export function SelectorPerito({ valor, onCambiar, empresaColaboradoraId }: Prop
           .data as PeritoDisponible[] | null
       )?.find((p) => p.email === email.trim().toLowerCase())
       if (nuevo) onCambiar(nuevo.perito_usuario_id)
+    } else if (cuerpo.estado === 'confirmada') {
+      // Ya colaborabas con este perito: se selecciona directamente.
+      const yaColabora = (
+        (await supabase.rpc('listar_peritos_disponibles', { p_colaboradora: empresaColaboradoraId }))
+          .data as PeritoDisponible[] | null
+      )?.find((p) => p.email === email.trim().toLowerCase())
+      if (yaColabora) onCambiar(yaColabora.perito_usuario_id)
+      setModalAbierto(false)
     } else {
-      // Perito existente: solicitud enviada, pendiente de que el perito confirme.
+      // Perito existente (solicitado): pendiente de que el perito confirme.
       setSolicitud(true)
     }
   }

@@ -65,7 +65,18 @@ Deno.serve(async (req) => {
     if (existente.rol !== 'perito') {
       return json({ error: 'Ese email ya pertenece a otro tipo de usuario.' }, 409)
     }
-    // Empresa/técnico adicional: queda pendiente hasta que el perito confirme.
+    // Empresa/técnico adicional. Si ya hay colaboración confirmada, no degradarla:
+    // re-añadir no debe hacer que la empresa pierda el acceso.
+    const { data: yaExiste } = await admin
+      .from('colaboraciones_perito')
+      .select('estado')
+      .eq('invitador_id', caller.id)
+      .eq('perito_usuario_id', existente.id)
+      .maybeSingle()
+    if (yaExiste?.estado === 'confirmada') {
+      return json({ estado: 'confirmada' })
+    }
+    // No existe, o estaba pendiente/rechazada: queda pendiente de confirmación.
     await crearColaboracion(existente.id, 'pendiente')
     return json({ estado: 'solicitado' })
   }
