@@ -28,8 +28,12 @@ export function SelectorEntidad({ tabla, etiqueta, valor, onCambiar, requerido =
 
   const cargar = useCallback(async () => {
     let query = supabase.from(tabla).select('*').order('nombre_comercial', { ascending: true })
-    if (tabla === 'clientes' && creadoPorFiltro) {
-      query = query.eq('creado_por', creadoPorFiltro)
+    if (tabla === 'clientes') {
+      // Con colaboradora: sus clientes. Sin colaboradora: solo los míos. La RLS
+      // deja ver también los de las colaboradoras confirmadas, pero en el
+      // selector solo queremos los propios salvo que se elija una colaboradora.
+      const creador = creadoPorFiltro ?? (await supabase.auth.getUser()).data.user?.id ?? null
+      if (creador) query = query.eq('creado_por', creador)
     }
     const { data } = await query
     setEntidades(data ?? [])
