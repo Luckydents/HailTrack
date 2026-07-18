@@ -47,31 +47,53 @@ export function SelectorPerito({ valor, onCambiar, empresaColaboradoraId }: Prop
     e.preventDefault()
     setError(null)
     setGuardando(true)
-    const { data, error: err } = await supabase.functions.invoke('invitar-perito', {
-      body: { email, nombre },
-    })
-    setGuardando(false)
-    if (err || (data && (data as { error?: string }).error)) {
-      let mensaje = (data as { error?: string })?.error ?? null
-      // En respuestas no-2xx, supabase-js deja data en null y pone la Response en
-      // err.context; el motivo real (p. ej. "Ese email ya pertenece a otro tipo de
-      // usuario.") vive en su cuerpo JSON, así que lo leemos de ahí.
-      const contexto = (err as { context?: Response } | null)?.context
-      if (!mensaje && contexto && typeof contexto.json === 'function') {
-        try {
-          mensaje = ((await contexto.json()) as { error?: string })?.error ?? null
-        } catch {
-          // El cuerpo no era JSON (p. ej. la función arrancó en frío): se ignora.
+    // Se llama a la Edge Function con fetch directo (en vez de
+    // supabase.functions.invoke) porque invoke consume el cuerpo de la respuesta
+    // internamente: en un error (p. ej. 409) no deja leer el motivo real. Con
+    // fetch controlamos la lectura del cuerpo, así que mostramos el mensaje exacto.
+    let cuerpo: {
+      estado?: string
+      email?: string
+      password_temporal?: string
+      error?: string
+    } = {}
+    try {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession()
+      const resp = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/invitar-perito`,
+        {
+          method: 'POST',
+          // Sin header 'apikey': no está en Access-Control-Allow-Headers de la
+          // función, y añadirlo rompería el preflight CORS. El Bearer basta.
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${session?.access_token ?? ''}`,
+          },
+          body: JSON.stringify({ email, nombre }),
         }
+      )
+      try {
+        cuerpo = await resp.json()
+      } catch {
+        // Sin cuerpo JSON (p. ej. arranque en frío de la función).
       }
-      setError(mensaje ?? 'No se pudo dar de alta el perito. Inténtalo de nuevo.')
+      if (!resp.ok || cuerpo.error) {
+        setGuardando(false)
+        setError(cuerpo.error ?? 'No se pudo dar de alta el perito. Inténtalo de nuevo.')
+        return
+      }
+    } catch {
+      setGuardando(false)
+      setError('No se pudo contactar con el servidor. Inténtalo de nuevo.')
       return
     }
+    setGuardando(false)
     await cargar()
-    const resp = (data ?? {}) as { estado?: string; email?: string; password_temporal?: string }
-    if (resp.estado === 'creado' && resp.password_temporal) {
+    if (cuerpo.estado === 'creado' && cuerpo.password_temporal) {
       // Mostrar credenciales; el técnico se las pasa al perito.
-      setCredenciales({ email: resp.email ?? email, password: resp.password_temporal })
+      setCredenciales({ email: cuerpo.email ?? email, password: cuerpo.password_temporal })
     } else {
       setModalAbierto(false)
     }
