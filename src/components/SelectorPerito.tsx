@@ -22,6 +22,7 @@ export function SelectorPerito({ valor, onCambiar, empresaColaboradoraId }: Prop
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [credenciales, setCredenciales] = useState<{ email: string; password: string } | null>(null)
+  const [solicitud, setSolicitud] = useState(false)
 
   const cargar = useCallback(async () => {
     const { data, error } = await supabase.rpc('listar_peritos_disponibles', {
@@ -38,6 +39,7 @@ export function SelectorPerito({ valor, onCambiar, empresaColaboradoraId }: Prop
   function abrirModal() {
     setError(null)
     setCredenciales(null)
+    setSolicitud(false)
     setEmail('')
     setNombre('')
     setModalAbierto(true)
@@ -92,17 +94,17 @@ export function SelectorPerito({ valor, onCambiar, empresaColaboradoraId }: Prop
     setGuardando(false)
     await cargar()
     if (cuerpo.estado === 'creado' && cuerpo.password_temporal) {
-      // Mostrar credenciales; el técnico se las pasa al perito.
+      // Perito nuevo: creador auto-confirmado; se muestran credenciales y se selecciona.
       setCredenciales({ email: cuerpo.email ?? email, password: cuerpo.password_temporal })
+      const nuevo = (
+        (await supabase.rpc('listar_peritos_disponibles', { p_colaboradora: empresaColaboradoraId }))
+          .data as PeritoDisponible[] | null
+      )?.find((p) => p.email === email.trim().toLowerCase())
+      if (nuevo) onCambiar(nuevo.perito_usuario_id)
     } else {
-      setModalAbierto(false)
+      // Perito existente: solicitud enviada, pendiente de que el perito confirme.
+      setSolicitud(true)
     }
-    // Seleccionar el perito recién añadido (por email).
-    const nuevo = (
-      (await supabase.rpc('listar_peritos_disponibles', { p_colaboradora: empresaColaboradoraId }))
-        .data as PeritoDisponible[] | null
-    )?.find((p) => p.email === email.trim().toLowerCase())
-    if (nuevo) onCambiar(nuevo.perito_usuario_id)
   }
 
   return (
@@ -132,6 +134,16 @@ export function SelectorPerito({ valor, onCambiar, empresaColaboradoraId }: Prop
               </p>
               <p><strong>Email:</strong> {credenciales.email}</p>
               <p><strong>Contraseña temporal:</strong> {credenciales.password}</p>
+              <div className="acciones-lista">
+                <button type="button" onClick={() => setModalAbierto(false)}>Hecho</button>
+              </div>
+            </div>
+          ) : solicitud ? (
+            <div className="formulario-ficha">
+              <p className="mensaje-info">
+                Solicitud enviada. El perito debe confirmar la colaboración antes de que puedas
+                asignarle reparaciones.
+              </p>
               <div className="acciones-lista">
                 <button type="button" onClick={() => setModalAbierto(false)}>Hecho</button>
               </div>

@@ -22,7 +22,11 @@ interface FilaPerito {
   foto_frontal_url: string | null
   foto_trasera_url: string | null
   foto_bastidor_url: string | null
+  empresa_nombre: string | null
 }
+
+interface Solicitud { colaboracion_id: string; invitador_nombre: string | null }
+interface EmpresaColab { invitador_id: string; nombre: string | null }
 
 const ESTADOS: { valor: EstadoPeritaje; etiqueta: string }[] = [
   { valor: 'pendiente', etiqueta: 'Pendiente' },
@@ -33,14 +37,22 @@ const ESTADOS: { valor: EstadoPeritaje; etiqueta: string }[] = [
 export function MisPeritajes() {
   const { session, profile, cargando } = useAuth()
   const [lista, setLista] = useState<FilaPerito[]>([])
+  const [solicitudes, setSolicitudes] = useState<Solicitud[]>([])
+  const [empresas, setEmpresas] = useState<EmpresaColab[]>([])
   const [cargandoLista, setCargandoLista] = useState(true)
   const [pdfUrl, setPdfUrl] = useState<string | null>(null)
   const [generandoPdf, setGenerandoPdf] = useState(false)
 
   const cargar = useCallback(async () => {
     setCargandoLista(true)
-    const { data } = await supabase.rpc('mis_reparaciones_perito')
-    setLista((data ?? []) as FilaPerito[])
+    const [{ data: reps }, { data: sols }, { data: emps }] = await Promise.all([
+      supabase.rpc('mis_reparaciones_perito'),
+      supabase.rpc('mis_solicitudes_perito'),
+      supabase.rpc('mis_empresas_colaboradoras_perito'),
+    ])
+    setLista((reps ?? []) as FilaPerito[])
+    setSolicitudes((sols ?? []) as Solicitud[])
+    setEmpresas((emps ?? []) as EmpresaColab[])
     setCargandoLista(false)
   }, [])
 
@@ -51,6 +63,14 @@ export function MisPeritajes() {
   async function cambiarEstado(fila: FilaPerito, estado: EstadoPeritaje) {
     await supabase.rpc('perito_cambiar_estado_peritaje', { p_reparacion: fila.id, p_estado: estado })
     setLista((prev) => prev.map((x) => (x.id === fila.id ? { ...x, estado_peritaje: estado } : x)))
+  }
+
+  async function responder(colaboracionId: string, aceptar: boolean) {
+    await supabase.rpc('perito_responder_solicitud', {
+      p_colaboracion: colaboracionId,
+      p_aceptar: aceptar,
+    })
+    await cargar()
   }
 
   async function verPdf(fila: FilaPerito) {
@@ -107,6 +127,36 @@ export function MisPeritajes() {
       {cargandoLista && <p className="mensaje-carga">Cargando...</p>}
       {!cargandoLista && lista.length === 0 && <p>Todavía no tienes reparaciones asignadas.</p>}
 
+      {solicitudes.length > 0 && (
+        <section>
+          <h2>Solicitudes de colaboración</h2>
+          <ul className="lista-entidades">
+            {solicitudes.map((s) => (
+              <li key={s.colaboracion_id} className="tarjeta">
+                <p><strong>{s.invitador_nombre ?? 'Una empresa'}</strong> quiere colaborar contigo.</p>
+                <div className="acciones-lista">
+                  <button type="button" onClick={() => responder(s.colaboracion_id, true)}>Aceptar</button>
+                  <button type="button" className="boton-secundario" onClick={() => responder(s.colaboracion_id, false)}>
+                    Denegar
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {empresas.length > 0 && (
+        <section>
+          <h2>Empresas colaboradoras</h2>
+          <ul className="lista-entidades">
+            {empresas.map((e) => (
+              <li key={e.invitador_id} className="tarjeta">{e.nombre ?? '—'}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <ul className="lista-entidades">
         {lista.map((fila) => (
           <li key={fila.id} className="tarjeta">
@@ -116,6 +166,7 @@ export function MisPeritajes() {
                 {[fila.marca, fila.modelo, fila.matricula].filter(Boolean).join(' · ')}
               </span>
             </div>
+            {fila.empresa_nombre && <p className="nota-campo">Empresa: {fila.empresa_nombre}</p>}
             {fila.observaciones && <p className="nota-campo">{fila.observaciones}</p>}
             <label>
               Peritaje
