@@ -38,7 +38,7 @@ import {
 } from '../lib/precioMatriz'
 import { GRUPOS_PANELES, PANELES_CON_ID } from '../lib/paneles'
 import { etiquetaIntensidad, etiquetaDesmontaje } from '../lib/precioGolpes'
-import { snapshotDeEntidad, snapshotDeColaboradora } from '../lib/snapshotPrueba'
+import { snapshotDeEntidad, snapshotDeColaboradora, entidadDesdeSnapshot } from '../lib/snapshotPrueba'
 
 type Paso = 1 | 2 | 3 | 4
 
@@ -502,7 +502,8 @@ export function CrearPresupuesto() {
       .from('presupuesto_lineas')
       .select('*')
       .eq('presupuesto_id', presupuestoGuardado.id)
-    await exportarPresupuestoPdf(presupuestoGuardado, lineasGuardadas ?? [], datos, clienteEntidad, profile, false)
+    const clienteParaPdf = entidadDesdeSnapshot(presupuestoGuardado.cliente_snapshot) ?? clienteEntidad
+    await exportarPresupuestoPdf(presupuestoGuardado, lineasGuardadas ?? [], datos, clienteParaPdf, profile, false)
     setExportando(false)
   }
 
@@ -514,9 +515,10 @@ export function CrearPresupuesto() {
       .select('*')
       .eq('presupuesto_id', presupuestoGuardado.id)
     const lineas = lineasGuardadas ?? []
+    const clienteParaPdf = entidadDesdeSnapshot(presupuestoGuardado.cliente_snapshot) ?? clienteEntidad
     const [url, archivo] = await Promise.all([
-      previsualizarPresupuestoPdf(presupuestoGuardado, lineas, datos, clienteEntidad, profile, false),
-      archivoPresupuestoPdf(presupuestoGuardado, lineas, datos, clienteEntidad, profile, false),
+      previsualizarPresupuestoPdf(presupuestoGuardado, lineas, datos, clienteParaPdf, profile, false),
+      archivoPresupuestoPdf(presupuestoGuardado, lineas, datos, clienteParaPdf, profile, false),
     ])
     setExportando(false)
     setPdfUrl(url)

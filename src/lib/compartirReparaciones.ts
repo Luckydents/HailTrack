@@ -5,6 +5,7 @@
 
 import { supabase } from './supabaseClient'
 import { archivoPresupuestoPdf } from './exportarPresupuestoPdf'
+import { entidadDesdeSnapshot } from './snapshotPrueba'
 import type {
   ReparacionPlana,
   Entidad,
@@ -42,7 +43,8 @@ export async function generarPdfsDeReparaciones(
     if (!coche.presupuesto_id) continue
     const presupuesto = presupuestoPorId.get(coche.presupuesto_id)
     if (!presupuesto) continue
-    const cliente = coche.cliente_id ? clientePorId.get(coche.cliente_id) ?? null : null
+    const clienteVivo = coche.cliente_id ? clientePorId.get(coche.cliente_id) ?? null : null
+    const cliente = clienteVivo ?? entidadDesdeSnapshot(presupuesto.cliente_snapshot)
     const archivo = await archivoPresupuestoPdf(
       presupuesto,
       lineasPorPresupuesto.get(presupuesto.id) ?? [],

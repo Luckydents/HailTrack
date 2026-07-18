@@ -15,7 +15,7 @@ import {
   type CategoriaAdjunto,
   type ColaboracionConContraparte,
 } from '../lib/tipos'
-import { snapshotDeEntidad, snapshotDeColaboradora } from '../lib/snapshotPrueba'
+import { snapshotDeEntidad, snapshotDeColaboradora, entidadDesdeSnapshot } from '../lib/snapshotPrueba'
 import { useAuth } from '../contexts/AuthContext'
 import { CampoFoto } from '../components/CampoFoto'
 import { CampoFotoLateral } from '../components/CampoFotoLateral'
@@ -51,6 +51,7 @@ export function FichaReparacion() {
   const [eliminando, setEliminando] = useState(false)
   const [confirmandoEliminar, setConfirmandoEliminar] = useState(false)
   const [clienteEntidad, setClienteEntidad] = useState<Entidad | null>(null)
+  const [clienteSnapshotGuardado, setClienteSnapshotGuardado] = useState<Entidad | null>(null)
   const [presupuestosVinculados, setPresupuestosVinculados] = useState<Presupuesto[]>([])
   // Quién creó esta reparación (de la fila cargada). Una ficha nueva es mía.
   const [creadoPor, setCreadoPor] = useState<string | null>(null)
@@ -94,6 +95,7 @@ export function FichaReparacion() {
         setOcultaCreador(ficha.reparacion.oculta_creador ?? false)
         setOcultaTecnico(ficha.reparacion.oculta_tecnico ?? false)
         setTecnicoOriginal(ficha.reparacion.tecnico_colaborador_id ?? null)
+        setClienteSnapshotGuardado(entidadDesdeSnapshot(ficha.reparacion.cliente_snapshot))
       }
       setCargando(false)
     })
@@ -113,8 +115,8 @@ export function FichaReparacion() {
       .select('*')
       .eq('id', datos.cliente_id)
       .single()
-      .then(({ data }) => setClienteEntidad(data ?? null))
-  }, [datos.cliente_id])
+      .then(({ data }) => setClienteEntidad(data ?? clienteSnapshotGuardado))
+  }, [datos.cliente_id, clienteSnapshotGuardado])
 
   // Los presupuestos DEL VEHÍCULO: son los candidatos a enlazar. El que esté
   // enlazado ahora mismo sale de datos.presupuesto_id.

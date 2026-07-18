@@ -90,6 +90,8 @@ export interface Reparacion {
   empresa_id: string | null
   empresa_colaboradora_id: string | null
   cliente_id: string | null
+  cliente_snapshot: Entidad | null
+  empresa_colaboradora_snapshot: EmpresaColaboradoraSnapshot | null
   porcentaje: number
   // Reparación compartida: el técnico que la empresa asigna (puede editarla).
   tecnico_colaborador_id: string | null
@@ -133,6 +135,8 @@ export type ReparacionCampos = Omit<
   | 'oculta_creador'
   | 'oculta_tecnico'
   | 'oculta_empresa_colab'
+  | 'cliente_snapshot'
+  | 'empresa_colaboradora_snapshot'
 >
 
 // Lo que manejan los formularios: vehículo y reparación en un solo objeto, como
