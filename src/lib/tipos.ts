@@ -90,6 +90,9 @@ export interface Reparacion {
   empresa_id: string | null
   empresa_colaboradora_id: string | null
   cliente_id: string | null
+  // Perito asignado (lo elige el técnico/empresa en la ficha) y su veredicto.
+  perito_usuario_id: string | null
+  estado_peritaje: EstadoPeritaje
   cliente_snapshot: Entidad | null
   empresa_colaboradora_snapshot: EmpresaColaboradoraSnapshot | null
   porcentaje: number
@@ -137,6 +140,7 @@ export type ReparacionCampos = Omit<
   | 'oculta_empresa_colab'
   | 'cliente_snapshot'
   | 'empresa_colaboradora_snapshot'
+  | 'estado_peritaje'
 >
 
 // Lo que manejan los formularios: vehículo y reparación en un solo objeto, como
@@ -260,6 +264,7 @@ export interface Entidad {
 export type EntidadFormulario = Omit<Entidad, 'id' | 'created_at' | 'usuario_id'>
 
 export type EstadoPresupuesto = 'esperando_aprobacion' | 'aprobado' | 'denegado'
+export type EstadoPeritaje = 'pendiente' | 'aprobado' | 'rechazado'
 export type EstadoTrabajo = 'en_reparacion' | 'reparado' | 'entregado'
 
 export interface Presupuesto {
@@ -376,6 +381,7 @@ export function reparacionVacia(): ReparacionFormulario {
     empresa_id: null,
     empresa_colaboradora_id: null,
     cliente_id: null,
+    perito_usuario_id: null,
     tecnico_colaborador_id: null,
     comision_tecnico_pct: 0,
     comision_empresa_pct: 0,
