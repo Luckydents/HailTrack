@@ -10,6 +10,7 @@ import {
   compartirArchivoPdf,
 } from '../lib/exportarPresupuestoPdf'
 import { PdfPreviewModal } from '../components/PdfPreviewModal'
+import { ParametrosPresupuestoModal } from '../components/ParametrosPresupuestoModal'
 import type { EstadoPresupuesto, EstadoTrabajo, Presupuesto, Profile } from '../lib/tipos'
 
 // El presupuesto llega con su vehículo unido y con las reparaciones que ese
@@ -65,6 +66,7 @@ export function Presupuestos() {
   // Por defecto, el más nuevo arriba: es lo que se consulta el 90% de las veces.
   const [ordenColumna, setOrdenColumna] = useState<OrdenColumna>('fecha')
   const [ordenAsc, setOrdenAsc] = useState(false)
+  const [parametrosAbierto, setParametrosAbierto] = useState(false)
   const [creandoId, setCreandoId] = useState<string | null>(null)
   const [exportandoId, setExportandoId] = useState<string | null>(null)
   const [vista, setVista] = useState<{ p: PresupuestoConReparacion; url: string; archivo: File } | null>(
@@ -212,10 +214,25 @@ export function Presupuestos() {
     <div className="pantalla">
       <header className="cabecera-pagina">
         <h1>Presupuestos</h1>
-        <Link to="/presupuestos/crear" className="boton-secundario">
-          + Nuevo presupuesto
-        </Link>
+        <div className="acciones-lista">
+          <button
+            type="button"
+            className="boton-secundario"
+            onClick={() => setParametrosAbierto(true)}
+            aria-label="Ajustar parámetros"
+            title="Ajustar parámetros"
+          >
+            ⚙️
+          </button>
+          <Link to="/presupuestos/crear" className="boton-secundario">
+            + Nuevo presupuesto
+          </Link>
+        </div>
       </header>
+
+      {parametrosAbierto && (
+        <ParametrosPresupuestoModal onCerrar={() => setParametrosAbierto(false)} />
+      )}
 
       {presupuestos.length > 0 && (
         <input
