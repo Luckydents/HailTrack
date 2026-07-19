@@ -5,12 +5,19 @@ import type { DatosFiscales, EntidadFormulario } from '../lib/tipos'
 interface Props {
   datos: EntidadFormulario
   actualizar: <K extends keyof EntidadFormulario>(campo: K, valor: EntidadFormulario[K]) => void
+  // En clientes se muestra el reparto de comisión (empresa/cliente/técnico).
+  mostrarRepartoComision?: boolean
 }
 
-export function CamposEntidad({ datos, actualizar }: Props) {
+export function CamposEntidad({ datos, actualizar, mostrarRepartoComision = false }: Props) {
   function actualizarDatoFiscal(campo: keyof DatosFiscales, valor: string) {
     actualizar('datos_fiscales', { ...datos.datos_fiscales, [campo]: valor })
   }
+
+  const sumaReparto =
+    (datos.comision_empresa_pct ?? 0) +
+    (datos.comision_cliente_pct ?? 0) +
+    (datos.comision_tecnico_pct ?? 0)
 
   return (
     <>
@@ -35,6 +42,55 @@ export function CamposEntidad({ datos, actualizar }: Props) {
           required
         />
       </label>
+      {mostrarRepartoComision && (
+        <fieldset className="reparto-comision">
+          <legend>Reparto de comisión (%)</legend>
+          <div className="grid-campos">
+            <label>
+              Empresa
+              <input
+                type="number"
+                step="1"
+                min={0}
+                max={100}
+                value={datos.comision_empresa_pct ?? 0}
+                onChange={(e) => actualizar('comision_empresa_pct', Number(e.target.value))}
+                onFocus={(e) => e.target.select()}
+              />
+            </label>
+            <label>
+              Cliente
+              <input
+                type="number"
+                step="1"
+                min={0}
+                max={100}
+                value={datos.comision_cliente_pct ?? 0}
+                onChange={(e) => actualizar('comision_cliente_pct', Number(e.target.value))}
+                onFocus={(e) => e.target.select()}
+              />
+            </label>
+            <label>
+              Técnico / colaboradora
+              <input
+                type="number"
+                step="1"
+                min={0}
+                max={100}
+                value={datos.comision_tecnico_pct ?? 0}
+                onChange={(e) => actualizar('comision_tecnico_pct', Number(e.target.value))}
+                onFocus={(e) => e.target.select()}
+              />
+            </label>
+          </div>
+          {sumaReparto !== 100 && (
+            <p className="mensaje-alerta">
+              Los tres porcentajes deben sumar 100 % (ahora suman {sumaReparto} %).
+            </p>
+          )}
+        </fieldset>
+      )}
+
       <label>
         Nombre fiscal
         <input

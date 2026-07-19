@@ -160,7 +160,11 @@ export function GestionEntidades({
               {editandoId ? `Editar ${etiqueta.toLowerCase()}` : `${nuevaPalabra} ${etiqueta.toLowerCase()}`}
             </legend>
 
-            <CamposEntidad datos={datos} actualizar={actualizar} />
+            <CamposEntidad
+              datos={datos}
+              actualizar={actualizar}
+              mostrarRepartoComision={tabla === 'clientes'}
+            />
           </fieldset>
 
           <div className="acciones-lista">

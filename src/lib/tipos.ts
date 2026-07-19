@@ -263,6 +263,12 @@ export interface Entidad {
   // hechos para esta entidad. Es texto, snapshot en el presupuesto/reparación.
   campana: string | null
   porcentaje: number
+  // Reparto de comisión por cliente (deben sumar 100): lo que se lleva la
+  // empresa, el cliente y el técnico/empresa colaboradora. Solo se edita en
+  // clientes; en empresas queda a 0.
+  comision_empresa_pct: number
+  comision_cliente_pct: number
+  comision_tecnico_pct: number
   // Cuenta de usuario Cliente atada a esta ficha de catálogo (solo clientes).
   // No es del formulario; lo gestiona la invitación. En empresas será undefined.
   usuario_id: string | null
@@ -379,6 +385,9 @@ export function entidadVacia(): EntidadFormulario {
     persona_contacto: '',
     campana: null,
     porcentaje: 50,
+    comision_empresa_pct: 0,
+    comision_cliente_pct: 0,
+    comision_tecnico_pct: 0,
   }
 }
 
