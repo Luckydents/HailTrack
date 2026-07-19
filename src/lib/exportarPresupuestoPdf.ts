@@ -9,6 +9,7 @@ import { formatearEuros } from './calculo'
 import { etiquetaDesmontaje, precioDesmontaje, type DesmontajeNivel } from './precioGolpes'
 import { urlFirmada } from './storage'
 import { reducirADataUrl } from './imagenes'
+import { etiquetaEstadoPieza } from './estadoPieza'
 import type {
   Vehiculo,
   Entidad,
@@ -80,11 +81,11 @@ function filasCambioPiezaGranizo(l: PresupuestoLinea, modo: ComisionModo): strin
   const comision = l.subtotal_panel - coste
   if (modo === 'aparte') {
     return [
-      [l.panel, '', '', '', '', 'Pieza', formatearEuros(coste)],
-      [`${l.panel} · gestión`, '', '', '', '', 'Comisión', formatearEuros(comision)],
+      [l.panel, 'CAMBIO', '', '', '', '', 'Pieza', formatearEuros(coste)],
+      [`${l.panel} · gestión`, 'CAMBIO', '', '', '', '', 'Comisión', formatearEuros(comision)],
     ]
   }
-  return [[l.panel, '', '', '', '', 'Cambio de pieza', formatearEuros(l.subtotal_panel)]]
+  return [[l.panel, 'CAMBIO', '', '', '', '', 'Cambio de pieza', formatearEuros(l.subtotal_panel)]]
 }
 
 function filasCambioPiezaGolpes(l: PresupuestoLinea, modo: ComisionModo): string[][] {
@@ -92,11 +93,11 @@ function filasCambioPiezaGolpes(l: PresupuestoLinea, modo: ComisionModo): string
   const comision = l.subtotal_panel - coste
   if (modo === 'aparte') {
     return [
-      [l.panel, '', 'Pieza', '', '', formatearEuros(coste)],
-      [`${l.panel} · gestión`, '', 'Comisión', '', '', formatearEuros(comision)],
+      [l.panel, 'CAMBIO', '', 'Pieza', '', '', formatearEuros(coste)],
+      [`${l.panel} · gestión`, 'CAMBIO', '', 'Comisión', '', '', formatearEuros(comision)],
     ]
   }
-  return [[l.panel, '', 'Cambio de pieza', '', '', formatearEuros(l.subtotal_panel)]]
+  return [[l.panel, 'CAMBIO', '', 'Cambio de pieza', '', '', formatearEuros(l.subtotal_panel)]]
 }
 
 // El desmontaje sí muestra su precio en el PDF.
@@ -306,13 +307,14 @@ async function construirPresupuestoPdf(
     autoTable(doc, {
       startY: y,
       margin: { left: margen, right: margen },
-      head: [['Panel', 'S', 'M', 'L', 'XL', 'Factor', 'Subtotal']],
+      head: [['Panel', 'Estado', 'S', 'M', 'L', 'XL', 'Factor', 'Subtotal']],
       body: lineas.flatMap((l) =>
         l.es_cambio_pieza
           ? filasCambioPiezaGranizo(l, modoComision)
           : [
               [
                 l.panel,
+                etiquetaEstadoPieza(l),
                 l.golpes_s || '',
                 l.golpes_m || '',
                 l.golpes_l || '',
@@ -329,13 +331,14 @@ async function construirPresupuestoPdf(
     autoTable(doc, {
       startY: y,
       margin: { left: margen, right: margen },
-      head: [['Pieza', 'Nivel', 'Tamaño', 'Extras técnicos', 'Desmontaje', 'Subtotal']],
+      head: [['Pieza', 'Estado', 'Nivel', 'Tamaño', 'Extras técnicos', 'Desmontaje', 'Subtotal']],
       body: lineas.flatMap((l) =>
         l.es_cambio_pieza
           ? filasCambioPiezaGolpes(l, modoComision)
           : [
               [
                 l.panel,
+                etiquetaEstadoPieza(l),
                 l.nivel != null ? `N${l.nivel}` : '',
                 etiquetaTamano(l.tamano),
                 nombresExtras(l),
