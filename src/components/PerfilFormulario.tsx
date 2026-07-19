@@ -6,6 +6,7 @@ import { capitalizarPalabras } from '../lib/texto'
 import { CampoFoto } from './CampoFoto'
 import { Modal } from './Modal'
 import type { DatosFiscales, ComisionModo } from '../lib/tipos'
+import { MONEDAS } from '../lib/moneda'
 
 type Pestana = 'cuenta' | 'seguridad'
 
@@ -52,6 +53,7 @@ export function PerfilFormulario() {
   const [datosFiscales, setDatosFiscales] = useState<DatosFiscales>(datosFiscalesVacios())
   const [telefono, setTelefono] = useState('')
   const [personaContacto, setPersonaContacto] = useState('')
+  const [moneda, setMoneda] = useState('EUR')
   // Texto (no número) para poder borrar el 0 y escribir decimales como "4.5"
   // sin que el estado controlado quite el punto intermedio.
   const [impuestosPctTexto, setImpuestosPctTexto] = useState('0')
@@ -78,6 +80,7 @@ export function PerfilFormulario() {
     setDatosFiscales({ ...datosFiscalesVacios(), ...(profile.datos_fiscales ?? {}) })
     setTelefono(profile.telefono ?? '')
     setPersonaContacto(profile.persona_contacto ?? '')
+    setMoneda(profile.moneda ?? 'EUR')
     setImpuestosPctTexto(String(profile.impuestos_pct ?? 0))
     setComisionPctTexto(String(profile.comision_pct ?? 0))
     setComisionPiezaTexto(String(profile.comision_pieza_pct ?? 0))
@@ -169,6 +172,7 @@ export function PerfilFormulario() {
           datos_fiscales: datosFiscales,
           telefono: telefono || null,
           persona_contacto: personaContacto || null,
+          moneda,
           impuestos_pct: Number(impuestosPctTexto) || 0,
           comision_pct: Number(comisionPctTexto) || 0,
           comision_pieza_pct: Number(comisionPiezaTexto) || 0,
@@ -374,6 +378,21 @@ export function PerfilFormulario() {
                 onFocus={(e) => e.target.select()}
                 required
               />
+            </label>
+
+            <label>
+              Moneda
+              <select value={moneda} onChange={(e) => setMoneda(e.target.value)}>
+                {MONEDAS.map((m) => (
+                  <option key={m.codigo} value={m.codigo}>
+                    {m.nombre} ({m.simbolo})
+                  </option>
+                ))}
+              </select>
+              <span className="nota-campo">
+                Moneda general. Cada presupuesto puede cambiarla; los importes se convierten al
+                tipo de cambio oficial.
+              </span>
             </label>
 
             <label>

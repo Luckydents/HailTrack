@@ -35,6 +35,8 @@ export interface Profile {
   factor_push_to_paint: number
   factor_pegamento: number
   impuestos_pct: number
+  // Moneda general del usuario (código ISO, p. ej. EUR, USD, CHF).
+  moneda: string
   // Comisión de reparto (%): mi parte cuando participo en un presupuesto como
   // técnico o empresa. Se muestra en las fichas, nunca en el PDF.
   comision_pct: number
