@@ -26,6 +26,8 @@ export interface Profile {
   mostrar_nombre_comercial: boolean
   empresa_id: string | null
   datos_fiscales: DatosFiscales | null
+  telefono: string | null
+  persona_contacto: string | null
   logo_url: string | null
   tarifa_hora: number
   factor_aluminum: number
@@ -226,6 +228,8 @@ export interface ColaboracionConContraparte {
   // Rol de la contraparte ('tecnico' | 'empresa' | ...), para separar en la UI
   // los técnicos colaboradores de las empresas colaboradoras.
   contraparte_rol: Rol
+  contraparte_telefono: string | null
+  contraparte_persona_contacto: string | null
 }
 
 export type CategoriaAdjunto = 'lateral_izquierdo' | 'lateral_derecho'

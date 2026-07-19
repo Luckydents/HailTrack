@@ -26,7 +26,13 @@ interface FilaPerito {
 }
 
 interface Solicitud { colaboracion_id: string; invitador_nombre: string | null }
-interface EmpresaColab { invitador_id: string; nombre: string | null }
+interface EmpresaColab {
+  invitador_id: string
+  nombre: string | null
+  email: string | null
+  telefono: string | null
+  persona_contacto: string | null
+}
 
 const ESTADOS: { valor: EstadoPeritaje; etiqueta: string }[] = [
   { valor: 'pendiente', etiqueta: 'Pendiente' },
@@ -151,7 +157,16 @@ export function MisPeritajes() {
           <h2>Empresas colaboradoras</h2>
           <ul className="lista-entidades">
             {empresas.map((e) => (
-              <li key={e.invitador_id} className="tarjeta">{e.nombre ?? '—'}</li>
+              <li key={e.invitador_id} className="tarjeta fila-entidad">
+                <div className="fila-entidad-info">
+                  <strong>{e.nombre ?? '—'}</strong>
+                  {e.persona_contacto && (
+                    <span className="nota-campo">Contacto: {e.persona_contacto}</span>
+                  )}
+                  {e.email && <span className="nota-campo">{e.email}</span>}
+                  {e.telefono && <span className="nota-campo">Tel: {e.telefono}</span>}
+                </div>
+              </li>
             ))}
           </ul>
         </section>

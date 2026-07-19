@@ -177,7 +177,13 @@ export function PanelColaboraciones({
                       {c.contraparte_nombre_fiscal && (
                         <span className="nota-campo">{c.contraparte_nombre_fiscal}</span>
                       )}
+                      {c.contraparte_persona_contacto && (
+                        <span className="nota-campo">Contacto: {c.contraparte_persona_contacto}</span>
+                      )}
                       <span className="nota-campo">{c.contraparte_email}</span>
+                      {c.contraparte_telefono && (
+                        <span className="nota-campo">Tel: {c.contraparte_telefono}</span>
+                      )}
                       <span
                         className={
                           c.estado === 'confirmada'

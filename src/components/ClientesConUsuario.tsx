@@ -8,6 +8,8 @@ interface ClienteUsuario {
   cliente_usuario_id: string
   nombre: string
   email: string
+  telefono: string | null
+  persona_contacto: string | null
 }
 
 // Sección "Clientes con usuario": lista los usuarios Cliente que colaboran con el
@@ -92,7 +94,11 @@ export function ClientesConUsuario() {
             <li key={c.cliente_usuario_id} className="tarjeta fila-entidad">
               <div className="fila-entidad-info">
                 <strong>{c.nombre}</strong>
+                {c.persona_contacto && (
+                  <span className="nota-campo">Contacto: {c.persona_contacto}</span>
+                )}
                 <span className="nota-campo">{c.email}</span>
+                {c.telefono && <span className="nota-campo">Tel: {c.telefono}</span>}
               </div>
             </li>
           ))}

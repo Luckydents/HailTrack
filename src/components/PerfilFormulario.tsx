@@ -50,6 +50,8 @@ export function PerfilFormulario() {
 
   const [logoUrl, setLogoUrl] = useState<string | null>(null)
   const [datosFiscales, setDatosFiscales] = useState<DatosFiscales>(datosFiscalesVacios())
+  const [telefono, setTelefono] = useState('')
+  const [personaContacto, setPersonaContacto] = useState('')
   // Texto (no número) para poder borrar el 0 y escribir decimales como "4.5"
   // sin que el estado controlado quite el punto intermedio.
   const [impuestosPctTexto, setImpuestosPctTexto] = useState('0')
@@ -74,6 +76,8 @@ export function PerfilFormulario() {
     if (!profile || perfilCargado) return
     setLogoUrl(profile.logo_url)
     setDatosFiscales({ ...datosFiscalesVacios(), ...(profile.datos_fiscales ?? {}) })
+    setTelefono(profile.telefono ?? '')
+    setPersonaContacto(profile.persona_contacto ?? '')
     setImpuestosPctTexto(String(profile.impuestos_pct ?? 0))
     setComisionPctTexto(String(profile.comision_pct ?? 0))
     setComisionPiezaTexto(String(profile.comision_pieza_pct ?? 0))
@@ -144,6 +148,8 @@ export function PerfilFormulario() {
         .update({
           logo_url: logoUrl,
           datos_fiscales: datosFiscales,
+          telefono: telefono || null,
+          persona_contacto: personaContacto || null,
           impuestos_pct: Number(impuestosPctTexto) || 0,
           comision_pct: Number(comisionPctTexto) || 0,
           comision_pieza_pct: Number(comisionPiezaTexto) || 0,
@@ -302,6 +308,20 @@ export function PerfilFormulario() {
                   <input
                     value={datosFiscales.pais ?? ''}
                     onChange={(e) => actualizarDatoFiscal('pais', e.target.value)}
+                  />
+                </label>
+                <label>
+                  Persona de contacto
+                  <input
+                    value={personaContacto}
+                    onChange={(e) => setPersonaContacto(e.target.value)}
+                  />
+                </label>
+                <label>
+                  Teléfono
+                  <input
+                    value={telefono}
+                    onChange={(e) => setTelefono(e.target.value)}
                   />
                 </label>
               </div>
