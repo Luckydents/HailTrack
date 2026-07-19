@@ -7,6 +7,7 @@ import { SelectorEntidad } from './SelectorEntidad'
 import { SelectorEmpresaOColaboradora } from './SelectorEmpresaOColaboradora'
 import { SelectorCampana } from './SelectorCampana'
 import { AvisoCampana } from './AvisoCampana'
+import { COLORES, MARCAS, PAISES, modelosDeMarca } from '../lib/referenciaVehiculo'
 
 const TIPOS_TRABAJO: TipoTrabajo[] = ['Granizo', 'Golpes y colisiones', 'Otros servicios']
 
@@ -194,25 +195,58 @@ export function CamposDatosVehiculo({
             Marca
             <input
               name="marca"
+              list="lista-marcas"
               value={datos.marca ?? ''}
               onChange={(e) => actualizar('marca', e.target.value)}
             />
+            <datalist id="lista-marcas">
+              {MARCAS.map((m) => (
+                <option key={m} value={m} />
+              ))}
+            </datalist>
           </label>
           <label>
             Modelo
             <input
               name="modelo"
+              list="lista-modelos"
               value={datos.modelo ?? ''}
               onChange={(e) => actualizar('modelo', e.target.value)}
             />
+            <datalist id="lista-modelos">
+              {modelosDeMarca(datos.marca).map((m) => (
+                <option key={m} value={m} />
+              ))}
+            </datalist>
           </label>
           <label>
             Color
             <input
               name="color"
+              list="lista-colores"
               value={datos.color ?? ''}
               onChange={(e) => actualizar('color', e.target.value)}
             />
+            <datalist id="lista-colores">
+              {COLORES.map((c) => (
+                <option key={c} value={c} />
+              ))}
+            </datalist>
+          </label>
+          <label>
+            País
+            <select
+              name="pais"
+              value={datos.pais ?? ''}
+              onChange={(e) => actualizar('pais', e.target.value)}
+            >
+              <option value="">Sin especificar</option>
+              {PAISES.map((p) => (
+                <option key={p.codigo} value={p.nombre}>
+                  {p.nombre} ({p.codigo})
+                </option>
+              ))}
+            </select>
           </label>
           <label>
             Matrícula

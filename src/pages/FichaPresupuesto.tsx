@@ -92,6 +92,7 @@ export function FichaPresupuesto() {
       color: vehiculo.color,
       matricula: vehiculo.matricula,
       bastidor: vehiculo.bastidor,
+      pais: vehiculo.pais,
       foto_frontal_url: vehiculo.foto_frontal_url,
       foto_trasera_url: vehiculo.foto_trasera_url,
       foto_bastidor_url: vehiculo.foto_bastidor_url,

@@ -60,6 +60,7 @@ export interface Vehiculo {
   color: string | null
   matricula: string | null
   bastidor: string | null
+  pais: string | null
 
   foto_frontal_url: string | null
   foto_trasera_url: string | null
@@ -167,6 +168,7 @@ export function aplanar(fila: ReparacionConVehiculo): ReparacionPlana {
     color: vehiculos.color,
     matricula: vehiculos.matricula,
     bastidor: vehiculos.bastidor,
+    pais: vehiculos.pais,
     foto_frontal_url: vehiculos.foto_frontal_url,
     foto_trasera_url: vehiculos.foto_trasera_url,
     foto_bastidor_url: vehiculos.foto_bastidor_url,
@@ -394,6 +396,7 @@ export function reparacionVacia(): ReparacionFormulario {
     tipo_trabajo: 'Granizo',
     marca: '',
     modelo: '',
+    pais: '',
     color: '',
     matricula: '',
     bastidor: '',
