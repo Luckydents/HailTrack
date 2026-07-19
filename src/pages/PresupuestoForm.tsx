@@ -272,7 +272,7 @@ export function PresupuestoForm() {
                           checked={linea.aluminum}
                           onChange={(e) => actualizarLinea(i, { aluminum: e.target.checked })}
                         />
-                        Aluminio
+                        ALU
                       </label>
                       <label className="etiqueta-checkbox">
                         <input
@@ -288,7 +288,7 @@ export function PresupuestoForm() {
                           checked={linea.pegamento}
                           onChange={(e) => actualizarLinea(i, { pegamento: e.target.checked })}
                         />
-                        Pegamento
+                        GPR
                       </label>
                     </div>
                     <p className="nota-campo">Subtotal: {formatearEuros(subtotales[i])}</p>

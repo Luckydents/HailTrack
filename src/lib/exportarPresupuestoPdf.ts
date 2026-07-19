@@ -56,7 +56,7 @@ function factoresAbreviados(l: PresupuestoLinea): string {
 // sin porcentajes ni importes: es lo que ve el cliente en el PDF.
 function nombresExtras(l: PresupuestoLinea): string {
   const partes: string[] = []
-  if (l.extra_aluminio) partes.push('Aluminio')
+  if (l.extra_aluminio) partes.push('ALU')
   if (l.extra_linea_nervio) partes.push(`Línea/nervio ${l.extra_linea_nervio}`)
   if (l.extra_gpr_only) partes.push('GPR only')
   if (l.extra_solo_varilla) partes.push('Solo varilla')

@@ -196,7 +196,7 @@ export function ModalDanosPanel({
               checked={datos.aluminum}
               onChange={(e) => actualizar('aluminum', e.target.checked)}
             />
-            Aluminio
+            ALU
           </label>
           <label className="etiqueta-checkbox">
             <input
@@ -216,7 +216,7 @@ export function ModalDanosPanel({
               checked={datos.pegamento}
               onChange={(e) => actualizar('pegamento', e.target.checked)}
             />
-            Pegamento
+            GPR
           </label>
           <label className="etiqueta-checkbox">
             <input

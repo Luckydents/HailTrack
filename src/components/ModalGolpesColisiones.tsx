@@ -458,7 +458,7 @@ export function ModalGolpesColisiones({
                       checked={g.extras.aluminio}
                       onChange={(e) => actualizarExtra(i, 'aluminio', e.target.checked)}
                     />
-                    Aluminio (+25%)
+                    ALU (+25%)
                   </label>
                   <label className="etiqueta-checkbox">
                     <input
