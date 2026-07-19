@@ -18,7 +18,7 @@ import { CrearPresupuesto } from './pages/CrearPresupuesto'
 import { GestionCampanas } from './pages/GestionCampanas'
 import { GestionDescuentos } from './pages/GestionDescuentos'
 import { GestionServicios } from './pages/GestionServicios'
-import { Colaboradores } from './pages/Colaboradores'
+import { Tecnicos } from './pages/Tecnicos'
 import { FichaPresupuesto } from './pages/FichaPresupuesto'
 
 // FichaReparacion congela su cocheId al montar. Sin una key por vehículo, React
@@ -138,15 +138,17 @@ function App() {
             }
           />
           <Route
-            path="/colaboradores"
+            path="/tecnicos"
             element={
               <RutaProtegida>
-                <Colaboradores />
+                <Tecnicos />
               </RutaProtegida>
             }
           />
-          {/* Pantalla unificada: la vieja ruta redirige a Colaboraciones. */}
-          <Route path="/empresas-colaboradoras" element={<Navigate to="/colaboradores" replace />} />
+          {/* Rutas viejas: las empresas colaboradoras viven ahora en /empresas y los
+              técnicos colaboradores en /tecnicos. */}
+          <Route path="/colaboradores" element={<Navigate to="/tecnicos" replace />} />
+          <Route path="/empresas-colaboradoras" element={<Navigate to="/empresas" replace />} />
           <Route
             path="/reparaciones/:reparacionId/presupuesto/nuevo"
             element={

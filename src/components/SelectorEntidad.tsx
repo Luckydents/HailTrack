@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabaseClient'
+import { uuid } from '../lib/uuid'
 import { Modal } from './Modal'
 import { CamposEntidad } from './CamposEntidad'
 import { entidadVacia, type Entidad } from '../lib/tipos'
@@ -27,12 +28,25 @@ export function SelectorEntidad({ tabla, etiqueta, valor, onCambiar, requerido =
   const [error, setError] = useState<string | null>(null)
 
   const cargar = useCallback(async () => {
+    // Con colaboradora elegida: los clientes de esa cuenta solo se obtienen por
+    // la RPC, que verifica la colaboración confirmada (la RLS ya no expone
+    // clientes ajenos en consultas directas).
+    if (tabla === 'clientes' && creadoPorFiltro) {
+      const { data } = await supabase.rpc('clientes_de_colaborador', {
+        colaborador: creadoPorFiltro,
+      })
+      setEntidades(
+        (data ?? []).sort((a: Entidad, b: Entidad) =>
+          a.nombre_comercial.localeCompare(b.nombre_comercial)
+        )
+      )
+      return
+    }
+
     let query = supabase.from(tabla).select('*').order('nombre_comercial', { ascending: true })
     if (tabla === 'clientes') {
-      // Con colaboradora: sus clientes. Sin colaboradora: solo los míos. La RLS
-      // deja ver también los de las colaboradoras confirmadas, pero en el
-      // selector solo queremos los propios salvo que se elija una colaboradora.
-      const creador = creadoPorFiltro ?? (await supabase.auth.getUser()).data.user?.id ?? null
+      // Sin colaboradora: solo los míos (la RLS ya devuelve únicamente los propios).
+      const creador = (await supabase.auth.getUser()).data.user?.id ?? null
       if (creador) query = query.eq('creado_por', creador)
     }
     const { data } = await query
@@ -61,11 +75,28 @@ export function SelectorEntidad({ tabla, etiqueta, valor, onCambiar, requerido =
     setError(null)
     setGuardando(true)
 
-    const fila =
-      tabla === 'clientes' && creadoPorFiltro
-        ? { ...datosNuevo, creado_por: creadoPorFiltro }
-        : datosNuevo
-    const { data, error } = await supabase.from(tabla).insert(fila).select().single()
+    // Al crear en la cuenta de la colaboradora, la RLS (solo propios) impide
+    // leer la fila de vuelta con .select(), así que se genera el id y se
+    // construye la entidad localmente. Para los propios se lee normal.
+    if (tabla === 'clientes' && creadoPorFiltro) {
+      const id = uuid()
+      const fila = { ...datosNuevo, id, creado_por: creadoPorFiltro }
+      const { error } = await supabase.from('clientes').insert(fila)
+      setGuardando(false)
+      if (error) {
+        setError('No se pudo crear: ' + error.message)
+        return
+      }
+      const entidad = { ...fila, usuario_id: null } as unknown as Entidad
+      setEntidades((prev) =>
+        [...prev, entidad].sort((a, b) => a.nombre_comercial.localeCompare(b.nombre_comercial))
+      )
+      onCambiar(entidad.id, entidad)
+      setModalAbierto(false)
+      return
+    }
+
+    const { data, error } = await supabase.from(tabla).insert(datosNuevo).select().single()
     setGuardando(false)
 
     if (error) {

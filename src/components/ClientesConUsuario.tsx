@@ -77,10 +77,10 @@ export function ClientesConUsuario() {
 
   return (
     <section className="clientes-con-usuario">
-      <div className="acciones-lista">
+      <div className="cabecera-seccion">
         <h2>Clientes con usuario</h2>
         <button type="button" onClick={abrir}>
-          Invitar a Cliente
+          Invitar a cliente (usuario)
         </button>
       </div>
 
@@ -100,7 +100,7 @@ export function ClientesConUsuario() {
       )}
 
       {modalAbierto && (
-        <Modal titulo="Invitar a Cliente" onCerrar={() => setModalAbierto(false)}>
+        <Modal titulo="Invitar a cliente (usuario)" onCerrar={() => setModalAbierto(false)}>
           <form className="formulario-ficha" onSubmit={invitar}>
             <label>
               Email del cliente

@@ -1,4 +1,5 @@
 import { GestionEntidades } from '../components/GestionEntidades'
+import { PanelColaboraciones } from '../components/PanelColaboraciones'
 
 export function GestionEmpresas() {
   return (
@@ -7,6 +8,10 @@ export function GestionEmpresas() {
       columnaFk="empresa_id"
       etiqueta="Empresa"
       etiquetaPlural="Empresas"
+      tituloCatalogo="Empresas (catálogo)"
+      encabezadoExtra={
+        <PanelColaboraciones rolContraparte="empresa" titulo="Empresas colaboradoras" />
+      }
     />
   )
 }

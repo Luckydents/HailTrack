@@ -6,6 +6,7 @@ import { formatearEuros } from '../lib/calculo'
 import { useAuth } from '../contexts/AuthContext'
 import { CamposDatosVehiculo } from '../components/CamposDatosVehiculo'
 import { CampoFotoLateralPendiente } from '../components/CampoFotoLateralPendiente'
+import { CampoArchivo } from '../components/CampoArchivo'
 import { SelectorColaboradora } from '../components/SelectorColaboradora'
 import { ModalDanosPanel, subtotalCambioPieza, type DanosPanel } from '../components/ModalDanosPanel'
 import { ModalGolpesColisiones, type PiezaGolpes } from '../components/ModalGolpesColisiones'
@@ -82,6 +83,8 @@ export function CrearPresupuesto() {
   const [panelAbierto, setPanelAbierto] = useState<string | null>(null)
   const [desmontaje, setDesmontaje] = useState(0)
   const [descuentoPct, setDescuentoPct] = useState(0)
+  const [observaciones, setObservaciones] = useState('')
+  const [fotosObs, setFotosObs] = useState<File[]>([])
   const [descuentos, setDescuentos] = useState<Descuento[]>([])
   const [descuentoOficialId, setDescuentoOficialId] = useState<string | null>(null)
   // null = todavía no se ha tocado, así que manda la tarifa del perfil (que
@@ -406,6 +409,7 @@ export function CrearPresupuesto() {
         comision_pieza_modo: profile?.comision_pieza_modo ?? 'incluida',
         cliente_snapshot: snapshotDeEntidad(clienteEntidad),
         empresa_colaboradora_snapshot: colabSnap,
+        observaciones: observaciones || null,
       })
       .select('*')
       .single()
@@ -414,6 +418,23 @@ export function CrearPresupuesto() {
       setGuardando(false)
       setError('No se pudo guardar el presupuesto: ' + (errorPresupuesto?.message ?? ''))
       return
+    }
+
+    // Adjuntos añadidos en Observaciones: se suben y enlazan al presupuesto
+    // (categoria null) para que se vean en su ficha. No bloquean el guardado.
+    for (const foto of fotosObs) {
+      try {
+        const id = uuid()
+        const ruta = `adjuntos/${presupuesto.id}/obs/${id}.${extensionDe(foto.name)}`
+        await subirArchivo(ruta, foto)
+        await supabase.from('adjuntos').insert({
+          id,
+          presupuesto_id: presupuesto.id,
+          archivo_url: ruta,
+        })
+      } catch {
+        // Se ignora: el adjunto se puede volver a subir desde la ficha.
+      }
     }
 
     const filas: Record<string, unknown>[] = esOtrosServicios
@@ -1026,6 +1047,40 @@ export function CrearPresupuesto() {
                 Descuento total {descuentoPctTotal}%: -{formatearEuros(importeDescuento)}
               </p>
             )}
+          </fieldset>
+
+          <fieldset>
+            <legend>Observaciones</legend>
+            <label>
+              <textarea
+                rows={3}
+                value={observaciones}
+                onChange={(e) => setObservaciones(e.target.value)}
+                placeholder="Notas exclusivas de este presupuesto..."
+              />
+            </label>
+            {fotosObs.length > 0 && (
+              <ul className="lista-adjuntos">
+                {fotosObs.map((f, i) => (
+                  <li key={i} className="adjunto">
+                    <div className="adjunto-info">
+                      <span>{f.name}</span>
+                    </div>
+                    <button
+                      type="button"
+                      className="boton-secundario boton-pequeno"
+                      onClick={() => setFotosObs((prev) => prev.filter((_, j) => j !== i))}
+                    >
+                      Quitar
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <CampoArchivo
+              accept={{ 'image/*': [], 'application/pdf': ['.pdf'] }}
+              onArchivo={(f) => setFotosObs((prev) => [...prev, f])}
+            />
           </fieldset>
 
           {error && <p className="mensaje-error">{error}</p>}

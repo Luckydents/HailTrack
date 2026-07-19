@@ -605,7 +605,7 @@ export function FichaPresupuesto() {
               placeholder="Notas exclusivas de este presupuesto..."
             />
           </label>
-          <GaleriaAdjuntos presupuestoId={presupuesto.id} />
+          <GaleriaAdjuntos presupuestoId={presupuesto.id} sinNota />
         </fieldset>
 
         {error && <p className="mensaje-error">{error}</p>}

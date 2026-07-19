@@ -28,8 +28,10 @@ export function CamposEntidad({ datos, actualizar }: Props) {
         <input
           type="number"
           step="1"
+          min={0}
           value={datos.porcentaje}
           onChange={(e) => actualizar('porcentaje', Number(e.target.value))}
+          onFocus={(e) => e.target.select()}
           required
         />
       </label>

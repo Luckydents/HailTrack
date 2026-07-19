@@ -12,9 +12,18 @@ interface Props {
   etiquetaPlural: string
   // Contenido extra bajo la cabecera (p. ej. "Clientes con usuario").
   encabezadoExtra?: import('react').ReactNode
+  // Título de la sección del catálogo (p. ej. "Empresas (catálogo)").
+  tituloCatalogo?: string
 }
 
-export function GestionEntidades({ tabla, columnaFk, etiqueta, etiquetaPlural, encabezadoExtra }: Props) {
+export function GestionEntidades({
+  tabla,
+  columnaFk,
+  etiqueta,
+  etiquetaPlural,
+  encabezadoExtra,
+  tituloCatalogo,
+}: Props) {
   const nuevaPalabra = tabla === 'empresas' ? 'Nueva' : 'Nuevo'
   const estaEntidad = tabla === 'empresas' ? 'esta empresa' : 'este cliente'
 
@@ -54,7 +63,8 @@ export function GestionEntidades({ tabla, columnaFk, etiqueta, etiquetaPlural, e
 
   function abrirNuevo() {
     setEditandoId(null)
-    setDatos(entidadVacia())
+    // Comisión por defecto: 0% para clientes, 50% para empresas (técnicos).
+    setDatos({ ...entidadVacia(), porcentaje: tabla === 'clientes' ? 0 : 50 })
     setFormularioAbierto(true)
   }
 
@@ -130,10 +140,12 @@ export function GestionEntidades({ tabla, columnaFk, etiqueta, etiquetaPlural, e
 
       {encabezadoExtra}
 
+      {tituloCatalogo && !formularioAbierto && <h2>{tituloCatalogo}</h2>}
+
       {!formularioAbierto && (
         <div className="acciones-lista">
           <button type="button" className="boton" onClick={abrirNuevo}>
-            + {nuevaPalabra} {etiqueta.toLowerCase()}
+            + {nuevaPalabra} {etiqueta.toLowerCase()} (catálogo)
           </button>
         </div>
       )}

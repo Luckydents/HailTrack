@@ -12,17 +12,28 @@ function inicialDe(nombre: string | null | undefined, email: string | undefined)
   return fuente ? fuente[0].toUpperCase() : '?'
 }
 
+// El cajón lateral de móvil remonta este componente en cada apertura, así que sin
+// caché el avatar volvía a firmarse y cargar desde cero cada vez. Se guarda la
+// última URL firmada (por logo_url) a nivel de módulo para mostrarla al instante.
+let logoCache: { key: string | null; url: string | null } = { key: null, url: null }
+
 export function MenuUsuario({ onAccion }: { onAccion?: () => void } = {}) {
   const [abierto, setAbierto] = useState(false)
   const [ajustesAbiertos, setAjustesAbiertos] = useState(false)
-  const [logoVista, setLogoVista] = useState<string | null>(null)
+  const [logoVista, setLogoVista] = useState<string | null>(logoCache.url)
   const [tema, setTema] = useState<Tema>(() => temaGuardado() ?? 'claro')
   const contenedorRef = useRef<HTMLDivElement>(null)
   const { session, profile } = useAuth()
   const inicial = inicialDe(profile?.nombre ?? (session?.user.user_metadata?.nombre as string), session?.user.email)
 
   useEffect(() => {
-    if (profile?.tema) setTema(profile.tema)
+    // Adopta el tema del servidor SOLO si el usuario no ha elegido uno localmente.
+    // Si no, un perfil obsoleto (aún con el tema anterior) revertía la elección
+    // recién hecha y el toggle marcaba un tema distinto al aplicado.
+    if (profile?.tema && !temaGuardado()) {
+      setTema(profile.tema)
+      aplicarTema(profile.tema)
+    }
   }, [profile?.tema])
 
   async function cambiarTema(nuevo: Tema) {
@@ -35,8 +46,26 @@ export function MenuUsuario({ onAccion }: { onAccion?: () => void } = {}) {
   }
 
   useEffect(() => {
+    // Si el perfil aún no está disponible (p. ej. se recarga al navegar), no se
+    // toca el avatar: se conserva lo cacheado en vez de parpadear a vacío.
+    if (!profile) return
     let activo = true
-    urlFirmada(profile?.logo_url ?? null).then((url) => {
+    const key = profile.logo_url ?? null
+    if (!key) {
+      logoCache = { key: null, url: null }
+      setLogoVista(null)
+      return
+    }
+    // Ya cacheado para este logo: úsalo directo, sin volver a firmar ni parpadear.
+    if (logoCache.key === key && logoCache.url) {
+      setLogoVista(logoCache.url)
+      return
+    }
+    // TTL largo (8h) para que no expire en una sesión; si la firma falla no se
+    // blanquea el avatar (se conserva lo que hubiera).
+    urlFirmada(key, 28800).then((url) => {
+      if (!url) return
+      logoCache = { key, url }
       if (activo) setLogoVista(url)
     })
     return () => {

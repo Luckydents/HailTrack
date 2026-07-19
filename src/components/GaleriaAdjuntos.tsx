@@ -19,11 +19,14 @@ export function GaleriaAdjuntos({
   presupuestoId,
   categoria,
   soloLectura = false,
+  sinNota = false,
 }: {
   reparacionId?: string
   presupuestoId?: string
   categoria?: CategoriaAdjunto
   soloLectura?: boolean
+  // Oculta la nota de texto (descripción breve + "Añadir nota"); deja adjuntar archivo.
+  sinNota?: boolean
 }) {
   const columna = presupuestoId ? 'presupuesto_id' : 'reparacion_id'
   const valor = presupuestoId ?? reparacionId ?? ''
@@ -158,7 +161,7 @@ export function GaleriaAdjuntos({
 
       {!soloLectura && (
         <div className="anadir-adjunto">
-          {!categoria && (
+          {!categoria && !sinNota && (
             <div className="nota-adjunto">
               <input
                 type="text"
@@ -176,7 +179,7 @@ export function GaleriaAdjuntos({
               </button>
             </div>
           )}
-          {!categoria && (
+          {!categoria && !sinNota && (
             <p className="nota-campo">
               Escribe una nota y pulsa "Añadir nota", o adjunta un archivo (con o sin descripción).
             </p>
