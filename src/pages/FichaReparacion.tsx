@@ -267,7 +267,35 @@ export function FichaReparacion() {
   // tener varios; la reparación usa el que dice presupuesto_id.
   const presupuestoVinculado =
     presupuestosVinculados.find((p) => p.id === datos.presupuesto_id) ?? null
+  // Con un presupuesto enlazado, los datos generales, del coche, del presupuesto
+  // y las comisiones vienen del presupuesto: no se editan desde la ficha de
+  // reparación (se cambian en la ficha del presupuesto y se propagan aquí).
+  const datosBloqueados = presupuestoVinculado != null
   const precioAFacturar = precioAFacturarDe(datos, presupuestoVinculado)
+
+  // Propagación: al abrir una reparación con presupuesto enlazado, sus datos
+  // generales, colaboradora y comisiones se sincronizan desde el presupuesto,
+  // así los cambios hechos en la ficha del presupuesto se reflejan aquí.
+  const idPresuSincronizado = useRef<string | null>(null)
+  useEffect(() => {
+    if (!presupuestoVinculado) {
+      idPresuSincronizado.current = null
+      return
+    }
+    if (idPresuSincronizado.current === presupuestoVinculado.id) return
+    idPresuSincronizado.current = presupuestoVinculado.id
+    setDatos((prev) => ({
+      ...prev,
+      cliente_id: presupuestoVinculado.cliente_id,
+      empresa_id: presupuestoVinculado.empresa_id,
+      campana: presupuestoVinculado.campana,
+      empresa_colaboradora_id: presupuestoVinculado.empresa_colaboradora_id,
+      tipo_trabajo: presupuestoVinculado.tipo_trabajo,
+      comision_tecnico_pct: presupuestoVinculado.comision_tecnico_pct,
+      comision_empresa_pct: presupuestoVinculado.comision_empresa_pct,
+      comision_taller_pct: presupuestoVinculado.comision_taller_pct,
+    }))
+  }, [presupuestoVinculado])
   const tienePresupuesto = presupuestoVinculado != null || datos.precio_total != null
   const esReparacionActiva = !esNuevo
   // Una empresa puede editar SUS reparaciones (las que creó), pero no las que
@@ -545,11 +573,18 @@ export function FichaReparacion() {
           {!tienePresupuesto && <span className="etiqueta-pendiente">Sin presupuesto</span>}
         </div>
 
+        {datosBloqueados && (
+          <p className="nota-campo mensaje-info">
+            Los datos generales, del coche y las comisiones vienen del presupuesto enlazado. Para
+            cambiarlos, edita la ficha del presupuesto y se actualizarán aquí.
+          </p>
+        )}
+
         <CamposDatosVehiculo
           datos={datos}
           actualizar={actualizar}
           vehiculoId={vehiculoId ?? cocheId}
-          soloLectura={soloLectura}
+          soloLectura={soloLectura || datosBloqueados}
           porcentajeManual={porcentajeManual}
           setPorcentajeManual={setPorcentajeManual}
           contexto={esReparacionActiva ? 'reparacion' : 'presupuesto'}
@@ -674,13 +709,15 @@ export function FichaReparacion() {
               etiqueta="Técnico colaborador (opcional)"
               vacio="Sin técnico colaborador"
             />
-            <SelectorColaboradora
-              valor={datos.empresa_colaboradora_id}
-              onCambiar={(id) => actualizar('empresa_colaboradora_id', id)}
-              rolFiltro="empresa"
-              etiqueta="Empresa colaboradora (opcional)"
-              vacio="Sin empresa colaboradora"
-            />
+            <fieldset disabled={datosBloqueados} className="fieldset-plano">
+              <SelectorColaboradora
+                valor={datos.empresa_colaboradora_id}
+                onCambiar={(id) => actualizar('empresa_colaboradora_id', id)}
+                rolFiltro="empresa"
+                etiqueta="Empresa colaboradora (opcional)"
+                vacio="Sin empresa colaboradora"
+              />
+            </fieldset>
             <SelectorPerito
               valor={datos.perito_usuario_id}
               onCambiar={(id) => actualizar('perito_usuario_id', id)}
@@ -712,7 +749,7 @@ export function FichaReparacion() {
             resaltar={
               profile?.rol === 'tecnico' ? 'tecnico' : profile?.rol === 'empresa' ? 'empresa' : null
             }
-            soloLectura={soloLectura}
+            soloLectura={soloLectura || datosBloqueados}
             onCambiar={(parte, valor) =>
               actualizar(
                 parte === 'tecnico'

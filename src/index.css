@@ -2679,3 +2679,11 @@ body.hud .boton-icono-usuario {
   border-radius: 50%;
   display: inline-block;
 }
+
+/* Fieldset sin caja, solo para agrupar y poder deshabilitar hijos */
+.fieldset-plano {
+  border: none;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
