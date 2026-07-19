@@ -37,6 +37,10 @@ export interface Profile {
   impuestos_pct: number
   // Moneda general del usuario (código ISO, p. ej. EUR, USD, CHF).
   moneda: string
+  // Ajustes de facturación.
+  factura_impuestos_pct: number
+  factura_email: string | null
+  cuentas_bancarias: string[]
   // Comisión de reparto (%): mi parte cuando participo en un presupuesto como
   // técnico o empresa. Se muestra en las fichas, nunca en el PDF.
   comision_pct: number

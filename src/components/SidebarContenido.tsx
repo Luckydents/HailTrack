@@ -11,6 +11,7 @@ const SECCION_OPERACIONES: ItemNav[] = [
   { ruta: '/', etiqueta: 'Reparaciones', fin: true },
   { ruta: '/presupuestos', etiqueta: 'Presupuestos' },
   { ruta: '/vehiculos', etiqueta: 'Vehículos' },
+  { ruta: '/facturas', etiqueta: 'Facturas' },
 ]
 
 // Contenido compartido entre el sidebar fijo de escritorio y el cajón

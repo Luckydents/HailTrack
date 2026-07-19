@@ -16,6 +16,7 @@ import { PresupuestoForm } from './pages/PresupuestoForm'
 import { Presupuestos } from './pages/Presupuestos'
 import { CrearPresupuesto } from './pages/CrearPresupuesto'
 import { Vehiculos } from './pages/Vehiculos'
+import { Facturas } from './pages/Facturas'
 import { GestionCampanas } from './pages/GestionCampanas'
 import { GestionDescuentos } from './pages/GestionDescuentos'
 import { GestionServicios } from './pages/GestionServicios'
@@ -79,6 +80,14 @@ function App() {
             element={
               <RutaProtegida>
                 <Vehiculos />
+              </RutaProtegida>
+            }
+          />
+          <Route
+            path="/facturas"
+            element={
+              <RutaProtegida>
+                <Facturas />
               </RutaProtegida>
             }
           />
