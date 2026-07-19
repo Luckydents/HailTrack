@@ -355,7 +355,7 @@ export function FichaPresupuesto() {
   if (!presupuesto) {
     return (
       <div className="pantalla">
-        <header className="cabecera-pagina">
+        <header className="cabecera-pagina cabecera-ficha">
           <Link to="/presupuestos" className="enlace-volver">
             ← Volver
           </Link>
@@ -374,7 +374,7 @@ export function FichaPresupuesto() {
 
   return (
     <div className="pantalla">
-      <header className="cabecera-pagina">
+      <header className="cabecera-pagina cabecera-ficha">
         <Link to="/presupuestos" className="enlace-volver">
           ← Volver
         </Link>

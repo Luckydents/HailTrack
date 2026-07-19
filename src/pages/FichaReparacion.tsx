@@ -473,7 +473,7 @@ export function FichaReparacion() {
 
   return (
     <div className="pantalla">
-      <header className="cabecera-pagina">
+      <header className="cabecera-pagina cabecera-ficha">
         <Link to="/" className="enlace-volver">
           ← Volver
         </Link>

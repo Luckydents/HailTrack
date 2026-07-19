@@ -15,8 +15,13 @@ export function MenuLateralMovil() {
 
   return (
     <div className="menu-lateral-movil">
-      <button type="button" className="menu-lateral-movil-disparador" onClick={() => setAbierto(true)}>
-        HailTrack
+      <button
+        type="button"
+        className="menu-lateral-movil-disparador"
+        onClick={() => setAbierto(true)}
+        aria-label="Abrir menú"
+      >
+        <span className="disparador-texto">HailTrack</span>
       </button>
 
       {abierto &&
