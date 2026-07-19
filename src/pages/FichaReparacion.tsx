@@ -309,6 +309,11 @@ export function FichaReparacion() {
   // del coche, en tiempo real, así que siempre son los buenos.
   function enlazarPresupuesto(p: PresupuestoConVehiculo) {
     setVehiculoId(p.vehiculo_id)
+    // El presupuesto enlazado tiene que estar en la lista para que
+    // presupuestoVinculado lo encuentre y se muestre su tarjeta. En una ficha
+    // nueva cargarPresupuestos no lo trae (sale antes por esNuevo), así que sin
+    // esto el botón "Enlazar" no hacía nada visible.
+    setPresupuestosVinculados((prev) => [p, ...prev.filter((x) => x.id !== p.id)])
     setDatos((prev) => ({
       ...prev,
       presupuesto_id: p.id,
