@@ -12,7 +12,8 @@
 :root {
   --text: #16171a;
   --text-suave: #5f6169;
-  --text-muted: #9a9da5;
+  /* Muted a 4.5:1 sobre --bg y --campo-bg (WCAG AA). Antes #9a9da5 daba 2.6:1. */
+  --text-muted: #696c74;
   --bg: #fbfbfc;
   --bg-terciario: #f3f4f6;
   --tarjeta-bg: #ffffff;
@@ -74,7 +75,8 @@
 :root[data-tema='oscuro'] {
   --text: #f2f3f5;
   --text-suave: #a0a3ac;
-  --text-muted: #6e727c;
+  /* Muted a 4.5:1 sobre --bg y --campo-bg (WCAG AA). Antes #6e727c daba 3.9:1. */
+  --text-muted: #8b8f99;
   --bg: #111214;
   --bg-terciario: #1c1e22;
   --tarjeta-bg: #17191c;
@@ -107,7 +109,7 @@
   :root:not([data-tema='claro']) {
     --text: #f2f3f5;
     --text-suave: #a0a3ac;
-    --text-muted: #6e727c;
+    --text-muted: #8b8f99;
     --bg: #111214;
     --bg-terciario: #1c1e22;
     --tarjeta-bg: #17191c;
@@ -196,6 +198,15 @@ button {
 .adjunto > *,
 .cabecera-presupuesto > * {
   min-width: 0;
+}
+
+/* Iconos SVG en línea con texto: heredan tamaño y color del texto, no se
+   encogen en un flex y quedan alineados a la baseline. */
+.icono-inline {
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.15em;
+  flex: none;
 }
 
 /* Separador reutilizable: una línea que nace y muere en transparente. */
@@ -345,6 +356,33 @@ a:focus-visible {
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 20px;
+}
+
+/* Fichas (reparación y presupuesto): el "Volver" va en su propia fila arriba y
+   debajo el título a la izquierda con las acciones a la derecha. Así los botones
+   anchos ("Crear ficha de reparación" + "Eliminar…") no aprietan el título ni
+   parten palabras cuando no caben todos en una línea. */
+.cabecera-ficha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+}
+
+.cabecera-ficha > .enlace-volver {
+  flex-basis: 100%;
+}
+
+.cabecera-ficha > h1 {
+  margin: 0;
+}
+
+/* Las acciones se pegan a la derecha; si no caben junto al título, bajan a su
+   propia fila (el título nunca se parte por falta de sitio). */
+.cabecera-ficha > .acciones-lista {
+  margin-left: auto;
+  justify-content: flex-end;
+  flex-wrap: wrap;
 }
 
 .enlace-volver {
@@ -632,6 +670,12 @@ input[type='file'] {
 
 .aviso-campana {
   color: #a15c00;
+}
+
+/* El aviso de campaña ocupa toda la fila del grid, debajo de los campos,
+   en vez de apretarse en la columna de Campaña. */
+.grid-campos > .aviso-campana {
+  grid-column: 1 / -1;
 }
 
 /* La comisión del que mira, resaltada con elegancia (sin renombrarla). */
@@ -1533,8 +1577,10 @@ a.tarjeta-presupuesto:hover {
 
 .menu-lateral-movil-disparador {
   width: 100%;
-  text-align: left;
-  padding: 14px 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px 2px;
   background: none;
   border: none;
   border-radius: 0;
@@ -2048,6 +2094,465 @@ a.tarjeta-presupuesto:hover {
 .texto-debido {
   color: var(--error);
   font-weight: 600;
+}
+
+/* En pantallas táctiles, garantiza área de toque de 44px (WCAG 2.5.5 / iOS HIG).
+   Los iconos aislados (cerrar modal, quitar panel) conservan su tamaño visual
+   pequeño pero extienden el área con un overlay invisible centrado; los controles
+   con texto simplemente crecen en alto. */
+@media (pointer: coarse) {
+  .modal-cerrar,
+  .panel-quitar {
+    position: relative;
+  }
+
+  .modal-cerrar::after,
+  .panel-quitar::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 44px;
+    height: 44px;
+    transform: translate(-50%, -50%);
+  }
+
+  .boton-pequeno,
+  .orden-boton {
+    min-height: 44px;
+  }
+}
+
+/* ============================================================================
+   TEMA "Storm HUD glass" — solo en pantallas con .tema-hud (de momento, la
+   ficha de presupuesto). Cristal translúcido flotante, auroras de tormenta y
+   cifras HUD. Se apoya en las variables globales: redefinirlas dentro del scope
+   reviste automáticamente tarjetas, botones, campos y tablas ya existentes; solo
+   se añaden a mano los efectos que una variable no puede expresar (desenfoque,
+   corchetes de esquina, glow).
+   ========================================================================= */
+
+/* --- Fondo tormenta a viewport completo mientras la pantalla HUD está montada.
+       .hud se pone/quita en <body> desde el componente. --- */
+body.hud {
+  /* CLARO: neón diurno — azul eléctrico y magenta sobre lienzo frío. */
+  background-color: #e6ecfa;
+  background-image:
+    radial-gradient(62% 48% at 6% -8%, rgba(10, 107, 255, 0.2), transparent 62%),
+    radial-gradient(58% 48% at 102% -6%, rgba(216, 27, 140, 0.14), transparent 62%),
+    radial-gradient(80% 60% at 50% 122%, rgba(6, 182, 212, 0.14), transparent 62%);
+}
+
+body.hud::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: linear-gradient(rgba(80, 120, 200, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(80, 120, 200, 0.05) 1px, transparent 1px);
+  background-size: 46px 46px;
+  -webkit-mask-image: radial-gradient(120% 90% at 50% 0%, #000 30%, transparent 85%);
+  mask-image: radial-gradient(120% 90% at 50% 0%, #000 30%, transparent 85%);
+}
+
+:root[data-tema='oscuro'] body.hud,
+:root[data-tema='oscuro'].hud {
+  background-color: #04060f;
+  background-image:
+    radial-gradient(62% 48% at 6% -8%, rgba(43, 140, 255, 0.16), transparent 62%),
+    radial-gradient(58% 48% at 102% -6%, rgba(255, 46, 151, 0.11), transparent 62%),
+    radial-gradient(80% 60% at 50% 122%, rgba(34, 224, 224, 0.07), transparent 62%),
+    radial-gradient(40% 30% at 80% 60%, rgba(124, 60, 255, 0.06), transparent 60%);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema='claro']) body.hud {
+    background-color: #04060f;
+    background-image:
+      radial-gradient(62% 48% at 6% -8%, rgba(43, 140, 255, 0.16), transparent 62%),
+      radial-gradient(58% 48% at 102% -6%, rgba(255, 46, 151, 0.11), transparent 62%),
+      radial-gradient(80% 60% at 50% 122%, rgba(34, 224, 224, 0.07), transparent 62%),
+      radial-gradient(40% 30% at 80% 60%, rgba(124, 60, 255, 0.06), transparent 60%);
+  }
+  :root:not([data-tema='claro']) body.hud::before {
+    background-image: linear-gradient(rgba(140, 180, 255, 0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(140, 180, 255, 0.05) 1px, transparent 1px);
+  }
+}
+
+/* --- Tokens del scope: CLARO (glass diurno) como base --- */
+.tema-hud {
+  --desenfoque: saturate(185%) blur(20px);
+  --brillo-borde: rgba(120, 170, 255, 0.6);
+  --neon: #0a6bff; /* azul eléctrico */
+  --neon-2: #d81b8c; /* magenta */
+  --neon-cian: #06b6d4;
+  --chispa: #eab308; /* amarillo señal */
+
+  --accent: #0a6bff;
+  --accent-hover: #0850cf;
+  --accent-texto: #ffffff;
+  --accent-bg: rgba(10, 107, 255, 0.1);
+  --accent-border: rgba(10, 107, 255, 0.38);
+  --accent-degradado: linear-gradient(135deg, #0a6bff 0%, #06b6d4 100%);
+
+  --superficie: rgba(255, 255, 255, 0.5);
+  --tarjeta-bg: rgba(255, 255, 255, 0.85);
+  --campo-bg: rgba(255, 255, 255, 0.82);
+  --campo-bg-hover: rgba(255, 255, 255, 0.96);
+  --border: rgba(20, 80, 180, 0.2);
+  --border-suave: rgba(20, 80, 180, 0.12);
+
+  --sombra-sm: 0 2px 8px rgba(20, 60, 140, 0.1), 0 0 22px rgba(10, 107, 255, 0.08),
+    0 18px 44px rgba(20, 60, 140, 0.1);
+  --sombra-md: 0 8px 24px rgba(20, 60, 140, 0.14), 0 0 36px rgba(10, 107, 255, 0.1),
+    0 30px 70px rgba(20, 60, 140, 0.18);
+  --sombra-accent: 0 0 0 1px rgba(10, 107, 255, 0.2), 0 0 20px rgba(10, 107, 255, 0.22),
+    0 10px 30px rgba(10, 107, 255, 0.16);
+
+  position: relative;
+  z-index: 1;
+}
+
+/* --- Tokens del scope: OSCURO (el HUD protagonista) --- */
+:root[data-tema='oscuro'] .tema-hud {
+  --brillo-borde: rgba(120, 200, 255, 0.24);
+  --neon: #2b8cff;
+  --neon-2: #ff2e97;
+  --neon-cian: #22e0e0;
+  --chispa: #fcee0a;
+
+  --accent: #38a8ff;
+  --accent-hover: #6bc2ff;
+  --accent-texto: #02121f;
+  --accent-bg: rgba(56, 168, 255, 0.14);
+  --accent-border: rgba(56, 168, 255, 0.4);
+  --accent-degradado: linear-gradient(135deg, #2b8cff 0%, #22e0e0 100%);
+
+  --text: #e9f2ff;
+  --text-suave: #a7b6dd;
+  --text-muted: #8592bd;
+
+  --superficie: rgba(14, 22, 46, 0.55);
+  --tarjeta-bg: rgba(9, 15, 34, 0.92);
+  --campo-bg: rgba(6, 11, 26, 0.72);
+  --campo-bg-hover: rgba(12, 20, 42, 0.85);
+  --border: rgba(70, 140, 255, 0.24);
+  --border-suave: rgba(70, 140, 255, 0.16);
+
+  --sombra-sm: 0 2px 8px rgba(0, 0, 0, 0.45), 0 0 24px rgba(43, 140, 255, 0.035),
+    0 20px 50px rgba(0, 0, 0, 0.5);
+  --sombra-md: 0 8px 24px rgba(0, 0, 0, 0.5), 0 0 40px rgba(43, 140, 255, 0.04),
+    0 30px 70px rgba(0, 0, 0, 0.6);
+  --sombra-accent: 0 0 0 1px rgba(56, 168, 255, 0.28), 0 0 22px rgba(43, 140, 255, 0.28),
+    0 8px 40px rgba(43, 140, 255, 0.2);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema='claro']) .tema-hud {
+    --brillo-borde: rgba(120, 200, 255, 0.24);
+    --neon: #2b8cff;
+    --neon-2: #ff2e97;
+    --neon-cian: #22e0e0;
+    --chispa: #fcee0a;
+
+    --accent: #38a8ff;
+    --accent-hover: #6bc2ff;
+    --accent-texto: #02121f;
+    --accent-bg: rgba(56, 168, 255, 0.14);
+    --accent-border: rgba(56, 168, 255, 0.4);
+    --accent-degradado: linear-gradient(135deg, #2b8cff 0%, #22e0e0 100%);
+
+    --text: #e9f2ff;
+    --text-suave: #a7b6dd;
+    --text-muted: #8592bd;
+
+    --superficie: rgba(14, 22, 46, 0.55);
+    --tarjeta-bg: rgba(9, 15, 34, 0.92);
+    --campo-bg: rgba(6, 11, 26, 0.72);
+    --campo-bg-hover: rgba(12, 20, 42, 0.85);
+    --border: rgba(70, 140, 255, 0.24);
+    --border-suave: rgba(70, 140, 255, 0.16);
+
+    --sombra-sm: 0 2px 8px rgba(0, 0, 0, 0.45), 0 0 24px rgba(43, 140, 255, 0.035),
+      0 20px 50px rgba(0, 0, 0, 0.5);
+    --sombra-md: 0 8px 24px rgba(0, 0, 0, 0.5), 0 0 40px rgba(43, 140, 255, 0.04),
+      0 30px 70px rgba(0, 0, 0, 0.6);
+    --sombra-accent: 0 0 0 1px rgba(56, 168, 255, 0.5), 0 0 22px rgba(43, 140, 255, 0.55),
+      0 8px 40px rgba(43, 140, 255, 0.4);
+  }
+}
+
+/* --- Superficies de cristal: desenfoque + borde de neón + halo (estático, se
+       ve aunque el movimiento esté desactivado) + filo superior luminoso --- */
+.tema-hud .tarjeta,
+.tema-hud .tabla-scroll,
+.tema-hud .modal-caja,
+.tema-hud .fila-coche,
+.tema-hud .fila-entidad {
+  backdrop-filter: var(--desenfoque);
+  -webkit-backdrop-filter: var(--desenfoque);
+  border: 1px solid color-mix(in srgb, var(--neon) 22%, transparent);
+  box-shadow: var(--sombra-sm),
+    0 0 0 1px color-mix(in srgb, var(--neon) 18%, transparent),
+    0 0 18px color-mix(in srgb, var(--neon) 15%, transparent),
+    0 0 44px color-mix(in srgb, var(--neon) 9%, transparent),
+    inset 0 1px 0 var(--brillo-borde);
+}
+
+/* Títulos con un resplandor de neón. */
+.tema-hud h1 {
+  text-shadow: 0 0 16px color-mix(in srgb, var(--neon) 14%, transparent);
+}
+.tema-hud .enlace-volver:hover {
+  text-shadow: 0 0 10px color-mix(in srgb, var(--neon) 17%, transparent);
+}
+
+/* Corchetes de esquina tipo HUD: la firma. Solo en las tarjetas grandes. */
+.tema-hud .tarjeta {
+  position: relative;
+}
+.tema-hud .tarjeta::before,
+.tema-hud .tarjeta::after {
+  content: '';
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+  border: 1.5px solid var(--brillo-borde);
+  opacity: 0.7;
+}
+.tema-hud .tarjeta::before {
+  top: 9px;
+  left: 9px;
+  border-right: 0;
+  border-bottom: 0;
+  border-top-left-radius: 6px;
+}
+.tema-hud .tarjeta::after {
+  bottom: 9px;
+  right: 9px;
+  border-left: 0;
+  border-top: 0;
+  border-bottom-right-radius: 6px;
+}
+
+/* Cifra HUD: monoespaciada, degradado azul→cian→magenta con bloom fuerte. */
+.tema-hud .precio-destacado strong {
+  font-family: ui-monospace, 'SF Mono', 'Cascadia Code', Consolas, monospace;
+  background: linear-gradient(135deg, var(--neon) 0%, var(--neon-cian) 50%, var(--neon-2) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 12px color-mix(in srgb, var(--neon) 8%, transparent));
+}
+.tema-hud .precio-destacado {
+  border-color: var(--border-suave);
+  box-shadow: var(--sombra-sm), inset 0 1px 0 var(--brillo-borde);
+}
+
+/* Totales de reparaciones: el total grande traía halo de acento + borde neón +
+   sombra que, sobre el fondo tormenta, quedaba excesivo. Se calma. */
+.tema-hud .barra-totales .stat-generado,
+.tema-hud .barra-totales .stat-destacado {
+  border-color: var(--border-suave);
+  background: radial-gradient(
+      120% 140% at 50% 0%,
+      color-mix(in srgb, var(--accent) 6%, transparent) 0%,
+      transparent 70%
+    ),
+    var(--superficie);
+  box-shadow: none;
+}
+
+/* Cifra del total grande: sólida en acento, sin el degradado con brillo blanco
+   que sobre el fondo tormenta parecía neón. */
+.tema-hud .barra-totales .stat-generado strong,
+.tema-hud .barra-totales .stat-destacado strong {
+  background: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  color: var(--accent);
+}
+
+/* Barra del título de sección: chispa amarilla que funde a azul, con neón. */
+.tema-hud legend {
+  color: var(--neon-cian);
+}
+.tema-hud legend::before {
+  background: linear-gradient(var(--chispa), var(--neon));
+  box-shadow: 0 0 6px var(--neon), 0 0 3px var(--chispa);
+}
+
+/* Estados y badges: contorno de neón (el color lo pone currentColor). */
+.tema-hud .estado-on,
+.tema-hud .etiqueta-pendiente,
+.tema-hud .badge,
+.tema-hud .badge-exito,
+.tema-hud .badge-alerta,
+.tema-hud .badge-error,
+.tema-hud .badge-info {
+  box-shadow: 0 0 9px color-mix(in srgb, currentColor 12%, transparent);
+}
+.tema-hud .estado-on::before,
+.tema-hud .etiqueta-pendiente::before,
+.tema-hud .badge::before {
+  box-shadow: 0 0 4px currentColor;
+}
+
+/* Foco de campo: halo azul de neón además del anillo. */
+.tema-hud input:focus-visible,
+.tema-hud select:focus-visible,
+.tema-hud textarea:focus-visible {
+  box-shadow: 0 0 0 4px var(--accent-bg),
+    0 0 14px color-mix(in srgb, var(--neon) 14%, transparent);
+}
+
+/* Botones primarios: bloom de neón que late lento (más del efecto de luz).
+   El :hover intensifica; prefers-reduced-motion detiene el latido globalmente. */
+.tema-hud button:not(.boton-secundario):not(.boton-peligro):not(.boton-enlace):not(.boton-icono-usuario):not(.menu-lateral-movil-disparador):not(:disabled),
+.tema-hud .boton {
+  animation: hud-latido 3.4s ease-in-out infinite;
+}
+
+.tema-hud button:not(.boton-secundario):not(.boton-peligro):not(.boton-enlace):not(.boton-icono-usuario):not(.menu-lateral-movil-disparador):hover:not(:disabled),
+.tema-hud .boton:hover {
+  box-shadow: 0 0 0 1px var(--accent-border),
+    0 0 32px color-mix(in srgb, var(--neon) 35%, transparent),
+    0 10px 46px color-mix(in srgb, var(--neon) 24%, transparent);
+}
+
+@keyframes hud-latido {
+  0%,
+  100% {
+    box-shadow: var(--sombra-accent);
+  }
+  50% {
+    box-shadow: 0 0 0 1px var(--accent-border),
+      0 0 32px color-mix(in srgb, var(--neon) 31%, transparent),
+      0 8px 46px color-mix(in srgb, var(--neon) 21%, transparent);
+  }
+}
+
+/* Filas y filo superior de neón al pasar por encima. */
+.tema-hud .fila-coche:hover,
+.tema-hud a.tarjeta-presupuesto:hover {
+  box-shadow: var(--sombra-md), 0 0 26px color-mix(in srgb, var(--neon) 30%, transparent),
+    inset 0 1px 0 var(--brillo-borde);
+}
+
+/* Botones secundarios (los más numerosos en la ficha): contorno de neón. */
+.tema-hud .boton-secundario {
+  border-color: var(--accent-border);
+  color: var(--text);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--neon) 14%, transparent),
+    0 0 16px color-mix(in srgb, var(--neon) 9%, transparent);
+}
+.tema-hud .boton-secundario:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: color-mix(in srgb, var(--neon) 8%, transparent);
+  box-shadow: 0 0 0 1px var(--accent),
+    0 0 24px color-mix(in srgb, var(--neon) 28%, transparent);
+}
+
+/* Botón de peligro: neón magenta. */
+.tema-hud .boton-peligro {
+  color: var(--neon-2);
+}
+.tema-hud .boton-peligro:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--neon-2) 12%, transparent);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--neon-2) 23%, transparent);
+}
+
+/* Campos: un filo de neón tenue para que todo el formulario respire cyberpunk. */
+.tema-hud input:not([type='checkbox']):not([type='radio']),
+.tema-hud select,
+.tema-hud textarea {
+  border-color: var(--accent-border);
+}
+
+/* --- Chrome compartido (sidebar, cabecera móvil, avatar) en modo neón mientras
+       la pantalla HUD está montada. Vive fuera de .tema-hud, así que se estiliza
+       por separado con azul de neón fijo. --- */
+body.hud .sidebar {
+  border-color: rgba(56, 168, 255, 0.24);
+  box-shadow: 0 0 0 1px rgba(43, 140, 255, 0.12), 0 0 28px rgba(43, 140, 255, 0.06);
+}
+
+/* Cabecera móvil sin "cajón": sin borde ni glow de silueta. Un fondo esmerilado
+   temático (se aclara/oscurece con el tema) tapa el contenido al hacer scroll por
+   debajo; el borde inferior se desvanece para que no lea como un rectángulo duro.
+   El único brillo vive en las letras del logotipo. */
+body.hud .menu-lateral-movil {
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
+  backdrop-filter: saturate(160%) blur(16px);
+  -webkit-backdrop-filter: saturate(160%) blur(16px);
+  border: none;
+  box-shadow: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent);
+  mask-image: linear-gradient(to bottom, #000 78%, transparent);
+}
+
+body.hud .sidebar-logo,
+body.hud .disparador-texto {
+  background: linear-gradient(120deg, #6bc2ff 0%, #22e0e0 60%, #ff2e97 120%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 12px rgba(43, 140, 255, 0.22));
+}
+
+/* Disparador del menú móvil: solo el logotipo "HailTrack" centrado hace de botón. */
+.disparador-texto {
+  font-size: 47px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+  transition: filter 0.15s ease;
+}
+.menu-lateral-movil-disparador:hover .disparador-texto,
+.menu-lateral-movil-disparador:focus-visible .disparador-texto {
+  filter: drop-shadow(0 0 16px rgba(43, 140, 255, 0.4));
+}
+
+body.hud .sidebar-etiqueta-seccion {
+  color: #22e0e0;
+  text-shadow: 0 0 8px rgba(34, 224, 224, 0.16);
+}
+
+body.hud .sidebar-item:hover {
+  background: rgba(43, 140, 255, 0.07);
+  box-shadow: 0 0 12px rgba(43, 140, 255, 0.08);
+}
+
+body.hud .sidebar-item.activo {
+  background: linear-gradient(100deg, rgba(43, 140, 255, 0.16), rgba(43, 140, 255, 0.03));
+  color: #6bc2ff;
+  box-shadow: inset 0 0 0 1px rgba(56, 168, 255, 0.24), 0 0 14px rgba(43, 140, 255, 0.12);
+  text-shadow: 0 0 10px rgba(43, 140, 255, 0.22);
+}
+
+body.hud .boton-icono-usuario {
+  background: linear-gradient(135deg, #2b8cff, #22e0e0);
+  color: #02121f;
+  box-shadow: 0 0 0 1px rgba(56, 168, 255, 0.28), 0 0 24px rgba(43, 140, 255, 0.33);
+}
+
+/* Todo lo que sea acento/azul, con resplandor. */
+.tema-hud .boton-enlace,
+.tema-hud .asterisco-requerido,
+.tema-hud .etiqueta-galeria,
+.tema-hud .grupo-paneles h3,
+.tema-hud .badge-info,
+.tema-hud .total-clickeable:hover {
+  text-shadow: 0 0 10px color-mix(in srgb, var(--neon) 17%, transparent);
+}
+
+.tema-hud .precio-destacado span:first-child,
+.tema-hud .precio-destacado strong {
+  text-shadow: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

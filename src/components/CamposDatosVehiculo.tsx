@@ -113,17 +113,7 @@ export function CamposDatosVehiculo({
         <legend>Datos generales</legend>
 
         <div className="grid-campos grid-cabecera">
-          <div className="campo-campana">
-            <SelectorCampana valor={datos.campana} onCambiar={(nombre) => actualizar('campana', nombre)} />
-            {!soloLectura && (
-              <AvisoCampana
-                campanaElegida={datos.campana}
-                cliente={clienteEntidad}
-                empresa={empresaEntidad}
-                onActualizado={recargarEntidades}
-              />
-            )}
-          </div>
+          <SelectorCampana valor={datos.campana} onCambiar={(nombre) => actualizar('campana', nombre)} />
 
           <label>
             Tipo de trabajo
@@ -184,6 +174,15 @@ export function CamposDatosVehiculo({
           )}
 
           {extraDatosGenerales}
+
+          {!soloLectura && (
+            <AvisoCampana
+              campanaElegida={datos.campana}
+              cliente={clienteEntidad}
+              empresa={empresaEntidad}
+              onActualizado={recargarEntidades}
+            />
+          )}
         </div>
       </fieldset>
 

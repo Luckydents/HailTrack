@@ -30,7 +30,11 @@ export function AdjuntosPendientes({ adjuntos, onAgregar, onEliminar }: Props) {
             <li key={a.id} className="adjunto">
               {a.archivo.type === 'application/pdf' ? (
                 <a href={a.previewUrl} target="_blank" rel="noreferrer">
-                  📄 Ver PDF
+                  <svg className="icono-inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z" />
+                    <path d="M14 2v5h5" />
+                  </svg>{' '}
+                  Ver PDF
                 </a>
               ) : (
                 <a href={a.previewUrl} target="_blank" rel="noreferrer">
