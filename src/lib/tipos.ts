@@ -26,6 +26,7 @@ export interface Profile {
   mostrar_nombre_comercial: boolean
   empresa_id: string | null
   datos_fiscales: DatosFiscales | null
+  prefijo_presupuesto: string | null
   telefono: string | null
   persona_contacto: string | null
   logo_url: string | null
