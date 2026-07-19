@@ -23,6 +23,7 @@ import { PdfPreviewModal } from '../components/PdfPreviewModal'
 import { GaleriaAdjuntos } from '../components/GaleriaAdjuntos'
 import { Modal } from '../components/Modal'
 import { reparacionVacia, type ReparacionFormulario, type Entidad, type Presupuesto, type PresupuestoLinea, type Vehiculo } from '../lib/tipos'
+import { EsquemaCoche } from '../components/EsquemaCoche'
 import { etiquetaIntensidad, etiquetaDesmontaje } from '../lib/precioGolpes'
 
 export function FichaPresupuesto() {
@@ -496,6 +497,7 @@ export function FichaPresupuesto() {
         <fieldset>
           <legend>Presupuesto</legend>
           {creadoPor && <p className="nota-campo">Creado por {creadoPor}</p>}
+          <EsquemaCoche lineas={lineas} />
           {lineas.length === 0 ? (
             <p className="nota-campo">No se ha añadido ningún daño.</p>
           ) : (

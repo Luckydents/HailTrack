@@ -9,7 +9,13 @@ import { formatearEuros } from './calculo'
 import { etiquetaDesmontaje, precioDesmontaje, type DesmontajeNivel } from './precioGolpes'
 import { urlFirmada } from './storage'
 import { reducirADataUrl } from './imagenes'
-import { etiquetaEstadoPieza } from './estadoPieza'
+import {
+  etiquetaEstadoPieza,
+  agregarPorPanel,
+  ESTADO_PIEZA_COLOR,
+  ESTADO_PIEZA_ETIQUETA,
+  type EstadoPieza,
+} from './estadoPieza'
 import type {
   Vehiculo,
   Entidad,
@@ -105,6 +111,84 @@ function desmontajeConPrecio(desmontaje: string | null): string {
   if (!desmontaje || desmontaje === 'ninguno') return ''
   const precio = precioDesmontaje(desmontaje as DesmontajeNivel)
   return `${etiquetaDesmontaje(desmontaje)} (${formatearEuros(precio)})`
+}
+
+// Posición aproximada de cada panel en la vista cenital (mismas coordenadas que
+// el componente EsquemaCoche, viewBox 220x340).
+const POS_PANEL: Record<string, { x: number; y: number }> = {
+  'Parachoques delantero': { x: 110, y: 24 },
+  Capó: { x: 110, y: 70 },
+  'Aleta delantera izquierda': { x: 48, y: 78 },
+  'Aleta delantera derecha': { x: 172, y: 78 },
+  'Montante izquierdo': { x: 44, y: 120 },
+  'Montante derecho': { x: 176, y: 120 },
+  'Techo solar': { x: 110, y: 120 },
+  Techo: { x: 110, y: 160 },
+  'Puerta delantera izquierda': { x: 44, y: 150 },
+  'Puerta delantera derecha': { x: 176, y: 150 },
+  'Puerta trasera izquierda': { x: 44, y: 190 },
+  'Puerta trasera derecha': { x: 176, y: 190 },
+  'Puerta corredera izquierda': { x: 44, y: 170 },
+  'Puerta corredera derecha': { x: 176, y: 170 },
+  'Panel lateral izquierdo': { x: 44, y: 215 },
+  'Panel lateral derecho': { x: 176, y: 215 },
+  'Aleta trasera izquierda': { x: 48, y: 235 },
+  'Aleta trasera derecha': { x: 172, y: 235 },
+  'Maletero alto': { x: 110, y: 250 },
+  Maletero: { x: 110, y: 285 },
+  'Parachoques posterior': { x: 110, y: 316 },
+}
+
+function hexARgb(hex: string): [number, number, number] {
+  const h = hex.replace('#', '')
+  return [
+    parseInt(h.slice(0, 2), 16),
+    parseInt(h.slice(2, 4), 16),
+    parseInt(h.slice(4, 6), 16),
+  ]
+}
+
+// Dibuja el esquema del coche con un indicador de color por pieza dañada y el
+// número de impactos. Devuelve la nueva posición vertical.
+function dibujarEsquemaCoche(doc: jsPDF, lineas: PresupuestoLinea[], x: number, y: number): number {
+  const agregados = agregarPorPanel(lineas)
+  if (agregados.length === 0) return y
+
+  const s = 0.17 // escala viewBox (220x340) -> mm
+  const ox = x
+  const oy = y
+  // Carrocería (vista cenital).
+  doc.setDrawColor(180, 180, 190)
+  doc.setLineWidth(0.3)
+  doc.roundedRect(ox + 30 * s, oy + 14 * s, 160 * s, 312 * s, 46 * s, 46 * s, 'S')
+
+  for (const ag of agregados) {
+    const pos = POS_PANEL[ag.panel]
+    if (!pos) continue
+    const [r, g, b] = hexARgb(ESTADO_PIEZA_COLOR[ag.estado])
+    doc.setFillColor(r, g, b)
+    doc.circle(ox + pos.x * s, oy + pos.y * s, 2.1, 'F')
+    doc.setTextColor(20, 20, 25)
+    doc.setFontSize(6)
+    doc.text(String(ag.impactos), ox + pos.x * s, oy + pos.y * s + 0.9, { align: 'center' })
+  }
+
+  // Leyenda a la derecha del coche.
+  const leyenda: EstadoPieza[] = ['salvar', 'rsv', 'ptp', 'cambio']
+  let ly = oy + 6
+  const lx = ox + 160 * s + 10
+  doc.setFontSize(7)
+  for (const e of leyenda) {
+    const [r, g, b] = hexARgb(ESTADO_PIEZA_COLOR[e])
+    doc.setFillColor(r, g, b)
+    doc.circle(lx, ly - 1, 1.4, 'F')
+    doc.setTextColor(TEXTO[0], TEXTO[1], TEXTO[2])
+    doc.text(ESTADO_PIEZA_ETIQUETA[e], lx + 3, ly)
+    ly += 5
+  }
+
+  doc.setTextColor(TEXTO[0], TEXTO[1], TEXTO[2])
+  return oy + 312 * s + 4
 }
 
 function etiquetaTamano(tamano: string | null): string {
@@ -274,6 +358,11 @@ async function construirPresupuestoPdf(
 
   const esGranizo = presupuesto.tipo_trabajo === 'Granizo'
   const esOtrosServicios = presupuesto.tipo_trabajo === 'Otros servicios'
+
+  // Esquema del coche con los daños por pieza (no aplica a "Otros servicios").
+  if (!esOtrosServicios) {
+    y = dibujarEsquemaCoche(doc, lineas, margen, y)
+  }
 
   const modoComision = presupuesto.comision_pieza_modo
 

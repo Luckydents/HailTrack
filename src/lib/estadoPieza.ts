@@ -31,3 +31,33 @@ export function estadoPieza(l: PresupuestoLinea): EstadoPieza {
 export function etiquetaEstadoPieza(l: PresupuestoLinea): string {
   return ESTADO_PIEZA_ETIQUETA[estadoPieza(l)]
 }
+
+const PRIORIDAD_ESTADO: Record<EstadoPieza, number> = { salvar: 0, rsv: 1, ptp: 2, cambio: 3 }
+
+export function impactosDeLinea(l: PresupuestoLinea): number {
+  const granizo = (l.golpes_s ?? 0) + (l.golpes_m ?? 0) + (l.golpes_l ?? 0) + (l.golpes_xl ?? 0)
+  return granizo > 0 ? granizo : 1
+}
+
+export interface AgregadoPanel {
+  panel: string
+  impactos: number
+  estado: EstadoPieza
+}
+
+// Agrupa las líneas por panel, sumando impactos y quedándose con el estado más
+// grave (cambio > ptp > rsv > salvar). Se usa en el esquema del coche.
+export function agregarPorPanel(lineas: PresupuestoLinea[]): AgregadoPanel[] {
+  const mapa = new Map<string, AgregadoPanel>()
+  for (const l of lineas) {
+    const est = estadoPieza(l)
+    const prev = mapa.get(l.panel)
+    if (prev) {
+      prev.impactos += impactosDeLinea(l)
+      if (PRIORIDAD_ESTADO[est] > PRIORIDAD_ESTADO[prev.estado]) prev.estado = est
+    } else {
+      mapa.set(l.panel, { panel: l.panel, impactos: impactosDeLinea(l), estado: est })
+    }
+  }
+  return [...mapa.values()]
+}
