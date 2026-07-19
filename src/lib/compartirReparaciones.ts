@@ -6,7 +6,7 @@
 import { supabase } from './supabaseClient'
 import { archivoPresupuestoPdf } from './exportarPresupuestoPdf'
 import { entidadDesdeSnapshot } from './snapshotPrueba'
-import { urlFirmada } from './storage'
+import { subirArchivo, urlFirmada } from './storage'
 import type {
   ReparacionPlana,
   Entidad,
@@ -45,7 +45,9 @@ export async function generarPdfsDeReparaciones(
     const presupuesto = presupuestoPorId.get(coche.presupuesto_id)
     if (!presupuesto) continue
     const clienteVivo = coche.cliente_id ? clientePorId.get(coche.cliente_id) ?? null : null
-    const cliente = clienteVivo ?? entidadDesdeSnapshot(presupuesto.cliente_snapshot)
+    // Para la prueba se usa el cliente CONGELADO (snapshot), como al crear el
+    // presupuesto; solo si no hay snapshot (presupuestos antiguos) se cae al vivo.
+    const cliente = entidadDesdeSnapshot(presupuesto.cliente_snapshot) ?? clienteVivo
     // Preferir el PDF guardado (prueba inmutable). Cualquier fallo —ruta vacía,
     // respuesta no-ok, o error de red en fetch— cae a regenerar del snapshot, sin
     // abortar el resto de reparaciones.
@@ -65,6 +67,10 @@ export async function generarPdfsDeReparaciones(
       }
     }
     if (!archivo) {
+      // Falta pdf_path (presupuesto editado o creado sin PDF): es una regeneración
+      // real, no un fallo transitorio de descarga. Distinguirlo para poder curar
+      // la prueba persistiéndola de nuevo.
+      const faltaPrueba = !presupuesto.pdf_path
       archivo = await archivoPresupuestoPdf(
         presupuesto,
         lineasPorPresupuesto.get(presupuesto.id) ?? [],
@@ -73,6 +79,18 @@ export async function generarPdfsDeReparaciones(
         perfil,
         false
       )
+      // Reponer la prueba inmutable: si el presupuesto no tenía PDF (p.ej. tras
+      // editar los daños), guardar el recién regenerado como nueva prueba. No
+      // bloquea el compartir si el guardado falla.
+      if (faltaPrueba) {
+        try {
+          const ruta = await subirArchivo(`presupuestos/${presupuesto.id}.pdf`, archivo)
+          await supabase.from('presupuestos').update({ pdf_path: ruta }).eq('id', presupuesto.id)
+          presupuesto.pdf_path = ruta
+        } catch (e) {
+          console.error('No se pudo reponer el PDF de prueba', e)
+        }
+      }
     }
     archivos.push(archivo)
   }
