@@ -106,7 +106,7 @@ export function Vehiculos() {
         {resultados.map((v) => {
           const abierto = abiertoId === v.id
           return (
-            <li key={v.id} className="tarjeta">
+            <li key={v.id} className="tarjeta tarjeta-vehiculo">
               <button
                 type="button"
                 className="fila-entidad boton-plano"

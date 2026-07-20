@@ -156,26 +156,19 @@ export function Facturas() {
 
       <ul className="lista-entidades">
         {filtradas.map((f) => (
-          <li key={f.id} className="tarjeta fila-entidad">
-            <div className="fila-entidad-info">
-              <strong>{f.numero}</strong>
-              <span className="nota-campo">
-                {[f.cliente_nombre, new Date(f.fecha).toLocaleDateString('es-ES')]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </span>
-              <span className={claseBadge(f.estado)}>{ETIQUETA_ESTADO[f.estado]}</span>
-            </div>
-            <div className="fila-entidad-acciones">
+          <li key={f.id} className="tarjeta tarjeta-vehiculo">
+            <button type="button" className="fila-entidad boton-plano" onClick={() => setDetalle(f)}>
+              <div className="fila-entidad-info">
+                <strong>{f.numero}</strong>
+                <span className="nota-campo">
+                  {[f.cliente_nombre, new Date(f.fecha).toLocaleDateString('es-ES')]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
+                <span className={claseBadge(f.estado)}>{ETIQUETA_ESTADO[f.estado]}</span>
+              </div>
               <strong>{formatearEuros(f.total)}</strong>
-              <button
-                type="button"
-                className="boton-secundario boton-pequeno"
-                onClick={() => setDetalle(f)}
-              >
-                Ver
-              </button>
-            </div>
+            </button>
           </li>
         ))}
       </ul>
@@ -518,6 +511,7 @@ function DetalleFacturaModal({
   onDescargar: () => void
 }) {
   const [presupuestos, setPresupuestos] = useState<{ id: string; num: string }[]>([])
+  const [lineas, setLineas] = useState<FacturaLineaPdf[]>([])
   const [avisoEnviar, setAvisoEnviar] = useState(false)
 
   useEffect(() => {
@@ -532,16 +526,58 @@ function DetalleFacturaModal({
           )
         )
       )
+    supabase
+      .from('factura_lineas')
+      .select('concepto, cantidad, precio_unitario, subtotal')
+      .eq('factura_id', factura.id)
+      .then(({ data }) => setLineas((data ?? []) as FacturaLineaPdf[]))
   }, [factura.id])
 
   return (
     <Modal titulo={`Factura ${factura.numero}`} onCerrar={onCerrar}>
-      <div className="formulario-ficha">
-        <p>
-          <strong>{formatearEuros(factura.total)}</strong> ·{' '}
-          {new Date(factura.fecha).toLocaleDateString('es-ES')}
+      <div className="formulario-ficha factura-digital">
+        <p className="nota-campo">{new Date(factura.fecha).toLocaleDateString('es-ES')}</p>
+        {factura.cliente_nombre && (
+          <p>
+            <strong>Cliente:</strong> {factura.cliente_nombre}
+          </p>
+        )}
+
+        <div className="tabla-scroll">
+          <table className="tabla-empresas">
+            <thead>
+              <tr>
+                <th>Concepto</th>
+                <th>Cantidad</th>
+                <th>Precio</th>
+                <th>Subtotal</th>
+              </tr>
+            </thead>
+            <tbody>
+              {lineas.map((l, i) => (
+                <tr key={i}>
+                  <td>{l.concepto}</td>
+                  <td>{l.cantidad}</td>
+                  <td>{formatearEuros(l.precio_unitario)}</td>
+                  <td>{formatearEuros(l.subtotal)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <p className="nota-campo">Base: {formatearEuros(factura.total_base)}</p>
+        <p className="nota-campo">
+          Impuestos ({factura.impuestos_pct}%):{' '}
+          {formatearEuros(factura.total - factura.total_base)}
         </p>
-        {factura.cliente_nombre && <p className="nota-campo">Cliente: {factura.cliente_nombre}</p>}
+        <p>
+          <strong>TOTAL: {formatearEuros(factura.total)}</strong>
+        </p>
+        {factura.cuenta_bancaria && (
+          <p className="nota-campo">Cuenta: {factura.cuenta_bancaria}</p>
+        )}
+        {factura.notas && <p className="nota-campo">{factura.notas}</p>}
 
         <label>
           Estado
