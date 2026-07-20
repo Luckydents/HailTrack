@@ -243,6 +243,8 @@ export interface ColaboracionConContraparte {
   contraparte_rol: Rol
   contraparte_telefono: string | null
   contraparte_persona_contacto: string | null
+  // Solo para técnicos: si la empresa le deja editar sus presupuestos asignados.
+  puede_editar_presupuestos: boolean
 }
 
 export type CategoriaAdjunto = 'lateral_izquierdo' | 'lateral_derecho'

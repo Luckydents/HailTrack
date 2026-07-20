@@ -94,6 +94,16 @@ export function PanelColaboraciones({
     await cargar()
   }
 
+  async function cambiarPermisoEditar(c: ColaboracionConContraparte, puede: boolean) {
+    setProcesandoId(c.id)
+    await supabase.rpc('colaboracion_permitir_editar_presupuestos', {
+      p_colaboracion_id: c.id,
+      p_puede: puede,
+    })
+    setProcesandoId(null)
+    await cargar()
+  }
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     setErrorForm(null)
@@ -195,6 +205,19 @@ export function PanelColaboraciones({
                       >
                         {ETIQUETAS_ESTADO[c.estado]}
                       </span>
+                      {c.estado === 'confirmada' &&
+                        !c.soy_invitado &&
+                        c.contraparte_rol === 'tecnico' && (
+                          <label className="etiqueta-checkbox">
+                            <input
+                              type="checkbox"
+                              checked={c.puede_editar_presupuestos}
+                              disabled={procesandoId === c.id}
+                              onChange={(e) => cambiarPermisoEditar(c, e.target.checked)}
+                            />
+                            Puede editar mis presupuestos asignados
+                          </label>
+                        )}
                     </div>
                   </div>
                   <div className="fila-entidad-acciones">
