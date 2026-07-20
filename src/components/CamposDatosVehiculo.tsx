@@ -238,6 +238,7 @@ export function CamposDatosVehiculo({
             País
             <select
               name="pais"
+              className="select-pais"
               value={datos.pais ?? ''}
               onChange={(e) => actualizar('pais', e.target.value)}
             >

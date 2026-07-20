@@ -2726,13 +2726,15 @@ body.hud .boton-icono-usuario {
 .matricula-casillas {
   display: flex;
   align-items: center;
-  gap: 0.25rem;
-  flex-wrap: wrap;
+  gap: 0.2rem;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding-bottom: 2px;
 }
 .matricula-casillas .matricula-casilla {
-  width: 2.2rem !important;
-  min-width: 2.2rem;
-  flex: 0 0 auto;
+  width: auto !important;
+  min-width: 1.25rem;
+  flex: 0 1 2.1rem;
   text-align: center;
   text-transform: uppercase;
   font-weight: 600;
@@ -2742,4 +2744,8 @@ body.hud .boton-icono-usuario {
   color: rgba(255, 255, 255, 0.6);
   padding: 0 0.15rem;
   min-width: 0.4rem;
+}
+/* País: selector compacto, no necesita ocupar toda la celda. */
+select.select-pais {
+  max-width: 11rem;
 }

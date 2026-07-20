@@ -290,6 +290,9 @@ export function FichaReparacion() {
       empresa_id: presupuestoVinculado.empresa_id,
       campana: presupuestoVinculado.campana,
       empresa_colaboradora_id: presupuestoVinculado.empresa_colaboradora_id,
+      tecnico_colaborador_id: presupuestoVinculado.tecnico_colaborador_id,
+      segundo_tecnico_id: presupuestoVinculado.segundo_tecnico_id,
+      segundo_tecnico_desmontador: presupuestoVinculado.segundo_tecnico_desmontador,
       tipo_trabajo: presupuestoVinculado.tipo_trabajo,
       comision_tecnico_pct: presupuestoVinculado.comision_tecnico_pct,
       comision_empresa_pct: presupuestoVinculado.comision_empresa_pct,
@@ -702,13 +705,6 @@ export function FichaReparacion() {
         {(
           <fieldset disabled={soloLectura}>
             <legend>Colaboración</legend>
-            <SelectorColaboradora
-              valor={datos.tecnico_colaborador_id}
-              onCambiar={(id) => actualizar('tecnico_colaborador_id', id)}
-              rolFiltro="tecnico"
-              etiqueta="Técnico colaborador (opcional)"
-              vacio="Sin técnico colaborador"
-            />
             <fieldset disabled={datosBloqueados} className="fieldset-plano">
               <SelectorColaboradora
                 valor={datos.empresa_colaboradora_id}
@@ -718,44 +714,9 @@ export function FichaReparacion() {
                 vacio="Sin empresa colaboradora"
               />
             </fieldset>
-            <SelectorColaboradora
-              valor={datos.segundo_tecnico_id}
-              onCambiar={(id) => actualizar('segundo_tecnico_id', id)}
-              rolFiltro="tecnico"
-              etiqueta="Segundo técnico (opcional)"
-              vacio="Sin segundo técnico"
-            />
-            {datos.segundo_tecnico_id && (
-              <>
-                <label>
-                  Reparto entre los dos técnicos
-                  <select
-                    value={datos.modo_dos_tecnicos ?? '50_50'}
-                    onChange={(e) =>
-                      actualizar('modo_dos_tecnicos', e.target.value as '50_50' | 'tecnico_desmontador')
-                    }
-                  >
-                    <option value="50_50">50 / 50 (trabajan a medias)</option>
-                    <option value="tecnico_desmontador">Técnico + Desmontador</option>
-                  </select>
-                </label>
-                {datos.modo_dos_tecnicos === 'tecnico_desmontador' && (
-                  <label>
-                    % del desmontaje para el desmontador
-                    <input
-                      type="number"
-                      min={0}
-                      max={100}
-                      value={datos.desmontador_desmontaje_pct}
-                      onChange={(e) =>
-                        actualizar('desmontador_desmontaje_pct', Number(e.target.value))
-                      }
-                      onFocus={(e) => e.target.select()}
-                    />
-                  </label>
-                )}
-              </>
-            )}
+            <p className="nota-campo">
+              Los técnicos colaboradores se asignan en el presupuesto.
+            </p>
             <SelectorPerito
               valor={datos.perito_usuario_id}
               onCambiar={(id) => actualizar('perito_usuario_id', id)}

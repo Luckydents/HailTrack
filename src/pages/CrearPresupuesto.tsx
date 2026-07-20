@@ -91,6 +91,11 @@ export function CrearPresupuesto() {
   // llega de forma asíncrona). En cuanto se edita, manda lo que ponga aquí.
   const [tarifaElegida, setTarifaElegida] = useState<number | null>(null)
   const [colaboradoraId, setColaboradoraId] = useState<string | null>(null)
+  // Técnicos colaboradores asignados al presupuesto (les da acceso de lectura).
+  // La reparación los hereda. El segundo puede además hacer de desmontador.
+  const [tecnicoColaboradorId, setTecnicoColaboradorId] = useState<string | null>(null)
+  const [segundoTecnicoId, setSegundoTecnicoId] = useState<string | null>(null)
+  const [segundoTecnicoDesmontador, setSegundoTecnicoDesmontador] = useState(false)
   // Comisión (%) de cada empresa colaboradora (contraparte_id → comisión), para
   // autorrellenar la parte de la empresa en el reparto.
   const [comisionColaboradoras, setComisionColaboradoras] = useState<Map<string, number>>(new Map())
@@ -402,6 +407,9 @@ export function CrearPresupuesto() {
         descuento_pct: descuentoPct,
         total_facturar: totalFacturar,
         empresa_colaboradora_id: colaboradoraId,
+        tecnico_colaborador_id: tecnicoColaboradorId,
+        segundo_tecnico_id: segundoTecnicoId,
+        segundo_tecnico_desmontador: segundoTecnicoDesmontador,
         comision_tecnico_pct: comisionTecnicoPct,
         comision_empresa_pct: comisionEmpresaPct,
         comision_taller_pct: comisionTallerPct,
@@ -624,6 +632,33 @@ export function CrearPresupuesto() {
                     actualizar('cliente_id', null)
                   }}
                 />
+                <SelectorColaboradora
+                  valor={tecnicoColaboradorId}
+                  onCambiar={setTecnicoColaboradorId}
+                  rolFiltro="tecnico"
+                  etiqueta="Técnico colaborador (opcional)"
+                  vacio="Sin técnico colaborador"
+                />
+                <SelectorColaboradora
+                  valor={segundoTecnicoId}
+                  onCambiar={(id) => {
+                    setSegundoTecnicoId(id)
+                    if (!id) setSegundoTecnicoDesmontador(false)
+                  }}
+                  rolFiltro="tecnico"
+                  etiqueta="Segundo técnico colaborador (opcional)"
+                  vacio="Sin segundo técnico"
+                />
+                {segundoTecnicoId && (
+                  <label className="etiqueta-checkbox">
+                    <input
+                      type="checkbox"
+                      checked={segundoTecnicoDesmontador}
+                      onChange={(e) => setSegundoTecnicoDesmontador(e.target.checked)}
+                    />
+                    El segundo técnico hace de desmontador
+                  </label>
+                )}
                 {esGranizo && (
                   <label>
                     Precio por hora (€)
