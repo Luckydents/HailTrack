@@ -5,20 +5,47 @@
 //   marca must_change_password, crea la colaboración, intenta enviar email (best
 //   effort) y DEVUELVE la contraseña temporal para mostrarla en pantalla.
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
-import { createClient } from 'jsr:@supabase/supabase-js@2'
+import { createClient, type SupabaseClient } from 'jsr:@supabase/supabase-js@2'
+import { z } from 'npm:zod@3'
 
 const APP_URL = 'https://hailtrack.vercel.app'
-const cors = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+const ORIGENES_PERMITIDOS = new Set([APP_URL, 'http://localhost:5173'])
+
+function corsHeaders(req: Request) {
+  const origin = req.headers.get('Origin') ?? ''
+  const allow = ORIGENES_PERMITIDOS.has(origin) ? origin : APP_URL
+  return {
+    'Access-Control-Allow-Origin': allow,
+    'Access-Control-Allow-Headers': 'authorization, content-type',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    Vary: 'Origin',
+  }
 }
-function json(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...cors, 'Content-Type': 'application/json' },
-  })
+
+const bodySchema = z.object({
+  email: z.string().email().max(200),
+  nombre: z.string().max(120).optional(),
+})
+
+async function consumirRateLimit(
+  admin: SupabaseClient,
+  clave: string,
+  max: number,
+  ventanaSeg: number
+): Promise<boolean> {
+  try {
+    const { data, error } = await admin.rpc('consumir_rate_limit', {
+      p_clave: clave,
+      p_max: max,
+      p_ventana_seg: ventanaSeg,
+    })
+    if (error) return true
+    return data === true
+  } catch {
+    return true
+  }
 }
+
 function contrasenaTemporal(): string {
   // 12 chars alfanuméricos + símbolo, suficiente para una temporal.
   const base = crypto.randomUUID().replace(/-/g, '').slice(0, 10)
@@ -26,6 +53,13 @@ function contrasenaTemporal(): string {
 }
 
 Deno.serve(async (req) => {
+  const cors = corsHeaders(req)
+  const json = (body: unknown, status = 200, extra: Record<string, string> = {}) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { ...cors, 'Content-Type': 'application/json', ...extra },
+    })
+
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
 
   const url = Deno.env.get('SUPABASE_URL')!
@@ -34,21 +68,44 @@ Deno.serve(async (req) => {
 
   const authHeader = req.headers.get('Authorization') ?? ''
   const asCaller = createClient(url, anon, { global: { headers: { Authorization: authHeader } } })
-  const { data: { user: caller } } = await asCaller.auth.getUser()
+  const {
+    data: { user: caller },
+  } = await asCaller.auth.getUser()
   if (!caller) return json({ error: 'No autenticado' }, 401)
 
   const admin = createClient(url, serviceKey)
   const { data: callerProfile } = await admin
-    .from('profiles').select('rol').eq('id', caller.id).single()
+    .from('profiles')
+    .select('rol')
+    .eq('id', caller.id)
+    .single()
   if (!callerProfile || !['tecnico', 'empresa', 'admin'].includes(callerProfile.rol)) {
     return json({ error: 'Solo un técnico o una empresa pueden dar de alta peritos.' }, 403)
   }
 
-  let body: { email?: string; nombre?: string }
-  try { body = await req.json() } catch { return json({ error: 'Cuerpo inválido' }, 400) }
-  const email = (body.email ?? '').trim().toLowerCase()
-  const nombre = (body.nombre ?? '').trim() || null
-  if (!email || !email.includes('@')) return json({ error: 'Email no válido' }, 400)
+  // Rate limit por usuario (10 altas / 15 min).
+  const permitido = await consumirRateLimit(admin, `invitar-perito:${caller.id}`, 10, 15 * 60)
+  if (!permitido) {
+    console.warn('[invitar-perito] rate limit superado', { caller: caller.id })
+    return json({ error: 'Demasiadas altas de perito, prueba en unos minutos.' }, 429)
+  }
+
+  let crudo: unknown
+  try {
+    crudo = await req.json()
+  } catch {
+    return json({ error: 'Cuerpo inválido' }, 400)
+  }
+  const parsed = bodySchema.safeParse(crudo)
+  if (!parsed.success) {
+    console.warn('[invitar-perito] input rechazado', {
+      caller: caller.id,
+      motivos: parsed.error.issues.map((i) => `${i.path.join('.')}:${i.code}`),
+    })
+    return json({ error: 'Datos no válidos' }, 400)
+  }
+  const email = parsed.data.email.trim().toLowerCase()
+  const nombre = (parsed.data.nombre ?? '').trim() || null
 
   async function crearColaboracion(peritoId: string, estado: 'confirmada' | 'pendiente') {
     // Upsert; si ya existía (p. ej. una rechazada), se reabre con el estado indicado.
@@ -98,7 +155,12 @@ Deno.serve(async (req) => {
   // Email best-effort (no bloquea; puede fallar si Auth no tiene SMTP).
   try {
     await admin.auth.admin.inviteUserByEmail(email, { redirectTo: `${APP_URL}/cambiar-contrasena` })
-  } catch (_) { /* ignorado */ }
+  } catch (_) {
+    /* ignorado */
+  }
 
-  return json({ estado: 'creado', email, password_temporal: password })
+  // La contraseña temporal viaja en el cuerpo: no cachear esta respuesta.
+  return json({ estado: 'creado', email, password_temporal: password }, 200, {
+    'Cache-Control': 'no-store',
+  })
 })

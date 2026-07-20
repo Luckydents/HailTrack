@@ -5,24 +5,56 @@
 //   catálogo si se indica, enlaza clientes.usuario_id y le envía un email de
 //   invitación para que fije su contraseña. Añadido directo (sin aceptación).
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
-import { createClient } from 'jsr:@supabase/supabase-js@2'
+import { createClient, type SupabaseClient } from 'jsr:@supabase/supabase-js@2'
+import { z } from 'npm:zod@3'
 
 const APP_URL = 'https://hailtrack.vercel.app'
+const ORIGENES_PERMITIDOS = new Set([APP_URL, 'http://localhost:5173'])
 
-const cors = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+function corsHeaders(req: Request) {
+  const origin = req.headers.get('Origin') ?? ''
+  const allow = ORIGENES_PERMITIDOS.has(origin) ? origin : APP_URL
+  return {
+    'Access-Control-Allow-Origin': allow,
+    'Access-Control-Allow-Headers': 'authorization, content-type',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    Vary: 'Origin',
+  }
 }
 
-function json(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...cors, 'Content-Type': 'application/json' },
-  })
+const bodySchema = z.object({
+  email: z.string().email().max(200),
+  catalogoClienteId: z.string().uuid().nullable().optional(),
+})
+
+// Rate limit basado en Postgres (RPC consumir_rate_limit). Fail-open.
+async function consumirRateLimit(
+  admin: SupabaseClient,
+  clave: string,
+  max: number,
+  ventanaSeg: number
+): Promise<boolean> {
+  try {
+    const { data, error } = await admin.rpc('consumir_rate_limit', {
+      p_clave: clave,
+      p_max: max,
+      p_ventana_seg: ventanaSeg,
+    })
+    if (error) return true
+    return data === true
+  } catch {
+    return true
+  }
 }
 
 Deno.serve(async (req) => {
+  const cors = corsHeaders(req)
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { ...cors, 'Content-Type': 'application/json' },
+    })
+
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
 
   const url = Deno.env.get('SUPABASE_URL')!
@@ -48,15 +80,29 @@ Deno.serve(async (req) => {
     return json({ error: 'Solo un técnico o una empresa pueden invitar clientes.' }, 403)
   }
 
-  let body: { email?: string; catalogoClienteId?: string | null }
+  // Rate limit por usuario (10 invitaciones / 15 min).
+  const permitido = await consumirRateLimit(admin, `invitar-cliente:${caller.id}`, 10, 15 * 60)
+  if (!permitido) {
+    console.warn('[invitar-cliente] rate limit superado', { caller: caller.id })
+    return json({ error: 'Demasiadas invitaciones, prueba en unos minutos.' }, 429)
+  }
+
+  let crudo: unknown
   try {
-    body = await req.json()
+    crudo = await req.json()
   } catch {
     return json({ error: 'Cuerpo inválido' }, 400)
   }
-  const email = (body.email ?? '').trim().toLowerCase()
-  const catalogoClienteId = body.catalogoClienteId ?? null
-  if (!email || !email.includes('@')) return json({ error: 'Email no válido' }, 400)
+  const parsed = bodySchema.safeParse(crudo)
+  if (!parsed.success) {
+    console.warn('[invitar-cliente] input rechazado', {
+      caller: caller.id,
+      motivos: parsed.error.issues.map((i) => `${i.path.join('.')}:${i.code}`),
+    })
+    return json({ error: 'Datos no válidos' }, 400)
+  }
+  const email = parsed.data.email.trim().toLowerCase()
+  const catalogoClienteId = parsed.data.catalogoClienteId ?? null
 
   // ¿Existe ya un usuario con ese email?
   const { data: encontrados } = await admin.rpc('buscar_usuario_por_email', { p_email: email })

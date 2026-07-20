@@ -19,7 +19,8 @@
     "react-dom": "^19.2.7",
     "react-dropzone": "^15.0.0",
     "react-router-dom": "^7.18.1",
-    "xlsx": "^0.18.5"
+    "xlsx": "^0.18.5",
+    "zod": "^3.25.76"
   },
   "devDependencies": {
     "@types/node": "^24.13.2",

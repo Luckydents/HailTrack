@@ -2,13 +2,9 @@
 // coche en base64 y le pide a la API de Claude que extraiga marca, modelo,
 // color, matrícula y bastidor. La clave (ANTHROPIC_API_KEY) es una variable
 // de entorno de Vercel — nunca va en el repo ni en el bundle del navegador.
+import { z } from 'zod'
 
 export const config = { runtime: 'edge' }
-
-interface ImagenEntrada {
-  base64: string
-  mediaType: string
-}
 
 interface DatosExtraidos {
   marca?: string
@@ -18,32 +14,86 @@ interface DatosExtraidos {
   bastidor?: string
 }
 
+// Límite de tamaño del cuerpo (base64 de hasta 3 fotos ya reducidas por el
+// front). Rechaza payloads desproporcionados antes de procesarlos.
+const MAX_BODY_BYTES = 15 * 1024 * 1024
+
+const imagenSchema = z.object({
+  base64: z.string().min(1),
+  mediaType: z.enum(['image/jpeg', 'image/png', 'image/webp']),
+})
+const bodySchema = z.object({
+  imagenes: z.array(imagenSchema).min(1).max(3),
+})
+
+function json(body: unknown, status: number, extraHeaders: Record<string, string> = {}) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json', ...extraHeaders },
+  })
+}
+
+// Rate limit basado en Postgres (RPC consumir_rate_limit). Fail-open: si el
+// almacén no está disponible, se permite la petición (no romper el endpoint).
+async function consumirRateLimit(clave: string, max: number, ventanaSeg: number): Promise<boolean> {
+  const url = process.env.SUPABASE_URL ?? process.env.VITE_SUPABASE_URL
+  const key = process.env.SUPABASE_ANON_KEY ?? process.env.VITE_SUPABASE_ANON_KEY
+  if (!url || !key) return true
+  try {
+    const r = await fetch(`${url}/rest/v1/rpc/consumir_rate_limit`, {
+      method: 'POST',
+      headers: { apikey: key, Authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ p_clave: clave, p_max: max, p_ventana_seg: ventanaSeg }),
+    })
+    if (!r.ok) return true
+    return (await r.json()) === true
+  } catch {
+    return true
+  }
+}
+
 export default async function handler(req: Request): Promise<Response> {
   if (req.method !== 'POST') {
-    return new Response(JSON.stringify({ error: 'Método no permitido' }), { status: 405 })
+    return json({ error: 'Método no permitido' }, 405)
   }
 
   const apiKey = process.env.ANTHROPIC_API_KEY
   if (!apiKey) {
-    return new Response(
-      JSON.stringify({ error: 'ANTHROPIC_API_KEY no está configurada en Vercel todavía.' }),
-      { status: 500, headers: { 'content-type': 'application/json' } }
-    )
+    return json({ error: 'ANTHROPIC_API_KEY no está configurada en Vercel todavía.' }, 500)
   }
 
-  let imagenes: ImagenEntrada[]
+  // Rate limit por IP (endpoint sensible: llama a una API de pago).
+  const ip = (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || 'desconocida'
+  const permitido = await consumirRateLimit(`extraer-datos-coche:${ip}`, 10, 15 * 60)
+  if (!permitido) {
+    console.warn('[extraer-datos-coche] rate limit superado', { ip })
+    return json({ error: 'Demasiadas peticiones, prueba en unos minutos.' }, 429)
+  }
+
+  // Rechazo temprano por tamaño (cuando el cliente envía Content-Length).
+  const largo = Number(req.headers.get('content-length') ?? '0')
+  if (largo > MAX_BODY_BYTES) {
+    console.warn('[extraer-datos-coche] cuerpo demasiado grande', { ip, bytes: largo })
+    return json({ error: 'Las imágenes son demasiado grandes.' }, 413)
+  }
+
+  let crudo: unknown
   try {
-    const body = await req.json()
-    imagenes = body.imagenes
-    if (!Array.isArray(imagenes) || imagenes.length === 0) throw new Error('sin imágenes')
+    crudo = await req.json()
   } catch {
-    return new Response(
-      JSON.stringify({ error: 'Petición inválida: se esperaban imágenes en base64.' }),
-      { status: 400, headers: { 'content-type': 'application/json' } }
-    )
+    return json({ error: 'Petición inválida: se esperaban imágenes en base64.' }, 400)
   }
 
-  const contenidoImagenes = imagenes.slice(0, 3).map((img) => ({
+  const parsed = bodySchema.safeParse(crudo)
+  if (!parsed.success) {
+    console.warn('[extraer-datos-coche] input rechazado', {
+      ip,
+      motivos: parsed.error.issues.map((i) => `${i.path.join('.')}:${i.code}`),
+    })
+    return json({ error: 'Petición inválida: se esperaban 1-3 imágenes válidas.' }, 400)
+  }
+
+  const contenidoImagenes = parsed.data.imagenes.map((img) => ({
     type: 'image' as const,
     source: { type: 'base64' as const, media_type: img.mediaType, data: img.base64 },
   }))
@@ -92,18 +142,12 @@ export default async function handler(req: Request): Promise<Response> {
       }),
     })
   } catch {
-    return new Response(JSON.stringify({ error: 'No se pudo contactar con la API de Claude.' }), {
-      status: 502,
-      headers: { 'content-type': 'application/json' },
-    })
+    return json({ error: 'No se pudo contactar con la API de Claude.' }, 502)
   }
 
   if (!respuesta.ok) {
     const texto = await respuesta.text()
-    return new Response(JSON.stringify({ error: 'Error de la API de Claude: ' + texto }), {
-      status: 502,
-      headers: { 'content-type': 'application/json' },
-    })
+    return json({ error: 'Error de la API de Claude: ' + texto }, 502)
   }
 
   const data = await respuesta.json()
@@ -112,8 +156,5 @@ export default async function handler(req: Request): Promise<Response> {
   )
   const datos: DatosExtraidos = bloqueHerramienta?.input ?? {}
 
-  return new Response(JSON.stringify({ datos }), {
-    status: 200,
-    headers: { 'content-type': 'application/json' },
-  })
+  return json({ datos }, 200)
 }
