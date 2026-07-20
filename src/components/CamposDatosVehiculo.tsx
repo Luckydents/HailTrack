@@ -8,6 +8,7 @@ import { SelectorEmpresaOColaboradora } from './SelectorEmpresaOColaboradora'
 import { SelectorCampana } from './SelectorCampana'
 import { AvisoCampana } from './AvisoCampana'
 import { COLORES, MARCAS, PAISES, modelosDeMarca } from '../lib/referenciaVehiculo'
+import { MatriculaCasillas } from './MatriculaCasillas'
 
 const TIPOS_TRABAJO: TipoTrabajo[] = ['Granizo', 'Golpes y colisiones', 'Otros servicios']
 
@@ -250,10 +251,11 @@ export function CamposDatosVehiculo({
           </label>
           <label>
             Matrícula
-            <input
-              name="matricula"
+            <MatriculaCasillas
+              pais={datos.pais}
               value={datos.matricula ?? ''}
-              onChange={(e) => actualizar('matricula', e.target.value)}
+              onChange={(v) => actualizar('matricula', v)}
+              disabled={soloLectura}
             />
           </label>
           <label>

@@ -2687,3 +2687,59 @@ body.hud .boton-icono-usuario {
   margin: 0;
   min-width: 0;
 }
+
+/* Tarjetas de la pantalla Vehículos: texto legible sobre fondo claro */
+.boton-plano {
+  background: transparent;
+  border: none;
+  width: 100%;
+  padding: 0;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.tarjeta-vehiculo {
+  background: rgba(255, 255, 255, 0.06);
+}
+.tarjeta-vehiculo .fila-entidad-info strong {
+  color: #ffffff;
+}
+.tarjeta-vehiculo .fila-entidad-info .nota-campo,
+.tarjeta-vehiculo .detalle-vehiculo .nota-campo {
+  color: rgba(255, 255, 255, 0.9);
+}
+.detalle-vehiculo h3 {
+  color: #ffffff;
+  font-size: 0.95rem;
+  margin: 0.75rem 0 0.35rem;
+}
+.detalle-vehiculo .adjunto a {
+  color: #ffffff;
+  font-weight: 600;
+}
+
+/* Matrícula con casillas por país */
+.matricula-casillas {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-wrap: wrap;
+}
+.matricula-casillas .matricula-casilla {
+  width: 2.2rem !important;
+  min-width: 2.2rem;
+  flex: 0 0 auto;
+  text-align: center;
+  text-transform: uppercase;
+  font-weight: 600;
+  padding: 0.4rem 0;
+}
+.matricula-sep {
+  color: rgba(255, 255, 255, 0.6);
+  padding: 0 0.15rem;
+  min-width: 0.4rem;
+}
