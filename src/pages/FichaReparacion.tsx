@@ -601,7 +601,7 @@ export function FichaReparacion() {
                   label="Foto lateral izquierdo"
                   vehiculoId={vehiculoId ?? undefined}
                   categoria="lateral_izquierdo"
-                  soloLectura={soloLectura}
+                  soloLectura={soloLectura || datosBloqueados}
                 />
               )}
               {!vehiculoId ? (
@@ -615,7 +615,7 @@ export function FichaReparacion() {
                   label="Foto lateral derecho"
                   vehiculoId={vehiculoId ?? undefined}
                   categoria="lateral_derecho"
-                  soloLectura={soloLectura}
+                  soloLectura={soloLectura || datosBloqueados}
                 />
               )}
             </div>
@@ -718,6 +718,44 @@ export function FichaReparacion() {
                 vacio="Sin empresa colaboradora"
               />
             </fieldset>
+            <SelectorColaboradora
+              valor={datos.segundo_tecnico_id}
+              onCambiar={(id) => actualizar('segundo_tecnico_id', id)}
+              rolFiltro="tecnico"
+              etiqueta="Segundo técnico (opcional)"
+              vacio="Sin segundo técnico"
+            />
+            {datos.segundo_tecnico_id && (
+              <>
+                <label>
+                  Reparto entre los dos técnicos
+                  <select
+                    value={datos.modo_dos_tecnicos ?? '50_50'}
+                    onChange={(e) =>
+                      actualizar('modo_dos_tecnicos', e.target.value as '50_50' | 'tecnico_desmontador')
+                    }
+                  >
+                    <option value="50_50">50 / 50 (trabajan a medias)</option>
+                    <option value="tecnico_desmontador">Técnico + Desmontador</option>
+                  </select>
+                </label>
+                {datos.modo_dos_tecnicos === 'tecnico_desmontador' && (
+                  <label>
+                    % del desmontaje para el desmontador
+                    <input
+                      type="number"
+                      min={0}
+                      max={100}
+                      value={datos.desmontador_desmontaje_pct}
+                      onChange={(e) =>
+                        actualizar('desmontador_desmontaje_pct', Number(e.target.value))
+                      }
+                      onFocus={(e) => e.target.select()}
+                    />
+                  </label>
+                )}
+              </>
+            )}
             <SelectorPerito
               valor={datos.perito_usuario_id}
               onCambiar={(id) => actualizar('perito_usuario_id', id)}

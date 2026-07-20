@@ -108,6 +108,11 @@ export interface Reparacion {
   porcentaje: number
   // Reparación compartida: el técnico que la empresa asigna (puede editarla).
   tecnico_colaborador_id: string | null
+  // Segundo técnico en el coche. Modo 50/50 o técnico + desmontador (este cobra
+  // su parte del desmontaje, normalmente el 50%).
+  segundo_tecnico_id: string | null
+  modo_dos_tecnicos: '50_50' | 'tecnico_desmontador' | null
+  desmontador_desmontaje_pct: number
   // Reparto de comisión (heredado del presupuesto, editable). Nunca en el PDF.
   comision_tecnico_pct: number
   comision_empresa_pct: number
@@ -405,6 +410,9 @@ export function reparacionVacia(): ReparacionFormulario {
     cliente_id: null,
     perito_usuario_id: null,
     tecnico_colaborador_id: null,
+    segundo_tecnico_id: null,
+    modo_dos_tecnicos: null,
+    desmontador_desmontaje_pct: 50,
     comision_tecnico_pct: 0,
     comision_empresa_pct: 0,
     comision_taller_pct: 0,
