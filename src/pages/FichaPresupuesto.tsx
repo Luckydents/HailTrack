@@ -396,9 +396,11 @@ export function FichaPresupuesto() {
               Ver ficha de reparación →
             </Link>
           ) : (
-            <button type="button" disabled={creandoReparacion} onClick={crearFichaReparacion}>
-              {creandoReparacion ? 'Creando...' : 'Crear ficha de reparación'}
-            </button>
+            puedoEditar && (
+              <button type="button" disabled={creandoReparacion} onClick={crearFichaReparacion}>
+                {creandoReparacion ? 'Creando...' : 'Crear ficha de reparación'}
+              </button>
+            )
           )}
           {puedoEditar && (
             <button
