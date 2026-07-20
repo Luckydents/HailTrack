@@ -56,6 +56,9 @@ export function FichaPresupuesto() {
   // Quién hizo el presupuesto. Es información interna: sale de la ficha, no del
   // PDF que ve el cliente.
   const [creadoPor, setCreadoPor] = useState<string | null>(null)
+  // ¿Puede el usuario editar este presupuesto? (creador, admin, o técnico con
+  // permiso). Un técnico sin permiso lo ve en solo lectura, sin botones de editar.
+  const [puedoEditar, setPuedoEditar] = useState(false)
   const [vehiculoTieneReparaciones, setVehiculoTieneReparaciones] = useState(false)
 
   const cargar = useCallback(async () => {
@@ -113,6 +116,9 @@ export function FichaPresupuesto() {
       .limit(1)
       .maybeSingle()
     setReparacionId(reparacionEnlazada?.id ?? null)
+
+    const { data: puede } = await supabase.rpc('puedo_editar_presupuesto', { p_id: pres.id })
+    setPuedoEditar(puede === true)
 
     // Para el borrado, en cambio, sí importa si al VEHÍCULO le queda algo: sus
     // fotos no se tiran si otra reparación las sigue usando.
@@ -394,14 +400,16 @@ export function FichaPresupuesto() {
               {creandoReparacion ? 'Creando...' : 'Crear ficha de reparación'}
             </button>
           )}
-          <button
-            type="button"
-            className="boton-peligro"
-            disabled={eliminando}
-            onClick={() => setConfirmandoEliminar(true)}
-          >
-            {eliminando ? 'Eliminando...' : 'Eliminar ficha de presupuesto'}
-          </button>
+          {puedoEditar && (
+            <button
+              type="button"
+              className="boton-peligro"
+              disabled={eliminando}
+              onClick={() => setConfirmandoEliminar(true)}
+            >
+              {eliminando ? 'Eliminando...' : 'Eliminar ficha de presupuesto'}
+            </button>
+          )}
         </div>
       </header>
 
@@ -436,6 +444,7 @@ export function FichaPresupuesto() {
           datos={datos}
           actualizar={actualizar}
           vehiculoId={presupuesto.vehiculo_id}
+          soloLectura={!puedoEditar}
           porcentajeManual={porcentajeManual}
           setPorcentajeManual={setPorcentajeManual}
           contexto="presupuesto"
@@ -621,9 +630,11 @@ export function FichaPresupuesto() {
           </div>
 
           <div className="acciones-lista">
-            <button type="button" className="boton-secundario" onClick={() => setEditarAbierto(true)}>
-              Editar presupuesto
-            </button>
+            {puedoEditar && (
+              <button type="button" className="boton-secundario" onClick={() => setEditarAbierto(true)}>
+                Editar presupuesto
+              </button>
+            )}
             <button type="button" className="boton-secundario" disabled={exportando} onClick={handlePrevisualizar}>
               {exportando ? 'Generando...' : 'Ver presupuesto'}
             </button>
@@ -633,15 +644,17 @@ export function FichaPresupuesto() {
           </div>
         </fieldset>
 
-        <SeccionComisiones
-          reparto={comisiones}
-          hayTecnico
-          hayEmpresa
-          resaltar={profile?.rol === 'tecnico' ? 'tecnico' : profile?.rol === 'empresa' ? 'empresa' : null}
-          onCambiar={(parte, valor) => setComisiones((prev) => ({ ...prev, [parte]: valor }))}
-        />
+        <fieldset disabled={!puedoEditar} className="fieldset-plano">
+          <SeccionComisiones
+            reparto={comisiones}
+            hayTecnico
+            hayEmpresa
+            resaltar={profile?.rol === 'tecnico' ? 'tecnico' : profile?.rol === 'empresa' ? 'empresa' : null}
+            onCambiar={(parte, valor) => setComisiones((prev) => ({ ...prev, [parte]: valor }))}
+          />
+        </fieldset>
 
-        <fieldset>
+        <fieldset disabled={!puedoEditar}>
           <legend>Observaciones y adjuntos</legend>
           <label>
             <textarea
@@ -657,9 +670,11 @@ export function FichaPresupuesto() {
         {error && <p className="mensaje-error">{error}</p>}
 
         <div className="acciones-lista">
-          <button type="submit" disabled={guardando}>
-            {guardando ? 'Guardando...' : 'Guardar'}
-          </button>
+          {puedoEditar && (
+            <button type="submit" disabled={guardando}>
+              {guardando ? 'Guardando...' : 'Guardar'}
+            </button>
+          )}
           <button type="button" className="boton-secundario" disabled={exportando} onClick={handleExportarPdf}>
             {exportando ? 'Generando...' : 'Descargar PDF'}
           </button>

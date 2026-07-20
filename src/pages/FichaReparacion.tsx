@@ -38,7 +38,6 @@ export function FichaReparacion() {
   const location = useLocation()
   const seccionPresupuesto = useRef<HTMLFieldSetElement>(null)
   const { profile } = useAuth()
-  const esEmpresa = profile?.rol === 'empresa'
 
   const [cocheId] = useState(() => id ?? uuid())
   // El vehículo vive en su propia tabla. En una ficha nueva todavía no existe,
@@ -57,6 +56,9 @@ export function FichaReparacion() {
   const [presupuestosVinculados, setPresupuestosVinculados] = useState<Presupuesto[]>([])
   // Quién creó esta reparación (de la fila cargada). Una ficha nueva es mía.
   const [creadoPor, setCreadoPor] = useState<string | null>(null)
+  // ¿Puede el usuario editar esta reparación? (creador, admin, o técnico con
+  // permiso de la empresa). Sin permiso, la ficha va en solo lectura.
+  const [puedoEditarRpc, setPuedoEditarRpc] = useState(false)
   // Flags de borrado compartido (de la fila cargada).
   const [ocultaCreador, setOcultaCreador] = useState(false)
   const [ocultaTecnico, setOcultaTecnico] = useState(false)
@@ -100,6 +102,9 @@ export function FichaReparacion() {
         setTecnicoOriginal(ficha.reparacion.tecnico_colaborador_id ?? null)
         setClienteSnapshotGuardado(entidadDesdeSnapshot(ficha.reparacion.cliente_snapshot))
         setEstadoPeritaje(ficha.reparacion.estado_peritaje)
+        supabase
+          .rpc('puedo_editar_reparacion', { p_id: ficha.reparacion.id })
+          .then(({ data }) => setPuedoEditarRpc(data === true))
       }
       setCargando(false)
     })
@@ -301,11 +306,11 @@ export function FichaReparacion() {
   }, [presupuestoVinculado])
   const tienePresupuesto = presupuestoVinculado != null || datos.precio_total != null
   const esReparacionActiva = !esNuevo
-  // Una empresa puede editar SUS reparaciones (las que creó), pero no las que
-  // solo ve por figurar como pagadora/colaboradora. Una ficha nueva es suya.
-  // Los demás roles (técnico, admin...) editan según su RLS, sin bloqueo de UI.
-  const esPropia = esNuevo || creadoPor === profile?.id || datos.tecnico_colaborador_id === profile?.id
-  const soloLectura = esEmpresa && !esPropia
+  // Puede editar: el creador (aunque sea rol empresa) o una ficha nueva (es suya);
+  // los demás (técnico colaborador, admin) según el RPC puedo_editar_reparacion,
+  // que exige permiso de la empresa para los técnicos. Sin eso, solo lectura.
+  const esPropia = esNuevo || creadoPor === profile?.id
+  const soloLectura = !(esPropia || puedoEditarRpc)
 
   // Roles del que mira respecto a esta reparación (para el borrado compartido).
   const soyCreador = creadoPor === profile?.id
