@@ -204,6 +204,9 @@ export function FichaPresupuesto() {
         cliente_id: datos.cliente_id,
         empresa_id: datos.empresa_id,
         empresa_colaboradora_id: presupuesto.empresa_colaboradora_id,
+        tecnico_colaborador_id: presupuesto.tecnico_colaborador_id,
+        segundo_tecnico_id: presupuesto.segundo_tecnico_id,
+        segundo_tecnico_desmontador: presupuesto.segundo_tecnico_desmontador,
         campana: datos.campana,
         observaciones: observaciones || null,
         comision_tecnico_pct: comisiones.tecnico,
@@ -449,6 +452,46 @@ export function FichaPresupuesto() {
                   setPresupuesto((prev) => (prev ? { ...prev, empresa_colaboradora_id: colabId } : prev))
                 }
               />
+              <SelectorColaboradora
+                valor={presupuesto.tecnico_colaborador_id}
+                onCambiar={(id) =>
+                  setPresupuesto((prev) => (prev ? { ...prev, tecnico_colaborador_id: id } : prev))
+                }
+                rolFiltro="tecnico"
+                etiqueta="Técnico colaborador (opcional)"
+                vacio="Sin técnico colaborador"
+              />
+              <SelectorColaboradora
+                valor={presupuesto.segundo_tecnico_id}
+                onCambiar={(id) =>
+                  setPresupuesto((prev) =>
+                    prev
+                      ? {
+                          ...prev,
+                          segundo_tecnico_id: id,
+                          segundo_tecnico_desmontador: id ? prev.segundo_tecnico_desmontador : false,
+                        }
+                      : prev
+                  )
+                }
+                rolFiltro="tecnico"
+                etiqueta="Segundo técnico colaborador (opcional)"
+                vacio="Sin segundo técnico"
+              />
+              {presupuesto.segundo_tecnico_id && (
+                <label className="etiqueta-checkbox">
+                  <input
+                    type="checkbox"
+                    checked={presupuesto.segundo_tecnico_desmontador}
+                    onChange={(e) =>
+                      setPresupuesto((prev) =>
+                        prev ? { ...prev, segundo_tecnico_desmontador: e.target.checked } : prev
+                      )
+                    }
+                  />
+                  El segundo técnico hace de desmontador
+                </label>
+              )}
             </>
           }
           extraFotos={
