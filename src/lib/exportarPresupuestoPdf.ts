@@ -195,22 +195,23 @@ function dibujarEsquemaCoche(
     doc.text(String(ag ? ag.impactos : 0), mx(p.cx), my(p.cy) + 0.9, { align: 'center' })
   }
 
-  // Leyenda en una fila debajo del coche.
+  // Leyenda en 2x2 bajo el coche, para que quepa dentro de su ancho.
   const leyenda: EstadoPieza[] = ['salvar', 'rsv', 'ptp', 'cambio']
-  const lyy = y + VB.h * s + 4
-  let lx = x
-  doc.setFontSize(7)
-  for (const e of leyenda) {
+  const yLeg = y + VB.h * s + 3
+  const colW = (VB.w * s) / 2
+  doc.setFontSize(6.5)
+  leyenda.forEach((e, i) => {
+    const lx = x + (i % 2) * colW
+    const ly = yLeg + Math.floor(i / 2) * 4.5
     const [r, g, b] = hexARgb(ESTADO_PIEZA_COLOR[e])
     doc.setFillColor(r, g, b)
-    doc.circle(lx + 1.2, lyy - 1, 1.2, 'F')
+    doc.circle(lx + 1.2, ly - 1, 1.2, 'F')
     doc.setTextColor(TEXTO[0], TEXTO[1], TEXTO[2])
-    doc.text(ESTADO_PIEZA_ETIQUETA[e], lx + 3.4, lyy)
-    lx += 3.4 + doc.getTextWidth(ESTADO_PIEZA_ETIQUETA[e]) + 5
-  }
+    doc.text(ESTADO_PIEZA_ETIQUETA[e], lx + 3.4, ly)
+  })
 
   doc.setTextColor(TEXTO[0], TEXTO[1], TEXTO[2])
-  return lyy + 4
+  return yLeg + 4.5 + 3
 }
 
 function etiquetaTamano(tamano: string | null): string {
@@ -364,6 +365,18 @@ async function construirPresupuestoPdf(
 
   y = Math.max(yIzq, yDer) + 3
 
+  const esGranizo = presupuesto.tipo_trabajo === 'Granizo'
+  const esOtrosServicios = presupuesto.tipo_trabajo === 'Otros servicios'
+
+  // Esquema del coche a la DERECHA, junto a los datos del vehículo y el desglose.
+  // (No aplica a "Otros servicios".)
+  let cocheBottom = y
+  if (!esOtrosServicios) {
+    const schemeW = ESQUEMA_VIEWBOX.w * 0.18
+    const xCoche = doc.internal.pageSize.getWidth() - margen - schemeW
+    cocheBottom = dibujarEsquemaCoche(doc, lineas, xCoche, y, cocheImg)
+  }
+
   y = seccion('Vehículo')
   doc.text(`${coche.marca ?? ''} ${coche.modelo ?? ''}`.trim() || '—', margen, y)
   y += 5
@@ -378,14 +391,8 @@ async function construirPresupuestoPdf(
   y += 3
 
   y = seccion('Desglose')
-
-  const esGranizo = presupuesto.tipo_trabajo === 'Granizo'
-  const esOtrosServicios = presupuesto.tipo_trabajo === 'Otros servicios'
-
-  // Esquema del coche con los daños por pieza (no aplica a "Otros servicios").
-  if (!esOtrosServicios) {
-    y = dibujarEsquemaCoche(doc, lineas, margen, y, cocheImg)
-  }
+  // La tabla del desglose empieza por debajo del coche (que va a la derecha).
+  y = Math.max(y, cocheBottom) + 2
 
   const modoComision = presupuesto.comision_pieza_modo
 
