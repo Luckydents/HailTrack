@@ -162,10 +162,15 @@ export function EditarPresupuestoModal({
     }
     return [...set]
   })
-  const [panelAbierto, setPanelAbierto] = useState<string | null>(() => {
-    if (!panelInicial) return null
-    return PANELES_CON_ID.find((p) => p.nombre === panelInicial)?.id ?? null
-  })
+  const [panelAbierto, setPanelAbierto] = useState<string | null>(null)
+  // Abrir directamente la pieza pulsada en el esquema. Tras el montaje (no en el
+  // estado inicial) para que su modal quede por encima de este, no detrás.
+  useEffect(() => {
+    if (!panelInicial) return
+    const id = PANELES_CON_ID.find((p) => p.nombre === panelInicial)?.id
+    if (id) setPanelAbierto(id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const [desmontaje, setDesmontaje] = useState(presupuesto.total_desmontaje)
   const [descuentoPct, setDescuentoPct] = useState(presupuesto.descuento_pct)
   const [descuentos, setDescuentos] = useState<Descuento[]>([])
