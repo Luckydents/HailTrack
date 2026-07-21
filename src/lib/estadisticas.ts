@@ -36,6 +36,24 @@ function claveMes(d: Date): string {
   return `${d.getFullYear()}-${d.getMonth()}`
 }
 
+// Número de días/semanas/meses distintos en los que hay coches (para las medias).
+function contarPeriodos(conPrecio: { coche: Reparacion }[]): {
+  dias: number
+  semanas: number
+  meses: number
+} {
+  const dias = new Set<string>()
+  const semanas = new Set<string>()
+  const meses = new Set<string>()
+  for (const x of conPrecio) {
+    const fecha = fechaDeAgrupacion(x.coche)
+    dias.add(claveDia(fecha))
+    semanas.add(claveSemana(fecha))
+    meses.add(claveMes(fecha))
+  }
+  return { dias: dias.size, semanas: semanas.size, meses: meses.size }
+}
+
 export function calcularEstadisticas(coches: Reparacion[]): Estadisticas {
   const conPrecio = coches
     .map((coche) => ({ coche, precio: calcularPrecioAFacturar(coche) }))
@@ -49,23 +67,15 @@ export function calcularEstadisticas(coches: Reparacion[]): Estadisticas {
   const horasTotales = conHoras.reduce((acc, x) => acc + (x.coche.horas_invertidas ?? 0), 0)
   const facturacionMediaPorHora = horasTotales > 0 ? sumaConHoras / horasTotales : null
 
-  const dias = new Set<string>()
-  const semanas = new Set<string>()
-  const meses = new Set<string>()
-  for (const x of conPrecio) {
-    const fecha = fechaDeAgrupacion(x.coche)
-    dias.add(claveDia(fecha))
-    semanas.add(claveSemana(fecha))
-    meses.add(claveMes(fecha))
-  }
+  const periodos = contarPeriodos(conPrecio)
 
   return {
     totalCoches: coches.length,
     facturacionMediaPorCoche,
     facturacionMediaPorHora,
-    facturacionMediaPorDia: dias.size > 0 ? sumaTotal / dias.size : null,
-    facturacionMediaPorSemana: semanas.size > 0 ? sumaTotal / semanas.size : null,
-    facturacionMediaPorMes: meses.size > 0 ? sumaTotal / meses.size : null,
+    facturacionMediaPorDia: periodos.dias > 0 ? sumaTotal / periodos.dias : null,
+    facturacionMediaPorSemana: periodos.semanas > 0 ? sumaTotal / periodos.semanas : null,
+    facturacionMediaPorMes: periodos.meses > 0 ? sumaTotal / periodos.meses : null,
   }
 }
 
@@ -133,15 +143,7 @@ export function calcularEstadisticasPorEmpresa(
     const horasTotales = conHoras.reduce((acc, x) => acc + (x.coche.horas_invertidas ?? 0), 0)
     const facturacionMediaPorHora = horasTotales > 0 ? sumaConHoras / horasTotales : null
 
-    const dias = new Set<string>()
-    const semanas = new Set<string>()
-    const meses = new Set<string>()
-    for (const x of conPrecio) {
-      const fecha = fechaDeAgrupacion(x.coche)
-      dias.add(claveDia(fecha))
-      semanas.add(claveSemana(fecha))
-      meses.add(claveMes(fecha))
-    }
+    const periodos = contarPeriodos(conPrecio)
 
     const conEnvioYPago = cochesEmpresa.filter((c) => c.fecha_enviado && c.fecha_pagado)
     const tiempoPromedioEnvioPago =
@@ -163,9 +165,9 @@ export function calcularEstadisticasPorEmpresa(
       totalCobrado,
       totalDebido,
       facturacionMediaPorHora,
-      facturacionMediaPorDia: dias.size > 0 ? totalGenerado / dias.size : null,
-      facturacionMediaPorSemana: semanas.size > 0 ? totalGenerado / semanas.size : null,
-      facturacionMediaPorMes: meses.size > 0 ? totalGenerado / meses.size : null,
+      facturacionMediaPorDia: periodos.dias > 0 ? totalGenerado / periodos.dias : null,
+      facturacionMediaPorSemana: periodos.semanas > 0 ? totalGenerado / periodos.semanas : null,
+      facturacionMediaPorMes: periodos.meses > 0 ? totalGenerado / periodos.meses : null,
       tiempoPromedioEnvioPago,
     })
   }

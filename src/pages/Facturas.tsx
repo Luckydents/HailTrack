@@ -301,7 +301,7 @@ function NuevaFacturaModal({
     const { data: fac, error: err } = await supabase
       .from('facturas')
       .insert({
-        cliente_nombre: clienteNombre || (elegidosArr[0]?.num_presupuesto ? null : null),
+        cliente_nombre: clienteNombre || null,
         cliente_id: modo === 'presupuestos' ? elegidosArr[0]?.cliente_id ?? null : null,
         empresa_id: modo === 'presupuestos' ? elegidosArr[0]?.empresa_id ?? null : null,
         impuestos_pct: pct,

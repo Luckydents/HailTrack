@@ -46,6 +46,15 @@ export function SelectorPerito({ valor, onCambiar, empresaColaboradoraId }: Prop
     setModalAbierto(true)
   }
 
+  // Recarga la lista de peritos y selecciona el que coincide con el email tecleado.
+  async function seleccionarPeritoPorEmail() {
+    const encontrado = (
+      (await supabase.rpc('listar_peritos_disponibles', { p_colaboradora: empresaColaboradoraId }))
+        .data as PeritoDisponible[] | null
+    )?.find((p) => p.email === email.trim().toLowerCase())
+    if (encontrado) onCambiar(encontrado.perito_usuario_id)
+  }
+
   async function anadir(e: FormEvent) {
     e.preventDefault()
     setError(null)
@@ -97,18 +106,10 @@ export function SelectorPerito({ valor, onCambiar, empresaColaboradoraId }: Prop
     if (cuerpo.estado === 'creado' && cuerpo.password_temporal) {
       // Perito nuevo: creador auto-confirmado; se muestran credenciales y se selecciona.
       setCredenciales({ email: cuerpo.email ?? email, password: cuerpo.password_temporal })
-      const nuevo = (
-        (await supabase.rpc('listar_peritos_disponibles', { p_colaboradora: empresaColaboradoraId }))
-          .data as PeritoDisponible[] | null
-      )?.find((p) => p.email === email.trim().toLowerCase())
-      if (nuevo) onCambiar(nuevo.perito_usuario_id)
+      await seleccionarPeritoPorEmail()
     } else if (cuerpo.estado === 'confirmada') {
       // Ya colaborabas con este perito: se selecciona directamente.
-      const yaColabora = (
-        (await supabase.rpc('listar_peritos_disponibles', { p_colaboradora: empresaColaboradoraId }))
-          .data as PeritoDisponible[] | null
-      )?.find((p) => p.email === email.trim().toLowerCase())
-      if (yaColabora) onCambiar(yaColabora.perito_usuario_id)
+      await seleccionarPeritoPorEmail()
       setModalAbierto(false)
     } else {
       // Perito existente (solicitado): pendiente de que el perito confirme.

@@ -14,32 +14,32 @@ const SECCION_OPERACIONES: ItemNav[] = [
   { ruta: '/facturas', etiqueta: 'Facturas' },
 ]
 
+const SECCION_NEGOCIO: ItemNav[] = [
+  { ruta: '/estadisticas', etiqueta: 'Estadísticas' },
+  { ruta: '/empresas', etiqueta: 'Empresas' },
+  { ruta: '/clientes', etiqueta: 'Clientes' },
+  { ruta: '/campanas', etiqueta: 'Campañas' },
+  { ruta: '/descuentos', etiqueta: 'Descuentos' },
+  { ruta: '/servicios', etiqueta: 'Servicios' },
+  // Las empresas colaboradoras viven dentro de "Empresas"; los técnicos
+  // colaboradores tienen su propia pantalla.
+  { ruta: '/tecnicos', etiqueta: 'Técnicos' },
+]
+
+const SECCIONES = [
+  { titulo: 'Operaciones', items: SECCION_OPERACIONES },
+  { titulo: 'Negocio', items: SECCION_NEGOCIO },
+]
+
 // Contenido compartido entre el sidebar fijo de escritorio y el cajón
 // deslizante de móvil — mismo marcado, mismas clases, para que ambos se
 // vean y se comporten exactamente igual.
 export function SidebarContenido({ onNavegar }: { onNavegar?: () => void }) {
-  const seccionNegocio: ItemNav[] = [
-    { ruta: '/estadisticas', etiqueta: 'Estadísticas' },
-    { ruta: '/empresas', etiqueta: 'Empresas' },
-    { ruta: '/clientes', etiqueta: 'Clientes' },
-    { ruta: '/campanas', etiqueta: 'Campañas' },
-    { ruta: '/descuentos', etiqueta: 'Descuentos' },
-    { ruta: '/servicios', etiqueta: 'Servicios' },
-    // Las empresas colaboradoras viven dentro de "Empresas"; los técnicos
-    // colaboradores tienen su propia pantalla.
-    { ruta: '/tecnicos', etiqueta: 'Técnicos' },
-  ]
-
-  const secciones = [
-    { titulo: 'Operaciones', items: SECCION_OPERACIONES },
-    { titulo: 'Negocio', items: seccionNegocio },
-  ]
-
   return (
     <>
       <div className="sidebar-logo">HailTrack</div>
 
-      {secciones.map((seccion) => (
+      {SECCIONES.map((seccion) => (
         <div key={seccion.titulo} className="sidebar-seccion">
           <div className="sidebar-etiqueta-seccion">{seccion.titulo}</div>
           {seccion.items.map((item) => (

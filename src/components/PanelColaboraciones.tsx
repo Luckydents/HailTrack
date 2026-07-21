@@ -139,7 +139,7 @@ export function PanelColaboraciones({
     setViendoDatos(c)
     setDatosColab(null)
     const { data } = await supabase.rpc('datos_colaborador', { p_colaborador: c.contraparte_id })
-    setDatosColab(((data ?? [])[0] ?? null) as DatosColaborador | null)
+    setDatosColab((data?.[0] ?? null) as DatosColaborador | null)
   }
 
   async function abrirConfig(c: ColaboracionConContraparte) {
