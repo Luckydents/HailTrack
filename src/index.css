@@ -2768,7 +2768,33 @@ body.hud .boton-icono-usuario {
   padding: 0 0.1rem;
   text-align: center;
 }
-/* País: selector compacto, no necesita ocupar toda la celda. */
+/* Fila País (mini) · Matrícula (amplia) · Bastidor (estrecho). Da el máximo
+   ancho a la matrícula. */
+.fila-matricula {
+  display: flex;
+  gap: 12px 14px;
+  align-items: start;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.fila-matricula > label {
+  min-width: 0;
+}
+.campo-pais {
+  flex: 0 0 auto;
+}
+.campo-matricula {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.campo-bastidor {
+  flex: 0 0 148px;
+}
+/* País mini: solo el código en la preview. */
 select.select-pais {
-  max-width: 9rem;
+  width: 3.6rem;
+  min-width: 3.6rem;
+  text-align: center;
+  padding-left: 6px;
+  padding-right: 2px;
 }

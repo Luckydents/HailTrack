@@ -234,23 +234,29 @@ export function CamposDatosVehiculo({
               ))}
             </datalist>
           </label>
-          <label>
+        </div>
+
+        {/* País (mini, solo el código), Matrícula (amplia) y Bastidor (más
+            estrecho) en su propia fila, para dar el máximo espacio a la matrícula. */}
+        <div className="fila-matricula">
+          <label className="campo-pais">
             País
             <select
               name="pais"
               className="select-pais"
               value={datos.pais ?? ''}
               onChange={(e) => actualizar('pais', e.target.value)}
+              title={datos.pais || 'País'}
             >
-              <option value="">Sin especificar</option>
+              <option value="">—</option>
               {PAISES.map((p) => (
-                <option key={p.codigo} value={p.nombre}>
-                  {p.nombre} ({p.codigo})
+                <option key={p.codigo} value={p.nombre} title={p.nombre}>
+                  {p.codigo}
                 </option>
               ))}
             </select>
           </label>
-          <label>
+          <label className="campo-matricula">
             Matrícula
             <MatriculaCasillas
               pais={datos.pais}
@@ -259,7 +265,7 @@ export function CamposDatosVehiculo({
               disabled={soloLectura}
             />
           </label>
-          <label>
+          <label className="campo-bastidor">
             Bastidor (VIN)
             <input
               name="bastidor"
