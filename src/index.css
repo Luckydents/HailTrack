@@ -216,13 +216,6 @@ button {
   flex: none;
 }
 
-/* Separador reutilizable: una línea que nace y muere en transparente. */
-.separador-suave {
-  height: 1px;
-  border: 0;
-  background: var(--linea);
-}
-
 /* Barras de scroll discretas, teñidas del acento al agarrarlas. */
 * {
   scrollbar-width: thin;
@@ -1108,14 +1101,6 @@ a.fila-coche:hover {
   letter-spacing: -0.02em;
 }
 
-.total-clickeable {
-  cursor: pointer;
-}
-
-.total-clickeable:hover {
-  color: var(--accent);
-}
-
 .fila-coche-contenedor {
   display: flex;
   align-items: flex-start;
@@ -1380,13 +1365,6 @@ a.tarjeta-presupuesto:hover {
   }
 }
 
-.etiqueta-galeria {
-  display: block;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--accent);
-  margin-bottom: 8px;
-}
 
 .campo-foto {
   display: flex;
@@ -1960,14 +1938,6 @@ a.tarjeta-presupuesto:hover {
   gap: 12px;
 }
 
-.modal-imagen-caja {
-  max-width: 90vw;
-  padding: 0;
-  position: relative;
-  background: transparent;
-  border: none;
-  box-shadow: none;
-}
 
 .modal-imagen-cerrar {
   position: fixed;
@@ -2642,10 +2612,8 @@ body.hud .boton-icono-usuario {
 /* Todo lo que sea acento/azul, con resplandor. */
 .tema-hud .boton-enlace,
 .tema-hud .asterisco-requerido,
-.tema-hud .etiqueta-galeria,
 .tema-hud .grupo-paneles h3,
-.tema-hud .badge-info,
-.tema-hud .total-clickeable:hover {
+.tema-hud .badge-info {
   text-shadow: 0 0 10px color-mix(in srgb, var(--neon) 17%, transparent);
 }
 
@@ -2905,10 +2873,6 @@ body.hud .boton-icono-usuario {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.desplegable-flecha {
-  flex: 0 0 auto;
-  color: var(--text-suave);
 }
 .desplegable-lista {
   position: absolute;
