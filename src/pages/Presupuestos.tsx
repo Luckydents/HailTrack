@@ -47,6 +47,14 @@ function claseBadgeEstado(estado: EstadoPresupuesto): string {
 
 type OrdenColumna = 'fecha' | 'matricula' | 'total'
 
+interface Autoasignable {
+  id: string
+  num_presupuesto: string
+  cliente_nombre: string | null
+  empresa_nombre: string | null
+  total_facturar: number
+}
+
 const ETIQUETA_ORDEN: Record<OrdenColumna, string> = {
   fecha: 'Fecha de creación',
   matricula: 'Matrícula',
@@ -72,6 +80,9 @@ export function Presupuestos() {
   const [vista, setVista] = useState<{ p: PresupuestoConReparacion; url: string; archivo: File } | null>(
     null
   )
+  // Presupuestos que el técnico puede autoasignarse (colaboración en modo libre).
+  const [autoasignables, setAutoasignables] = useState<Autoasignable[]>([])
+  const [asignandoId, setAsignandoId] = useState<string | null>(null)
 
   useEffect(() => {
     cargar()
@@ -87,6 +98,16 @@ export function Presupuestos() {
         else setPresupuestos((data ?? []) as PresupuestoConReparacion[])
         setCargando(false)
       })
+    supabase
+      .rpc('presupuestos_autoasignables')
+      .then(({ data }) => setAutoasignables((data ?? []) as Autoasignable[]))
+  }
+
+  async function autoasignarme(id: string) {
+    setAsignandoId(id)
+    await supabase.rpc('autoasignarme_presupuesto', { p_presupuesto_id: id })
+    setAsignandoId(null)
+    cargar()
   }
 
   // Crea una reparación nueva sobre el vehículo del presupuesto, enlazada a él y
@@ -232,6 +253,39 @@ export function Presupuestos() {
 
       {parametrosAbierto && (
         <ParametrosPresupuestoModal onCerrar={() => setParametrosAbierto(false)} />
+      )}
+
+      {autoasignables.length > 0 && (
+        <section className="tarjeta autoasignables">
+          <h2>Disponibles para asignarte</h2>
+          <p className="nota-campo">
+            Presupuestos sin técnico de empresas que te dejan autoasignarte. Al asignártelos, pasan a
+            ser tuyos.
+          </p>
+          <ul className="lista-entidades">
+            {autoasignables.map((a) => (
+              <li key={a.id} className="tarjeta fila-entidad">
+                <div className="fila-entidad-info">
+                  <strong>{a.num_presupuesto}</strong>
+                  <span className="nota-campo">
+                    {[a.empresa_nombre, a.cliente_nombre].filter(Boolean).join(' · ')}
+                  </span>
+                  <span className="nota-campo">{formatearEuros(a.total_facturar)}</span>
+                </div>
+                <div className="fila-entidad-acciones">
+                  <button
+                    type="button"
+                    className="boton-pequeno"
+                    disabled={asignandoId === a.id}
+                    onClick={() => autoasignarme(a.id)}
+                  >
+                    {asignandoId === a.id ? 'Asignando...' : 'Asignármelo'}
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       {presupuestos.length > 0 && (

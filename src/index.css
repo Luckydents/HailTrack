@@ -2968,6 +2968,15 @@ body.hud .boton-icono-usuario {
   gap: 6px;
   margin-top: 4px;
 }
+.autoasignables {
+  margin-bottom: 16px;
+}
+.autoasignables h2 {
+  margin: 0 0 4px;
+}
+.ficha-colaborador p {
+  margin: 2px 0;
+}
 .campo-modo-asignacion {
   max-width: 16rem;
 }
