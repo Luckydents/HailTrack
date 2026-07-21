@@ -62,16 +62,6 @@ export function Desplegable({
         onClick={() => setAbierto((o) => !o)}
       >
         <span className="desplegable-texto">{etiqueta}</span>
-        <svg className="desplegable-flecha" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
-          <path
-            d="M2 4.5l4 4 4-4"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
       </button>
       {abierto && !disabled && (
         <ul className="desplegable-lista" role="listbox">
