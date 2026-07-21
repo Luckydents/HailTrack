@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabaseClient'
 import { urlFirmada } from '../lib/storage'
 import { useAuth } from '../contexts/AuthContext'
 import { Modal } from './Modal'
+import { Desplegable } from './Desplegable'
 import type { ColaboracionConContraparte, EstadoColaboracion, Rol } from '../lib/tipos'
 
 interface ClienteAsignable {
@@ -107,6 +108,26 @@ export function PanelColaboraciones({
     await supabase.rpc('colaboracion_permitir_editar_presupuestos', {
       p_colaboracion_id: c.id,
       p_puede: puede,
+    })
+    setProcesandoId(null)
+    await cargar()
+  }
+
+  async function cambiarPermisoCrear(c: ColaboracionConContraparte, puede: boolean) {
+    setProcesandoId(c.id)
+    await supabase.rpc('colaboracion_permitir_crear_presupuestos', {
+      p_colaboracion_id: c.id,
+      p_puede: puede,
+    })
+    setProcesandoId(null)
+    await cargar()
+  }
+
+  async function cambiarModoAsignacion(c: ColaboracionConContraparte, modo: string) {
+    setProcesandoId(c.id)
+    await supabase.rpc('colaboracion_set_modo_asignacion', {
+      p_colaboracion_id: c.id,
+      p_modo: modo,
     })
     setProcesandoId(null)
     await cargar()
@@ -243,15 +264,37 @@ export function PanelColaboraciones({
                       {c.estado === 'confirmada' &&
                         !c.soy_invitado &&
                         c.contraparte_rol === 'tecnico' && (
-                          <label className="etiqueta-checkbox">
-                            <input
-                              type="checkbox"
-                              checked={c.puede_editar_presupuestos}
-                              disabled={procesandoId === c.id}
-                              onChange={(e) => cambiarPermisoEditar(c, e.target.checked)}
-                            />
-                            Puede editar mis presupuestos asignados
-                          </label>
+                          <div className="permisos-colaborador">
+                            <label className="etiqueta-checkbox">
+                              <input
+                                type="checkbox"
+                                checked={c.puede_crear_presupuestos}
+                                disabled={procesandoId === c.id}
+                                onChange={(e) => cambiarPermisoCrear(c, e.target.checked)}
+                              />
+                              Puede crear/enviar presupuestos para mí
+                            </label>
+                            <label className="etiqueta-checkbox">
+                              <input
+                                type="checkbox"
+                                checked={c.puede_editar_presupuestos}
+                                disabled={procesandoId === c.id}
+                                onChange={(e) => cambiarPermisoEditar(c, e.target.checked)}
+                              />
+                              Puede editar mis presupuestos asignados
+                            </label>
+                            <label className="campo-modo-asignacion">
+                              Asignación de presupuestos
+                              <Desplegable
+                                valor={c.modo_asignacion}
+                                onCambiar={(v) => cambiarModoAsignacion(c, v)}
+                                opciones={[
+                                  { valor: 'manual', etiqueta: 'Manual (yo se los asigno)' },
+                                  { valor: 'libre', etiqueta: 'Libre (se autoasigna)' },
+                                ]}
+                              />
+                            </label>
+                          </div>
                         )}
                     </div>
                   </div>

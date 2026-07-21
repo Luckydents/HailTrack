@@ -251,6 +251,15 @@ export function CrearPresupuesto() {
 
   const faltaCliente = !datos.cliente_id
 
+  // Un técnico solo puede crear presupuestos PARA una empresa colaboradora si
+  // esta le ha dado permiso. Sin permiso, se bloquea el paso.
+  const colabParaCrear = colaboradoras.find((c) => c.contraparte_id === colaboradoraId) ?? null
+  const bloqueadoSinPermisoCrear =
+    profile?.rol === 'tecnico' &&
+    colaboradoraId != null &&
+    colabParaCrear != null &&
+    !colabParaCrear.puede_crear_presupuestos
+
   // ¿Es un panel "Otro" (nombrado a mano)? Su id no es vista::nombre.
   const esOtro = (id: string) => id.startsWith('otro::')
 
@@ -702,7 +711,16 @@ export function CrearPresupuesto() {
           </div>
           {errorIA && <p className="mensaje-error">{errorIA}</p>}
           {faltaCliente && <p className="mensaje-error">El cliente es obligatorio</p>}
-          <button type="button" disabled={faltaCliente} onClick={() => setPaso(2)}>
+          {bloqueadoSinPermisoCrear && (
+            <p className="mensaje-error">
+              Esta empresa colaboradora no te ha dado permiso para crear presupuestos.
+            </p>
+          )}
+          <button
+            type="button"
+            disabled={faltaCliente || bloqueadoSinPermisoCrear}
+            onClick={() => setPaso(2)}
+          >
             Continuar →
           </button>
         </div>

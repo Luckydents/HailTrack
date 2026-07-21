@@ -245,6 +245,11 @@ export interface ColaboracionConContraparte {
   contraparte_persona_contacto: string | null
   // Solo para técnicos: si la empresa le deja editar sus presupuestos asignados.
   puede_editar_presupuestos: boolean
+  // Si la empresa le deja crear/enviar presupuestos para ella.
+  puede_crear_presupuestos: boolean
+  // Cómo se asignan los presupuestos: 'manual' (la empresa asigna) o 'libre'
+  // (el colaborador se autoasigna).
+  modo_asignacion: 'manual' | 'libre'
 }
 
 export type CategoriaAdjunto = 'lateral_izquierdo' | 'lateral_derecho'

@@ -2962,3 +2962,12 @@ body.hud .boton-icono-usuario {
 .lista-asignar-clientes li {
   margin: 0;
 }
+.permisos-colaborador {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+}
+.campo-modo-asignacion {
+  max-width: 16rem;
+}
