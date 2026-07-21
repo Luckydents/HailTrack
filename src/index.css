@@ -2736,29 +2736,29 @@ body.hud .boton-icono-usuario {
 .matricula-casillas {
   display: flex;
   align-items: center;
-  gap: 0.18rem;
+  gap: 0.15rem;
   flex-wrap: nowrap;
-  overflow-x: auto;
-  scrollbar-width: none;
+  width: 100%;
 }
-.matricula-casillas::-webkit-scrollbar {
-  display: none;
-}
+/* Cada casilla reparte el ancho disponible por igual (flex-basis 0) y puede
+   encoger sin tope (min-width:0) — así SIEMPRE caben en una sola fila sin
+   solaparse, sea cual sea el nº de casillas del país. Con tope superior para
+   que no se hagan enormes en formatos cortos. */
 .matricula-casillas .matricula-casilla {
+  flex: 1 1 0;
+  min-width: 0;
   width: auto !important;
-  min-width: 1.05rem;
-  flex: 0 1 1.9rem;
-  padding-left: 0;
-  padding-right: 0;
+  max-width: 2.2rem;
   text-align: center;
   text-transform: uppercase;
   font-weight: 600;
-  padding: 0.4rem 0;
+  padding: 0.4rem 0.1rem;
 }
 .matricula-sep {
+  flex: 0 0 auto;
   color: rgba(255, 255, 255, 0.6);
-  padding: 0 0.15rem;
-  min-width: 0.4rem;
+  padding: 0 0.1rem;
+  text-align: center;
 }
 /* País: selector compacto, no necesita ocupar toda la celda. */
 select.select-pais {
