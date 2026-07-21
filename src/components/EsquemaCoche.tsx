@@ -11,7 +11,7 @@ import cocheModelo from '../assets/coche-modelo.png'
 // coche al que apunta la línea (ax, ay). El coche (imagen) ocupa x 60..180,
 // y 20..252 dentro del viewBox 0 0 240 288 (con calles arriba/abajo/laterales
 // para los indicadores que van separados).
-interface Indicador {
+export interface Indicador {
   nombre: string
   cx: number
   cy: number
@@ -19,12 +19,18 @@ interface Indicador {
   ay?: number
 }
 
+// Geometría compartida (la reutiliza también el PDF, ver exportarPresupuestoPdf).
+export const ESQUEMA_VIEWBOX = { x: 0, y: -12, w: 240, h: 324 }
+export const ESQUEMA_CAR = { x: 60, y: 20, w: 120, h: 232 }
+export const ESQUEMA_GRIS = '#59616f'
+export const ESQUEMA_RADIO = 13
+
 const CX_IZQ = 26
 const CX_DER = 214
 const AX_IZQ = 64
 const AX_DER = 176
 
-const DISPLAY: Indicador[] = [
+export const DISPLAY: Indicador[] = [
   // Parachoques: fuera del coche (arriba/abajo), con línea al frente/cola.
   { nombre: 'Parachoques delantero', cx: 120, cy: 9, ax: 120, ay: 26 },
   { nombre: 'Parachoques trasero', cx: 120, cy: 286, ax: 120, ay: 252 },
@@ -48,7 +54,6 @@ const DISPLAY: Indicador[] = [
   { nombre: 'Aleta trasera derecha', cx: CX_DER, cy: 204, ax: AX_DER, ay: 204 },
 ]
 
-const GRIS = '#59616f'
 const LEYENDA: EstadoPieza[] = ['salvar', 'rsv', 'ptp', 'cambio']
 
 interface Props {
@@ -72,17 +77,24 @@ export function EsquemaCoche({ lineas, onSeleccionarPanel }: Props) {
   return (
     <div className="esquema-coche">
       <svg
-        viewBox="0 -12 240 324"
+        viewBox={`${ESQUEMA_VIEWBOX.x} ${ESQUEMA_VIEWBOX.y} ${ESQUEMA_VIEWBOX.w} ${ESQUEMA_VIEWBOX.h}`}
         width="100%"
         style={{ maxWidth: 340 }}
         role="img"
         aria-label="Esquema de daños del coche"
       >
-        <image href={cocheModelo} x="60" y="20" width="120" height="232" preserveAspectRatio="xMidYMid meet" />
+        <image
+          href={cocheModelo}
+          x={ESQUEMA_CAR.x}
+          y={ESQUEMA_CAR.y}
+          width={ESQUEMA_CAR.w}
+          height={ESQUEMA_CAR.h}
+          preserveAspectRatio="xMidYMid meet"
+        />
 
         {DISPLAY.map((p) => {
           const ag = dano.get(p.nombre)
-          const color = ag ? ESTADO_PIEZA_COLOR[ag.estado] : GRIS
+          const color = ag ? ESTADO_PIEZA_COLOR[ag.estado] : ESQUEMA_GRIS
           const numero = ag ? ag.impactos : 0
           const titulo = ag
             ? `${p.nombre}: ${ESTADO_PIEZA_ETIQUETA[ag.estado]} · ${ag.impactos} impacto${ag.impactos === 1 ? '' : 's'}`

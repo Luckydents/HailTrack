@@ -16,6 +16,14 @@ import {
   ESTADO_PIEZA_ETIQUETA,
   type EstadoPieza,
 } from './estadoPieza'
+import {
+  DISPLAY as ESQUEMA_DISPLAY,
+  ESQUEMA_VIEWBOX,
+  ESQUEMA_CAR,
+  ESQUEMA_GRIS,
+  ESQUEMA_RADIO,
+} from '../components/EsquemaCoche'
+import cocheModelo from '../assets/coche-modelo.png'
 import type {
   Vehiculo,
   Entidad,
@@ -113,32 +121,6 @@ function desmontajeConPrecio(desmontaje: string | null): string {
   return `${etiquetaDesmontaje(desmontaje)} (${formatearEuros(precio)})`
 }
 
-// Posición aproximada de cada panel en la vista cenital (mismas coordenadas que
-// el componente EsquemaCoche, viewBox 220x340).
-const POS_PANEL: Record<string, { x: number; y: number }> = {
-  'Parachoques delantero': { x: 110, y: 24 },
-  Capó: { x: 110, y: 70 },
-  'Aleta delantera izquierda': { x: 48, y: 78 },
-  'Aleta delantera derecha': { x: 172, y: 78 },
-  'Montante izquierdo': { x: 44, y: 120 },
-  'Montante derecho': { x: 176, y: 120 },
-  'Techo solar': { x: 110, y: 120 },
-  Techo: { x: 110, y: 160 },
-  'Puerta delantera izquierda': { x: 44, y: 150 },
-  'Puerta delantera derecha': { x: 176, y: 150 },
-  'Puerta trasera izquierda': { x: 44, y: 190 },
-  'Puerta trasera derecha': { x: 176, y: 190 },
-  'Puerta corredera izquierda': { x: 44, y: 170 },
-  'Puerta corredera derecha': { x: 176, y: 170 },
-  'Panel lateral izquierdo': { x: 44, y: 215 },
-  'Panel lateral derecho': { x: 176, y: 215 },
-  'Aleta trasera izquierda': { x: 48, y: 235 },
-  'Aleta trasera derecha': { x: 172, y: 235 },
-  'Maletero alto': { x: 110, y: 250 },
-  'Maletero bajo': { x: 110, y: 285 },
-  'Parachoques trasero': { x: 110, y: 316 },
-}
-
 function hexARgb(hex: string): [number, number, number] {
   const h = hex.replace('#', '')
   return [
@@ -148,47 +130,87 @@ function hexARgb(hex: string): [number, number, number] {
   ]
 }
 
-// Dibuja el esquema del coche con un indicador de color por pieza dañada y el
-// número de impactos. Devuelve la nueva posición vertical.
-function dibujarEsquemaCoche(doc: jsPDF, lineas: PresupuestoLinea[], x: number, y: number): number {
+// Carga la imagen cenital del coche como dataURL (PNG, conserva transparencia)
+// para incrustarla en el PDF. Null si falla (se omite la imagen).
+async function cocheDataUrl(): Promise<string | null> {
+  try {
+    const blob = await (await fetch(cocheModelo)).blob()
+    return await reducirADataUrl(blob, 700, 'image/png')
+  } catch {
+    return null
+  }
+}
+
+// Dibuja el esquema del coche (misma imagen y layout que el componente
+// EsquemaCoche): la foto cenital del coche + un indicador por pieza (color e
+// impactos si tiene daño, gris con 0 si no) con líneas a su zona. Devuelve la
+// nueva posición vertical.
+function dibujarEsquemaCoche(
+  doc: jsPDF,
+  lineas: PresupuestoLinea[],
+  x: number,
+  y: number,
+  carDataUrl: string | null
+): number {
   const agregados = agregarPorPanel(lineas)
   if (agregados.length === 0) return y
 
-  const s = 0.17 // escala viewBox (220x340) -> mm
-  const ox = x
-  const oy = y
-  // Carrocería (vista cenital).
-  doc.setDrawColor(180, 180, 190)
-  doc.setLineWidth(0.3)
-  doc.roundedRect(ox + 30 * s, oy + 14 * s, 160 * s, 312 * s, 46 * s, 46 * s, 'S')
+  const dano = new Map(agregados.map((a) => [a.panel, a]))
+  const s = 0.18 // escala viewBox -> mm
+  const VB = ESQUEMA_VIEWBOX
+  const mx = (vx: number) => x + (vx - VB.x) * s
+  const my = (vy: number) => y + (vy - VB.y) * s
 
-  for (const ag of agregados) {
-    const pos = POS_PANEL[ag.panel]
-    if (!pos) continue
-    const [r, g, b] = hexARgb(ESTADO_PIEZA_COLOR[ag.estado])
-    doc.setFillColor(r, g, b)
-    doc.circle(ox + pos.x * s, oy + pos.y * s, 2.1, 'F')
-    doc.setTextColor(20, 20, 25)
-    doc.setFontSize(6)
-    doc.text(String(ag.impactos), ox + pos.x * s, oy + pos.y * s + 0.9, { align: 'center' })
+  if (carDataUrl) {
+    try {
+      doc.addImage(
+        carDataUrl,
+        'PNG',
+        mx(ESQUEMA_CAR.x),
+        my(ESQUEMA_CAR.y),
+        ESQUEMA_CAR.w * s,
+        ESQUEMA_CAR.h * s
+      )
+    } catch {
+      /* sin imagen */
+    }
   }
 
-  // Leyenda a la derecha del coche.
+  const rC = ESQUEMA_RADIO * s
+  for (const p of ESQUEMA_DISPLAY) {
+    const ag = dano.get(p.nombre)
+    const [r, g, b] = hexARgb(ag ? ESTADO_PIEZA_COLOR[ag.estado] : ESQUEMA_GRIS)
+    if (p.ax != null && p.ay != null) {
+      doc.setDrawColor(150, 155, 165)
+      doc.setLineWidth(0.2)
+      doc.line(mx(p.cx), my(p.cy), mx(p.ax), my(p.ay))
+    }
+    doc.setFillColor(r, g, b)
+    doc.setDrawColor(0, 0, 0)
+    doc.setLineWidth(0.2)
+    doc.circle(mx(p.cx), my(p.cy), rC, 'FD')
+    if (ag) doc.setTextColor(20, 20, 25)
+    else doc.setTextColor(235, 238, 243)
+    doc.setFontSize(6)
+    doc.text(String(ag ? ag.impactos : 0), mx(p.cx), my(p.cy) + 0.9, { align: 'center' })
+  }
+
+  // Leyenda en una fila debajo del coche.
   const leyenda: EstadoPieza[] = ['salvar', 'rsv', 'ptp', 'cambio']
-  let ly = oy + 6
-  const lx = ox + 160 * s + 10
+  const lyy = y + VB.h * s + 4
+  let lx = x
   doc.setFontSize(7)
   for (const e of leyenda) {
     const [r, g, b] = hexARgb(ESTADO_PIEZA_COLOR[e])
     doc.setFillColor(r, g, b)
-    doc.circle(lx, ly - 1, 1.4, 'F')
+    doc.circle(lx + 1.2, lyy - 1, 1.2, 'F')
     doc.setTextColor(TEXTO[0], TEXTO[1], TEXTO[2])
-    doc.text(ESTADO_PIEZA_ETIQUETA[e], lx + 3, ly)
-    ly += 5
+    doc.text(ESTADO_PIEZA_ETIQUETA[e], lx + 3.4, lyy)
+    lx += 3.4 + doc.getTextWidth(ESTADO_PIEZA_ETIQUETA[e]) + 5
   }
 
   doc.setTextColor(TEXTO[0], TEXTO[1], TEXTO[2])
-  return oy + 312 * s + 4
+  return lyy + 4
 }
 
 function etiquetaTamano(tamano: string | null): string {
@@ -259,6 +281,7 @@ async function construirPresupuestoPdf(
   const logoDataUrl = !vistaCliente
     ? await dataUrlDeRuta(perfilCreador?.logo_url ?? null, 400, 'image/png')
     : null
+  const cocheImg = await cocheDataUrl()
   if (logoDataUrl) {
     try {
       doc.addImage(logoDataUrl, margen, y, 28, 28)
@@ -361,7 +384,7 @@ async function construirPresupuestoPdf(
 
   // Esquema del coche con los daños por pieza (no aplica a "Otros servicios").
   if (!esOtrosServicios) {
-    y = dibujarEsquemaCoche(doc, lineas, margen, y)
+    y = dibujarEsquemaCoche(doc, lineas, margen, y, cocheImg)
   }
 
   const modoComision = presupuesto.comision_pieza_modo
