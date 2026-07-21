@@ -658,6 +658,10 @@ input[type='file'] {
   display: grid;
   grid-template-rows: subgrid;
   row-gap: 5px;
+  /* Sin esto, el item del grid usa min-width:auto y su contenido (p. ej. las
+     casillas de matrícula de un país con formato largo) desborda a la columna
+     vecina. Con min-width:0 la celda se ciñe a su columna y el contenido encoge. */
+  min-width: 0;
 }
 
 .grid-campos > .selector-entidad > label {
