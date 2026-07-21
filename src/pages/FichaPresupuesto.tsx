@@ -513,11 +513,13 @@ export function FichaPresupuesto() {
                 label="Foto lateral izquierdo"
                 vehiculoId={presupuesto.vehiculo_id}
                 categoria="lateral_izquierdo"
+                soloLectura={!puedoEditar}
               />
               <CampoFotoLateral
                 label="Foto lateral derecho"
                 vehiculoId={presupuesto.vehiculo_id}
                 categoria="lateral_derecho"
+                soloLectura={!puedoEditar}
               />
             </div>
           }
@@ -680,7 +682,7 @@ export function FichaPresupuesto() {
               placeholder="Notas exclusivas de este presupuesto..."
             />
           </label>
-          <GaleriaAdjuntos presupuestoId={presupuesto.id} sinNota />
+          <GaleriaAdjuntos presupuestoId={presupuesto.id} sinNota soloLectura={!puedoEditar} />
         </fieldset>
 
         {error && <p className="mensaje-error">{error}</p>}
