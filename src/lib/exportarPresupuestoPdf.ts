@@ -135,8 +135,8 @@ const POS_PANEL: Record<string, { x: number; y: number }> = {
   'Aleta trasera izquierda': { x: 48, y: 235 },
   'Aleta trasera derecha': { x: 172, y: 235 },
   'Maletero alto': { x: 110, y: 250 },
-  Maletero: { x: 110, y: 285 },
-  'Parachoques posterior': { x: 110, y: 316 },
+  'Maletero bajo': { x: 110, y: 285 },
+  'Parachoques trasero': { x: 110, y: 316 },
 }
 
 function hexARgb(hex: string): [number, number, number] {

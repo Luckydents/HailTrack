@@ -13,19 +13,22 @@ type Lado = 'izq' | 'der' | 'centro'
 // salen siempre: en gris con 0 si no tienen daño. El coche (imagen) ocupa la
 // banda central x 60..180; los laterales van en las calles a cada lado.
 const DISPLAY: { nombre: string; y: number; lado: Lado }[] = [
-  { nombre: 'Parachoques delantero', y: 18, lado: 'centro' },
-  { nombre: 'Capó', y: 54, lado: 'centro' },
-  { nombre: 'Aleta delantera izquierda', y: 60, lado: 'izq' },
-  { nombre: 'Aleta delantera derecha', y: 60, lado: 'der' },
-  { nombre: 'Puerta delantera izquierda', y: 110, lado: 'izq' },
-  { nombre: 'Puerta delantera derecha', y: 110, lado: 'der' },
-  { nombre: 'Techo', y: 130, lado: 'centro' },
-  { nombre: 'Puerta trasera izquierda', y: 160, lado: 'izq' },
-  { nombre: 'Puerta trasera derecha', y: 160, lado: 'der' },
+  { nombre: 'Parachoques delantero', y: 14, lado: 'centro' },
+  { nombre: 'Capó', y: 50, lado: 'centro' },
+  { nombre: 'Aleta delantera izquierda', y: 56, lado: 'izq' },
+  { nombre: 'Aleta delantera derecha', y: 56, lado: 'der' },
+  { nombre: 'Montante izquierdo', y: 90, lado: 'izq' },
+  { nombre: 'Montante derecho', y: 90, lado: 'der' },
+  { nombre: 'Techo', y: 118, lado: 'centro' },
+  { nombre: 'Puerta delantera izquierda', y: 124, lado: 'izq' },
+  { nombre: 'Puerta delantera derecha', y: 124, lado: 'der' },
+  { nombre: 'Puerta trasera izquierda', y: 165, lado: 'izq' },
+  { nombre: 'Puerta trasera derecha', y: 165, lado: 'der' },
+  { nombre: 'Maletero alto', y: 175, lado: 'centro' },
   { nombre: 'Aleta trasera izquierda', y: 205, lado: 'izq' },
   { nombre: 'Aleta trasera derecha', y: 205, lado: 'der' },
-  { nombre: 'Maletero', y: 205, lado: 'centro' },
-  { nombre: 'Parachoques posterior', y: 234, lado: 'centro' },
+  { nombre: 'Maletero bajo', y: 205, lado: 'centro' },
+  { nombre: 'Parachoques trasero', y: 236, lado: 'centro' },
 ]
 
 const LADO_X: Record<Lado, { cx: number; ax: number }> = {
@@ -86,25 +89,27 @@ export function EsquemaCoche({ lineas, onSeleccionarPanel }: Props) {
               {p.lado !== 'centro' && (
                 <line x1={cx} y1={p.y} x2={ax} y2={p.y} stroke="rgba(255,255,255,0.28)" strokeWidth="1" />
               )}
-              <circle
-                cx={cx}
-                cy={p.y}
-                r="13"
-                fill={color}
-                fillOpacity={ag ? 1 : 0.55}
-                stroke="rgba(0,0,0,0.45)"
-                strokeWidth="1.5"
-              />
-              <text
-                x={cx}
-                y={p.y + 4}
-                textAnchor="middle"
-                fontSize="12"
-                fontWeight="700"
-                fill={ag ? '#0b0b12' : 'rgba(255,255,255,0.85)'}
-              >
-                {numero}
-              </text>
+              <g className="pieza-indicador">
+                <circle
+                  cx={cx}
+                  cy={p.y}
+                  r="13"
+                  fill={color}
+                  fillOpacity={ag ? 1 : 0.55}
+                  stroke="rgba(0,0,0,0.45)"
+                  strokeWidth="1.5"
+                />
+                <text
+                  x={cx}
+                  y={p.y + 4}
+                  textAnchor="middle"
+                  fontSize="12"
+                  fontWeight="700"
+                  fill={ag ? '#0b0b12' : 'rgba(255,255,255,0.85)'}
+                >
+                  {numero}
+                </text>
+              </g>
             </g>
           )
         })}

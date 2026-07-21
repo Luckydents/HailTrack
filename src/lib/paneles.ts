@@ -14,8 +14,8 @@ export const GRUPOS_PANELES: GrupoPaneles[] = [
       'Techo',
       'Techo solar',
       'Maletero alto',
-      'Maletero',
-      'Parachoques posterior',
+      'Maletero bajo',
+      'Parachoques trasero',
     ],
   },
   {

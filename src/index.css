@@ -2661,6 +2661,16 @@ body.hud .boton-icono-usuario {
   gap: 0.5rem;
   margin: 0.5rem 0 1rem;
 }
+/* Indicador de pieza: crece un poco al pasar el ratón. Se escala solo el
+   círculo+número (no la línea conectora), alrededor de su propio centro. */
+.esquema-coche .pieza-indicador {
+  transition: transform 0.12s ease;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.esquema-coche .pieza-indicador:hover {
+  transform: scale(1.18);
+}
 .esquema-leyenda {
   display: flex;
   flex-wrap: wrap;
