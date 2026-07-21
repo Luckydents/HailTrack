@@ -142,17 +142,13 @@ export function CrearPresupuesto() {
 
   useEffect(() => {
     supabase.rpc('listar_colaboraciones').then(({ data }) => {
+      const lista = (data ?? []) as ColaboracionConContraparte[]
       const mapa = new Map<string, number>()
-      for (const c of (data ?? []) as ColaboracionConContraparte[]) {
+      for (const c of lista) {
         mapa.set(c.contraparte_id, c.contraparte_comision_pct ?? 0)
       }
       setComisionColaboradoras(mapa)
-    })
-  }, [])
-
-  useEffect(() => {
-    supabase.rpc('listar_colaboraciones').then(({ data }) => {
-      setColaboradoras(((data ?? []) as ColaboracionConContraparte[]).filter((c) => c.estado === 'confirmada'))
+      setColaboradoras(lista.filter((c) => c.estado === 'confirmada'))
     })
   }, [])
 

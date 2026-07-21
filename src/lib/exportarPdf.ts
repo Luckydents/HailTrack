@@ -4,15 +4,8 @@ import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import { calcularPrecioAFacturar, formatearEuros, type Totales } from './calculo'
 import { nombreConIncremento } from './nombreArchivo'
+import { mapaDeNombres, siNo } from './formatoExport'
 import type { ReparacionPlana, Entidad } from './tipos'
-
-function mapaDeNombres(entidades: Entidad[]): Record<string, string> {
-  return Object.fromEntries(entidades.map((e) => [e.id, e.nombre_comercial]))
-}
-
-function siNo(valor: boolean | null): string {
-  return valor ? 'Sí' : 'No'
-}
 
 function construirPdfReparaciones(
   coches: ReparacionPlana[],

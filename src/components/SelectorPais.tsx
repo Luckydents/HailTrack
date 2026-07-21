@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { PAISES } from '../lib/referenciaVehiculo'
+import { useCerrarAlPulsarFuera } from '../hooks/useCerrarAlPulsarFuera'
 
 interface Props {
   valor: string | null | undefined
@@ -13,25 +14,11 @@ interface Props {
 export function SelectorPais({ valor, onCambiar, disabled }: Props) {
   const [abierto, setAbierto] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
+  const cerrar = useCallback(() => setAbierto(false), [])
+  useCerrarAlPulsarFuera(abierto, ref, cerrar)
 
   const pais = PAISES.find((p) => p.nombre === valor)
   const codigo = pais?.codigo ?? '—'
-
-  useEffect(() => {
-    if (!abierto) return
-    function alPulsarFuera(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) setAbierto(false)
-    }
-    function alPulsarEscape(e: KeyboardEvent) {
-      if (e.key === 'Escape') setAbierto(false)
-    }
-    document.addEventListener('mousedown', alPulsarFuera)
-    document.addEventListener('keydown', alPulsarEscape)
-    return () => {
-      document.removeEventListener('mousedown', alPulsarFuera)
-      document.removeEventListener('keydown', alPulsarEscape)
-    }
-  }, [abierto])
 
   function elegir(nombre: string) {
     onCambiar(nombre)

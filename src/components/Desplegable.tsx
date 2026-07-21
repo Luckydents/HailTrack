@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
+import { useCerrarAlPulsarFuera } from '../hooks/useCerrarAlPulsarFuera'
 
 export interface OpcionDesplegable {
   valor: string
@@ -30,25 +31,11 @@ export function Desplegable({
 }: Props) {
   const [abierto, setAbierto] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
+  const cerrar = useCallback(() => setAbierto(false), [])
+  useCerrarAlPulsarFuera(abierto, ref, cerrar)
 
   const seleccionada = opciones.find((o) => o.valor === (valor ?? ''))
   const etiqueta = seleccionada ? seleccionada.etiqueta : placeholder
-
-  useEffect(() => {
-    if (!abierto) return
-    function alPulsarFuera(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) setAbierto(false)
-    }
-    function alPulsarEscape(e: KeyboardEvent) {
-      if (e.key === 'Escape') setAbierto(false)
-    }
-    document.addEventListener('mousedown', alPulsarFuera)
-    document.addEventListener('keydown', alPulsarEscape)
-    return () => {
-      document.removeEventListener('mousedown', alPulsarFuera)
-      document.removeEventListener('keydown', alPulsarEscape)
-    }
-  }, [abierto])
 
   return (
     <div className={`desplegable${className ? ` ${className}` : ''}`} ref={ref}>

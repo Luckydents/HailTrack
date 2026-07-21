@@ -1,27 +1,33 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useParams } from 'react-router-dom'
 import { AuthProvider } from './contexts/AuthContext'
 import { RutaProtegida } from './components/RutaProtegida'
 import { Login } from './pages/Login'
 import { RestablecerPassword } from './pages/RestablecerPassword'
-import { MisPresupuestos } from './pages/MisPresupuestos'
-import { MisPeritajes } from './pages/MisPeritajes'
-import { CambiarContrasena } from './pages/CambiarContrasena'
-import { ListaReparaciones } from './pages/ListaReparaciones'
-import { FichaReparacion } from './pages/FichaReparacion'
-import { GestionEmpresas } from './pages/GestionEmpresas'
-import { GestionClientes } from './pages/GestionClientes'
-import { Estadisticas } from './pages/Estadisticas'
-import { Perfil } from './pages/Perfil'
-import { PresupuestoForm } from './pages/PresupuestoForm'
-import { Presupuestos } from './pages/Presupuestos'
-import { CrearPresupuesto } from './pages/CrearPresupuesto'
-import { Vehiculos } from './pages/Vehiculos'
-import { Facturas } from './pages/Facturas'
-import { GestionCampanas } from './pages/GestionCampanas'
-import { GestionDescuentos } from './pages/GestionDescuentos'
-import { GestionServicios } from './pages/GestionServicios'
-import { Tecnicos } from './pages/Tecnicos'
-import { FichaPresupuesto } from './pages/FichaPresupuesto'
+
+// Páginas cargadas bajo demanda: cada una (y sus dependencias pesadas: jspdf,
+// xlsx, etc.) sale del bundle inicial a su propio chunk, que se descarga solo al
+// entrar en la ruta. Login/RestablecerPassword son la entrada pública y van
+// eager para no mostrar el fallback en el primer pintado.
+const MisPresupuestos = lazy(() => import('./pages/MisPresupuestos').then((m) => ({ default: m.MisPresupuestos })))
+const MisPeritajes = lazy(() => import('./pages/MisPeritajes').then((m) => ({ default: m.MisPeritajes })))
+const CambiarContrasena = lazy(() => import('./pages/CambiarContrasena').then((m) => ({ default: m.CambiarContrasena })))
+const ListaReparaciones = lazy(() => import('./pages/ListaReparaciones').then((m) => ({ default: m.ListaReparaciones })))
+const FichaReparacion = lazy(() => import('./pages/FichaReparacion').then((m) => ({ default: m.FichaReparacion })))
+const GestionEmpresas = lazy(() => import('./pages/GestionEmpresas').then((m) => ({ default: m.GestionEmpresas })))
+const GestionClientes = lazy(() => import('./pages/GestionClientes').then((m) => ({ default: m.GestionClientes })))
+const Estadisticas = lazy(() => import('./pages/Estadisticas').then((m) => ({ default: m.Estadisticas })))
+const Perfil = lazy(() => import('./pages/Perfil').then((m) => ({ default: m.Perfil })))
+const PresupuestoForm = lazy(() => import('./pages/PresupuestoForm').then((m) => ({ default: m.PresupuestoForm })))
+const Presupuestos = lazy(() => import('./pages/Presupuestos').then((m) => ({ default: m.Presupuestos })))
+const CrearPresupuesto = lazy(() => import('./pages/CrearPresupuesto').then((m) => ({ default: m.CrearPresupuesto })))
+const Vehiculos = lazy(() => import('./pages/Vehiculos').then((m) => ({ default: m.Vehiculos })))
+const Facturas = lazy(() => import('./pages/Facturas').then((m) => ({ default: m.Facturas })))
+const GestionCampanas = lazy(() => import('./pages/GestionCampanas').then((m) => ({ default: m.GestionCampanas })))
+const GestionDescuentos = lazy(() => import('./pages/GestionDescuentos').then((m) => ({ default: m.GestionDescuentos })))
+const GestionServicios = lazy(() => import('./pages/GestionServicios').then((m) => ({ default: m.GestionServicios })))
+const Tecnicos = lazy(() => import('./pages/Tecnicos').then((m) => ({ default: m.Tecnicos })))
+const FichaPresupuesto = lazy(() => import('./pages/FichaPresupuesto').then((m) => ({ default: m.FichaPresupuesto })))
 
 // FichaReparacion congela su cocheId al montar. Sin una key por vehículo, React
 // reutiliza la instancia al pasar de una ficha a otra (mismo componente, misma
@@ -37,153 +43,155 @@ function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <Routes>
-          <Route path="/login" element={<Login />} />
-          <Route path="/restablecer" element={<RestablecerPassword />} />
-          <Route path="/mis-presupuestos" element={<MisPresupuestos />} />
-          <Route path="/mis-peritajes" element={<MisPeritajes />} />
-          <Route path="/cambiar-contrasena" element={<CambiarContrasena />} />
-          <Route
-            path="/"
-            element={
-              <RutaProtegida>
-                <ListaReparaciones />
-              </RutaProtegida>
-            }
-          />
-          <Route
-            path="/reparaciones/nueva"
-            element={
-              <RutaProtegida>
-                <FichaReparacion />
-              </RutaProtegida>
-            }
-          />
-          <Route
-            path="/reparaciones/:id"
-            element={
-              <RutaProtegida>
-                <FichaReparacionPorId />
-              </RutaProtegida>
-            }
-          />
-          <Route
-            path="/presupuestos"
-            element={
-              <RutaProtegida>
-                <Presupuestos />
-              </RutaProtegida>
-            }
-          />
-          <Route
-            path="/vehiculos"
-            element={
-              <RutaProtegida>
-                <Vehiculos />
-              </RutaProtegida>
-            }
-          />
-          <Route
-            path="/facturas"
-            element={
-              <RutaProtegida>
-                <Facturas />
-              </RutaProtegida>
-            }
-          />
-          <Route
-            path="/presupuestos/crear"
-            element={
-              <RutaProtegida>
-                <CrearPresupuesto />
-              </RutaProtegida>
-            }
-          />
-          <Route
-            path="/presupuestos/:id"
-            element={
-              <RutaProtegida>
-                <FichaPresupuesto />
-              </RutaProtegida>
-            }
-          />
-          <Route
-            path="/estadisticas"
-            element={
-              <RutaProtegida>
-                <Estadisticas />
-              </RutaProtegida>
-            }
-          />
-          <Route
-            path="/empresas"
-            element={
-              <RutaProtegida>
-                <GestionEmpresas />
-              </RutaProtegida>
-            }
-          />
-          <Route
-            path="/clientes"
-            element={
-              <RutaProtegida>
-                <GestionClientes />
-              </RutaProtegida>
-            }
-          />
-          <Route
-            path="/campanas"
-            element={
-              <RutaProtegida>
-                <GestionCampanas />
-              </RutaProtegida>
-            }
-          />
-          <Route
-            path="/descuentos"
-            element={
-              <RutaProtegida>
-                <GestionDescuentos />
-              </RutaProtegida>
-            }
-          />
-          <Route
-            path="/servicios"
-            element={
-              <RutaProtegida>
-                <GestionServicios />
-              </RutaProtegida>
-            }
-          />
-          <Route
-            path="/tecnicos"
-            element={
-              <RutaProtegida>
-                <Tecnicos />
-              </RutaProtegida>
-            }
-          />
-          {/* Rutas viejas: las empresas colaboradoras viven ahora en /empresas y los
-              técnicos colaboradores en /tecnicos. */}
-          <Route path="/colaboradores" element={<Navigate to="/tecnicos" replace />} />
-          <Route path="/empresas-colaboradoras" element={<Navigate to="/empresas" replace />} />
-          <Route
-            path="/reparaciones/:reparacionId/presupuesto/nuevo"
-            element={
-              <RutaProtegida>
-                <PresupuestoForm />
-              </RutaProtegida>
-            }
-          />
-          <Route
-            path="/perfil"
-            element={
-              <RutaProtegida>
-                <Perfil />
-              </RutaProtegida>
-            }
-          />
-        </Routes>
+        <Suspense fallback={<p className="mensaje-carga">Cargando...</p>}>
+          <Routes>
+            <Route path="/login" element={<Login />} />
+            <Route path="/restablecer" element={<RestablecerPassword />} />
+            <Route path="/mis-presupuestos" element={<MisPresupuestos />} />
+            <Route path="/mis-peritajes" element={<MisPeritajes />} />
+            <Route path="/cambiar-contrasena" element={<CambiarContrasena />} />
+            <Route
+              path="/"
+              element={
+                <RutaProtegida>
+                  <ListaReparaciones />
+                </RutaProtegida>
+              }
+            />
+            <Route
+              path="/reparaciones/nueva"
+              element={
+                <RutaProtegida>
+                  <FichaReparacion />
+                </RutaProtegida>
+              }
+            />
+            <Route
+              path="/reparaciones/:id"
+              element={
+                <RutaProtegida>
+                  <FichaReparacionPorId />
+                </RutaProtegida>
+              }
+            />
+            <Route
+              path="/presupuestos"
+              element={
+                <RutaProtegida>
+                  <Presupuestos />
+                </RutaProtegida>
+              }
+            />
+            <Route
+              path="/vehiculos"
+              element={
+                <RutaProtegida>
+                  <Vehiculos />
+                </RutaProtegida>
+              }
+            />
+            <Route
+              path="/facturas"
+              element={
+                <RutaProtegida>
+                  <Facturas />
+                </RutaProtegida>
+              }
+            />
+            <Route
+              path="/presupuestos/crear"
+              element={
+                <RutaProtegida>
+                  <CrearPresupuesto />
+                </RutaProtegida>
+              }
+            />
+            <Route
+              path="/presupuestos/:id"
+              element={
+                <RutaProtegida>
+                  <FichaPresupuesto />
+                </RutaProtegida>
+              }
+            />
+            <Route
+              path="/estadisticas"
+              element={
+                <RutaProtegida>
+                  <Estadisticas />
+                </RutaProtegida>
+              }
+            />
+            <Route
+              path="/empresas"
+              element={
+                <RutaProtegida>
+                  <GestionEmpresas />
+                </RutaProtegida>
+              }
+            />
+            <Route
+              path="/clientes"
+              element={
+                <RutaProtegida>
+                  <GestionClientes />
+                </RutaProtegida>
+              }
+            />
+            <Route
+              path="/campanas"
+              element={
+                <RutaProtegida>
+                  <GestionCampanas />
+                </RutaProtegida>
+              }
+            />
+            <Route
+              path="/descuentos"
+              element={
+                <RutaProtegida>
+                  <GestionDescuentos />
+                </RutaProtegida>
+              }
+            />
+            <Route
+              path="/servicios"
+              element={
+                <RutaProtegida>
+                  <GestionServicios />
+                </RutaProtegida>
+              }
+            />
+            <Route
+              path="/tecnicos"
+              element={
+                <RutaProtegida>
+                  <Tecnicos />
+                </RutaProtegida>
+              }
+            />
+            {/* Rutas viejas: las empresas colaboradoras viven ahora en /empresas y los
+                técnicos colaboradores en /tecnicos. */}
+            <Route path="/colaboradores" element={<Navigate to="/tecnicos" replace />} />
+            <Route path="/empresas-colaboradoras" element={<Navigate to="/empresas" replace />} />
+            <Route
+              path="/reparaciones/:reparacionId/presupuesto/nuevo"
+              element={
+                <RutaProtegida>
+                  <PresupuestoForm />
+                </RutaProtegida>
+              }
+            />
+            <Route
+              path="/perfil"
+              element={
+                <RutaProtegida>
+                  <Perfil />
+                </RutaProtegida>
+              }
+            />
+          </Routes>
+        </Suspense>
       </AuthProvider>
     </BrowserRouter>
   )

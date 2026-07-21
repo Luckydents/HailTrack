@@ -3,6 +3,7 @@
 import * as XLSX from 'xlsx'
 import { calcularPrecioAFacturar, type Totales } from './calculo'
 import { nombreConIncremento } from './nombreArchivo'
+import { mapaDeNombres, siNo } from './formatoExport'
 import type { ReparacionPlana, Entidad } from './tipos'
 
 const CABECERAS = [
@@ -34,14 +35,6 @@ const CABECERAS = [
   'Total por cobrar',
   'Total sin facturar',
 ]
-
-function siNo(valor: boolean | null): string {
-  return valor ? 'Sí' : 'No'
-}
-
-function mapaDeNombres(entidades: Entidad[]): Record<string, string> {
-  return Object.fromEntries(entidades.map((e) => [e.id, e.nombre_comercial]))
-}
 
 export function exportarExcel(
   coches: ReparacionPlana[],
