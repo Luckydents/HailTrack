@@ -30,9 +30,9 @@ const DISPLAY: Indicador[] = [
   { nombre: 'Parachoques trasero', cx: 120, cy: 286, ax: 120, ay: 252 },
   // Centro, justo encima y centrados sobre su pieza (sin línea).
   { nombre: 'Capó', cx: 120, cy: 52 },
-  { nombre: 'Techo', cx: 120, cy: 122 },
-  { nombre: 'Maletero alto', cx: 120, cy: 172 },
-  { nombre: 'Maletero bajo', cx: 120, cy: 212 },
+  { nombre: 'Techo', cx: 120, cy: 172 },
+  { nombre: 'Maletero alto', cx: 120, cy: 224 },
+  { nombre: 'Maletero bajo', cx: 120, cy: 248 },
   // Laterales (incluye montantes): fuera del coche con línea a su zona.
   { nombre: 'Aleta delantera izquierda', cx: CX_IZQ, cy: 70, ax: AX_IZQ, ay: 70 },
   { nombre: 'Aleta delantera derecha', cx: CX_DER, cy: 70, ax: AX_DER, ay: 70 },
