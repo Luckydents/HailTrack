@@ -12,6 +12,23 @@ interface ClienteAsignable {
   asignado: boolean
 }
 
+interface DatosColaborador {
+  nombre_comercial: string | null
+  nombre_fiscal: string | null
+  datos_fiscales: {
+    calle?: string
+    codigo_postal?: string
+    ciudad?: string
+    provincia?: string
+    pais?: string
+    cif_nif?: string
+  } | null
+  email: string
+  telefono: string | null
+  persona_contacto: string | null
+  comision_pct: number
+}
+
 const ETIQUETAS_ESTADO: Record<EstadoColaboracion, string> = {
   pendiente: 'Pendiente',
   confirmada: 'Confirmada',
@@ -25,6 +42,17 @@ function tituloContraparte(c: ColaboracionConContraparte): string {
   const personal = c.contraparte_nombre_personal
   if (comercial) return personal ? `${comercial} - ${personal}` : comercial
   return personal || c.contraparte_nombre_fiscal || c.contraparte_email
+}
+
+function lineasDireccion(df: DatosColaborador['datos_fiscales']): string[] {
+  if (!df) return []
+  const l: string[] = []
+  if (df.calle) l.push(df.calle)
+  const cp = [df.codigo_postal, df.ciudad].filter(Boolean).join(' ')
+  if (cp) l.push(cp)
+  const pp = [df.provincia, df.pais].filter(Boolean).join(', ')
+  if (pp) l.push(pp)
+  return l
 }
 
 // Sección de colaboraciones filtrada por el rol de la contraparte: se embebe en
@@ -52,7 +80,11 @@ export function PanelColaboraciones({
   const [procesandoId, setProcesandoId] = useState<string | null>(null)
   const [cancelando, setCancelando] = useState<ColaboracionConContraparte | null>(null)
   const [logos, setLogos] = useState<Record<string, string>>({})
-  const [asignando, setAsignando] = useState<ColaboracionConContraparte | null>(null)
+
+  // Modal "Datos" (ficha completa) y modal "Configuración" (permisos + clientes + modo).
+  const [viendoDatos, setViendoDatos] = useState<ColaboracionConContraparte | null>(null)
+  const [datosColab, setDatosColab] = useState<DatosColaborador | null>(null)
+  const [configurando, setConfigurando] = useState<ColaboracionConContraparte | null>(null)
   const [clientesAsig, setClientesAsig] = useState<ClienteAsignable[]>([])
 
   const cargar = useCallback(async () => {
@@ -103,57 +135,70 @@ export function PanelColaboraciones({
     await cargar()
   }
 
-  async function cambiarPermisoEditar(c: ColaboracionConContraparte, puede: boolean) {
-    setProcesandoId(c.id)
-    await supabase.rpc('colaboracion_permitir_editar_presupuestos', {
-      p_colaboracion_id: c.id,
-      p_puede: puede,
-    })
-    setProcesandoId(null)
-    await cargar()
+  async function abrirDatos(c: ColaboracionConContraparte) {
+    setViendoDatos(c)
+    setDatosColab(null)
+    const { data } = await supabase.rpc('datos_colaborador', { p_colaborador: c.contraparte_id })
+    setDatosColab(((data ?? [])[0] ?? null) as DatosColaborador | null)
   }
 
-  async function cambiarPermisoCrear(c: ColaboracionConContraparte, puede: boolean) {
-    setProcesandoId(c.id)
-    await supabase.rpc('colaboracion_permitir_crear_presupuestos', {
-      p_colaboracion_id: c.id,
-      p_puede: puede,
-    })
-    setProcesandoId(null)
-    await cargar()
-  }
-
-  async function cambiarModoAsignacion(c: ColaboracionConContraparte, modo: string) {
-    setProcesandoId(c.id)
-    await supabase.rpc('colaboracion_set_modo_asignacion', {
-      p_colaboracion_id: c.id,
-      p_modo: modo,
-    })
-    setProcesandoId(null)
-    await cargar()
-  }
-
-  // Asignación de clientes ("talleres") a un colaborador: el colaborador solo
-  // verá, al trabajar para mí, los clientes que le asigne aquí.
-  async function abrirAsignarClientes(c: ColaboracionConContraparte) {
-    setAsignando(c)
+  async function abrirConfig(c: ColaboracionConContraparte) {
+    setConfigurando(c)
     setClientesAsig([])
     const { data } = await supabase.rpc('clientes_asignables', { p_colaborador: c.contraparte_id })
     setClientesAsig((data ?? []) as ClienteAsignable[])
   }
 
+  async function cambiarPermisoEditar(puede: boolean) {
+    if (!configurando) return
+    setProcesandoId(configurando.id)
+    await supabase.rpc('colaboracion_permitir_editar_presupuestos', {
+      p_colaboracion_id: configurando.id,
+      p_puede: puede,
+    })
+    setConfigurando((prev) => (prev ? { ...prev, puede_editar_presupuestos: puede } : prev))
+    setProcesandoId(null)
+    await cargar()
+  }
+
+  async function cambiarPermisoCrear(puede: boolean) {
+    if (!configurando) return
+    setProcesandoId(configurando.id)
+    await supabase.rpc('colaboracion_permitir_crear_presupuestos', {
+      p_colaboracion_id: configurando.id,
+      p_puede: puede,
+    })
+    setConfigurando((prev) => (prev ? { ...prev, puede_crear_presupuestos: puede } : prev))
+    setProcesandoId(null)
+    await cargar()
+  }
+
+  async function cambiarModoAsignacion(modo: string) {
+    if (!configurando) return
+    setProcesandoId(configurando.id)
+    await supabase.rpc('colaboracion_set_modo_asignacion', {
+      p_colaboracion_id: configurando.id,
+      p_modo: modo,
+    })
+    setConfigurando((prev) =>
+      prev ? { ...prev, modo_asignacion: modo as 'manual' | 'libre' } : prev
+    )
+    setProcesandoId(null)
+    await cargar()
+  }
+
   async function toggleCliente(clienteId: string, asignar: boolean) {
-    if (!asignando) return
+    if (!configurando) return
     if (asignar) {
       await supabase
         .from('cliente_colaborador')
-        .insert({ cliente_id: clienteId, colaborador_id: asignando.contraparte_id })
+        .insert({ cliente_id: clienteId, colaborador_id: configurando.contraparte_id })
     } else {
       await supabase
         .from('cliente_colaborador')
         .delete()
         .eq('cliente_id', clienteId)
-        .eq('colaborador_id', asignando.contraparte_id)
+        .eq('colaborador_id', configurando.contraparte_id)
     }
     setClientesAsig((prev) =>
       prev.map((x) => (x.id === clienteId ? { ...x, asignado: asignar } : x))
@@ -180,6 +225,12 @@ export function PanelColaboraciones({
   }
 
   const filtradas = colaboraciones.filter((c) => c.contraparte_rol === rolContraparte)
+
+  // ¿Puedo configurar permisos de este colaborador? Solo si soy quien invitó
+  // (lado empresa) a un técnico, y la colaboración está confirmada.
+  function puedoConfigurar(c: ColaboracionConContraparte): boolean {
+    return c.estado === 'confirmada' && !c.soy_invitado && c.contraparte_rol === 'tecnico'
+  }
 
   return (
     <section className="panel-colaboraciones">
@@ -239,17 +290,11 @@ export function PanelColaboraciones({
                   <div className="fila-entidad-izq">
                     {logos[c.id] && <img src={logos[c.id]} alt="" className="logo-colaborador" />}
                     <div className="fila-entidad-info">
-                      <strong>{tituloContraparte(c)}</strong>
-                      {c.contraparte_nombre_fiscal && (
-                        <span className="nota-campo">{c.contraparte_nombre_fiscal}</span>
-                      )}
-                      {c.contraparte_persona_contacto && (
-                        <span className="nota-campo">Contacto: {c.contraparte_persona_contacto}</span>
+                      <strong>{c.contraparte_nombre_personal || tituloContraparte(c)}</strong>
+                      {c.contraparte_nombre_comercial && (
+                        <span className="nota-campo">{c.contraparte_nombre_comercial}</span>
                       )}
                       <span className="nota-campo">{c.contraparte_email}</span>
-                      {c.contraparte_telefono && (
-                        <span className="nota-campo">Tel: {c.contraparte_telefono}</span>
-                      )}
                       <span
                         className={
                           c.estado === 'confirmada'
@@ -261,41 +306,6 @@ export function PanelColaboraciones({
                       >
                         {ETIQUETAS_ESTADO[c.estado]}
                       </span>
-                      {c.estado === 'confirmada' &&
-                        !c.soy_invitado &&
-                        c.contraparte_rol === 'tecnico' && (
-                          <div className="permisos-colaborador">
-                            <label className="etiqueta-checkbox">
-                              <input
-                                type="checkbox"
-                                checked={c.puede_crear_presupuestos}
-                                disabled={procesandoId === c.id}
-                                onChange={(e) => cambiarPermisoCrear(c, e.target.checked)}
-                              />
-                              Puede crear/enviar presupuestos para mí
-                            </label>
-                            <label className="etiqueta-checkbox">
-                              <input
-                                type="checkbox"
-                                checked={c.puede_editar_presupuestos}
-                                disabled={procesandoId === c.id}
-                                onChange={(e) => cambiarPermisoEditar(c, e.target.checked)}
-                              />
-                              Puede editar mis presupuestos asignados
-                            </label>
-                            <label className="campo-modo-asignacion">
-                              Asignación de presupuestos
-                              <Desplegable
-                                valor={c.modo_asignacion}
-                                onCambiar={(v) => cambiarModoAsignacion(c, v)}
-                                opciones={[
-                                  { valor: 'manual', etiqueta: 'Manual (yo se los asigno)' },
-                                  { valor: 'libre', etiqueta: 'Libre (se autoasigna)' },
-                                ]}
-                              />
-                            </label>
-                          </div>
-                        )}
                     </div>
                   </div>
                   <div className="fila-entidad-acciones">
@@ -324,9 +334,20 @@ export function PanelColaboraciones({
                           <button
                             type="button"
                             className="boton-secundario boton-pequeno"
-                            onClick={() => abrirAsignarClientes(c)}
+                            onClick={() => abrirDatos(c)}
                           >
-                            Clientes
+                            Datos
+                          </button>
+                        )}
+                        {puedoConfigurar(c) && (
+                          <button
+                            type="button"
+                            className="boton-secundario boton-pequeno"
+                            title="Configuración"
+                            aria-label="Configuración"
+                            onClick={() => abrirConfig(c)}
+                          >
+                            ⚙️
                           </button>
                         )}
                         <button
@@ -369,35 +390,110 @@ export function PanelColaboraciones({
         </Modal>
       )}
 
-      {asignando && (
-        <Modal
-          titulo={`Clientes de ${tituloContraparte(asignando)}`}
-          onCerrar={() => setAsignando(null)}
-        >
-          <p className="nota-campo">
-            Marca los clientes que <strong>{tituloContraparte(asignando)}</strong> podrá ver y usar
-            al hacer presupuestos para ti. Sin ninguno marcado, no verá ninguno.
-          </p>
-          {clientesAsig.length === 0 ? (
-            <p className="nota-campo">No tienes clientes que asignar.</p>
+      {viendoDatos && (
+        <Modal titulo={tituloContraparte(viendoDatos)} onCerrar={() => setViendoDatos(null)}>
+          {!datosColab ? (
+            <p className="mensaje-carga">Cargando...</p>
           ) : (
-            <ul className="lista-asignar-clientes">
-              {clientesAsig.map((cl) => (
-                <li key={cl.id}>
-                  <label className="etiqueta-checkbox">
-                    <input
-                      type="checkbox"
-                      checked={cl.asignado}
-                      onChange={(e) => toggleCliente(cl.id, e.target.checked)}
-                    />
-                    {cl.nombre_comercial}
-                  </label>
-                </li>
+            <div className="ficha-colaborador">
+              {datosColab.nombre_comercial && (
+                <p>
+                  <strong>{datosColab.nombre_comercial}</strong>
+                </p>
+              )}
+              {datosColab.nombre_fiscal && (
+                <p className="nota-campo">{datosColab.nombre_fiscal}</p>
+              )}
+              {datosColab.datos_fiscales?.cif_nif && (
+                <p className="nota-campo">CIF/NIF: {datosColab.datos_fiscales.cif_nif}</p>
+              )}
+              {lineasDireccion(datosColab.datos_fiscales).map((l, i) => (
+                <p key={i} className="nota-campo">
+                  {l}
+                </p>
               ))}
-            </ul>
+              {datosColab.persona_contacto && (
+                <p className="nota-campo">Contacto: {datosColab.persona_contacto}</p>
+              )}
+              <p className="nota-campo">{datosColab.email}</p>
+              {datosColab.telefono && <p className="nota-campo">Tel: {datosColab.telefono}</p>}
+              <p className="nota-campo">Comisión: {datosColab.comision_pct}%</p>
+            </div>
           )}
           <div className="acciones-lista">
-            <button type="button" onClick={() => setAsignando(null)}>
+            <button type="button" onClick={() => setViendoDatos(null)}>
+              Cerrar
+            </button>
+          </div>
+        </Modal>
+      )}
+
+      {configurando && (
+        <Modal
+          titulo={`Configuración · ${tituloContraparte(configurando)}`}
+          onCerrar={() => setConfigurando(null)}
+        >
+          <fieldset>
+            <legend>Permisos</legend>
+            <label className="etiqueta-checkbox">
+              <input
+                type="checkbox"
+                checked={configurando.puede_crear_presupuestos}
+                disabled={procesandoId === configurando.id}
+                onChange={(e) => cambiarPermisoCrear(e.target.checked)}
+              />
+              Puede crear/enviar presupuestos para mí
+            </label>
+            <label className="etiqueta-checkbox">
+              <input
+                type="checkbox"
+                checked={configurando.puede_editar_presupuestos}
+                disabled={procesandoId === configurando.id}
+                onChange={(e) => cambiarPermisoEditar(e.target.checked)}
+              />
+              Puede editar mis presupuestos asignados
+            </label>
+          </fieldset>
+
+          <fieldset>
+            <legend>Asignación de presupuestos</legend>
+            <Desplegable
+              valor={configurando.modo_asignacion}
+              onCambiar={cambiarModoAsignacion}
+              opciones={[
+                { valor: 'manual', etiqueta: 'Manual (yo se los asigno)' },
+                { valor: 'libre', etiqueta: 'Libre (se autoasigna)' },
+              ]}
+            />
+          </fieldset>
+
+          <fieldset>
+            <legend>Clientes asignados</legend>
+            <p className="nota-campo">
+              Los que marques podrá verlos y buscar sus presupuestos. Sin ninguno, no verá ninguno.
+            </p>
+            {clientesAsig.length === 0 ? (
+              <p className="nota-campo">No tienes clientes que asignar.</p>
+            ) : (
+              <ul className="lista-asignar-clientes">
+                {clientesAsig.map((cl) => (
+                  <li key={cl.id}>
+                    <label className="etiqueta-checkbox">
+                      <input
+                        type="checkbox"
+                        checked={cl.asignado}
+                        onChange={(e) => toggleCliente(cl.id, e.target.checked)}
+                      />
+                      {cl.nombre_comercial}
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </fieldset>
+
+          <div className="acciones-lista">
+            <button type="button" onClick={() => setConfigurando(null)}>
               Hecho
             </button>
           </div>
