@@ -7,35 +7,44 @@ import {
 } from '../lib/estadoPieza'
 import cocheModelo from '../assets/coche-modelo.png'
 
-type Lado = 'izq' | 'der' | 'centro'
-
-// Paneles que se pintan sobre el coche (vista cenital, frente arriba). Todos
-// salen siempre: en gris con 0 si no tienen daño. El coche (imagen) ocupa la
-// banda central x 60..180; los laterales van en las calles a cada lado.
-const DISPLAY: { nombre: string; y: number; lado: Lado }[] = [
-  { nombre: 'Parachoques delantero', y: 14, lado: 'centro' },
-  { nombre: 'Capó', y: 50, lado: 'centro' },
-  { nombre: 'Aleta delantera izquierda', y: 56, lado: 'izq' },
-  { nombre: 'Aleta delantera derecha', y: 56, lado: 'der' },
-  { nombre: 'Montante izquierdo', y: 90, lado: 'izq' },
-  { nombre: 'Montante derecho', y: 90, lado: 'der' },
-  { nombre: 'Techo', y: 118, lado: 'centro' },
-  { nombre: 'Puerta delantera izquierda', y: 124, lado: 'izq' },
-  { nombre: 'Puerta delantera derecha', y: 124, lado: 'der' },
-  { nombre: 'Puerta trasera izquierda', y: 165, lado: 'izq' },
-  { nombre: 'Puerta trasera derecha', y: 165, lado: 'der' },
-  { nombre: 'Maletero alto', y: 175, lado: 'centro' },
-  { nombre: 'Aleta trasera izquierda', y: 205, lado: 'izq' },
-  { nombre: 'Aleta trasera derecha', y: 205, lado: 'der' },
-  { nombre: 'Maletero bajo', y: 205, lado: 'centro' },
-  { nombre: 'Parachoques trasero', y: 236, lado: 'centro' },
-]
-
-const LADO_X: Record<Lado, { cx: number; ax: number }> = {
-  izq: { cx: 28, ax: 66 },
-  der: { cx: 212, ax: 174 },
-  centro: { cx: 120, ax: 120 },
+// Cada indicador: su posición (cx, cy) y, si va fuera del coche, el punto del
+// coche al que apunta la línea (ax, ay). El coche (imagen) ocupa x 60..180,
+// y 20..252 dentro del viewBox 0 0 240 288 (con calles arriba/abajo/laterales
+// para los indicadores que van separados).
+interface Indicador {
+  nombre: string
+  cx: number
+  cy: number
+  ax?: number
+  ay?: number
 }
+
+const CX_IZQ = 26
+const CX_DER = 214
+const AX_IZQ = 64
+const AX_DER = 176
+
+const DISPLAY: Indicador[] = [
+  // Parachoques: fuera del coche (arriba/abajo), con línea al frente/cola.
+  { nombre: 'Parachoques delantero', cx: 120, cy: 9, ax: 120, ay: 26 },
+  { nombre: 'Parachoques trasero', cx: 120, cy: 272, ax: 120, ay: 250 },
+  // Centro, justo encima y centrados sobre su pieza (sin línea).
+  { nombre: 'Capó', cx: 120, cy: 62 },
+  { nombre: 'Techo', cx: 120, cy: 131 },
+  { nombre: 'Maletero alto', cx: 120, cy: 184 },
+  { nombre: 'Maletero bajo', cx: 120, cy: 214 },
+  // Laterales (incluye montantes): fuera del coche con línea a su zona.
+  { nombre: 'Aleta delantera izquierda', cx: CX_IZQ, cy: 70, ax: AX_IZQ, ay: 70 },
+  { nombre: 'Aleta delantera derecha', cx: CX_DER, cy: 70, ax: AX_DER, ay: 70 },
+  { nombre: 'Montante izquierdo', cx: CX_IZQ, cy: 102, ax: AX_IZQ, ay: 102 },
+  { nombre: 'Montante derecho', cx: CX_DER, cy: 102, ax: AX_DER, ay: 102 },
+  { nombre: 'Puerta delantera izquierda', cx: CX_IZQ, cy: 134, ax: AX_IZQ, ay: 134 },
+  { nombre: 'Puerta delantera derecha', cx: CX_DER, cy: 134, ax: AX_DER, ay: 134 },
+  { nombre: 'Puerta trasera izquierda', cx: CX_IZQ, cy: 170, ax: AX_IZQ, ay: 170 },
+  { nombre: 'Puerta trasera derecha', cx: CX_DER, cy: 170, ax: AX_DER, ay: 170 },
+  { nombre: 'Aleta trasera izquierda', cx: CX_IZQ, cy: 204, ax: AX_IZQ, ay: 204 },
+  { nombre: 'Aleta trasera derecha', cx: CX_DER, cy: 204, ax: AX_DER, ay: 204 },
+]
 
 const GRIS = '#59616f'
 const LEYENDA: EstadoPieza[] = ['salvar', 'rsv', 'ptp', 'cambio']
@@ -53,26 +62,23 @@ export function EsquemaCoche({ lineas, onSeleccionarPanel }: Props) {
   const porPanel = agregarPorPanel(lineas)
   const editable = !!onSeleccionarPanel
 
-  // Índice de daños por nombre de panel, para pintar el estado y los impactos.
   const dano = new Map(porPanel.map((ag) => [ag.panel, ag]))
   const enDisplay = new Set(DISPLAY.map((d) => d.nombre))
-  // Paneles dañados que no están en el esquema (montante, corredera, tapa...):
-  // se listan como chips debajo para no perder información.
+  // Paneles dañados que no están en el esquema: chips debajo para no perderlos.
   const sinCoordenada = porPanel.filter((ag) => !enDisplay.has(ag.panel))
 
   return (
     <div className="esquema-coche">
       <svg
-        viewBox="0 0 240 252"
+        viewBox="0 0 240 288"
         width="100%"
         style={{ maxWidth: 340 }}
         role="img"
         aria-label="Esquema de daños del coche"
       >
-        <image href={cocheModelo} x="60" y="8" width="120" height="232" preserveAspectRatio="xMidYMid meet" />
+        <image href={cocheModelo} x="60" y="20" width="120" height="232" preserveAspectRatio="xMidYMid meet" />
 
         {DISPLAY.map((p) => {
-          const { cx, ax } = LADO_X[p.lado]
           const ag = dano.get(p.nombre)
           const color = ag ? ESTADO_PIEZA_COLOR[ag.estado] : GRIS
           const numero = ag ? ag.impactos : 0
@@ -86,13 +92,13 @@ export function EsquemaCoche({ lineas, onSeleccionarPanel }: Props) {
               style={editable ? { cursor: 'pointer' } : undefined}
             >
               <title>{editable ? `${titulo} · pulsa para editar` : titulo}</title>
-              {p.lado !== 'centro' && (
-                <line x1={cx} y1={p.y} x2={ax} y2={p.y} stroke="rgba(255,255,255,0.28)" strokeWidth="1" />
+              {p.ax != null && p.ay != null && (
+                <line x1={p.cx} y1={p.cy} x2={p.ax} y2={p.ay} stroke="rgba(255,255,255,0.30)" strokeWidth="1" />
               )}
               <g className="pieza-indicador">
                 <circle
-                  cx={cx}
-                  cy={p.y}
+                  cx={p.cx}
+                  cy={p.cy}
                   r="13"
                   fill={color}
                   fillOpacity={ag ? 1 : 0.55}
@@ -100,8 +106,8 @@ export function EsquemaCoche({ lineas, onSeleccionarPanel }: Props) {
                   strokeWidth="1.5"
                 />
                 <text
-                  x={cx}
-                  y={p.y + 4}
+                  x={p.cx}
+                  y={p.cy + 4}
                   textAnchor="middle"
                   fontSize="12"
                   fontWeight="700"
