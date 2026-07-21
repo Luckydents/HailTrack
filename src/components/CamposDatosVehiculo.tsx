@@ -7,8 +7,9 @@ import { SelectorEntidad } from './SelectorEntidad'
 import { SelectorEmpresaOColaboradora } from './SelectorEmpresaOColaboradora'
 import { SelectorCampana } from './SelectorCampana'
 import { AvisoCampana } from './AvisoCampana'
-import { COLORES, MARCAS, PAISES, modelosDeMarca } from '../lib/referenciaVehiculo'
+import { COLORES, MARCAS, modelosDeMarca } from '../lib/referenciaVehiculo'
 import { MatriculaCasillas } from './MatriculaCasillas'
+import { SelectorPais } from './SelectorPais'
 
 const TIPOS_TRABAJO: TipoTrabajo[] = ['Granizo', 'Golpes y colisiones', 'Otros servicios']
 
@@ -241,20 +242,11 @@ export function CamposDatosVehiculo({
         <div className="fila-matricula">
           <label className="campo-pais">
             País
-            <select
-              name="pais"
-              className="select-pais"
-              value={datos.pais ?? ''}
-              onChange={(e) => actualizar('pais', e.target.value)}
-              title={datos.pais || 'País'}
-            >
-              <option value="">—</option>
-              {PAISES.map((p) => (
-                <option key={p.codigo} value={p.nombre} title={p.nombre}>
-                  {p.codigo}
-                </option>
-              ))}
-            </select>
+            <SelectorPais
+              valor={datos.pais}
+              onCambiar={(v) => actualizar('pais', v)}
+              disabled={soloLectura}
+            />
           </label>
           <label className="campo-matricula">
             Matrícula

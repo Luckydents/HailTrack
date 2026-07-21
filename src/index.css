@@ -2790,11 +2790,69 @@ body.hud .boton-icono-usuario {
 .campo-bastidor {
   flex: 0 0 148px;
 }
-/* País mini: solo el código en la preview. */
-select.select-pais {
+/* Selector de país a medida: botón con solo el código (sin flecha) + lista con
+   los nombres completos. */
+.selector-pais {
+  position: relative;
+}
+.selector-pais-boton {
   width: 3.6rem;
   min-width: 3.6rem;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
   text-align: center;
-  padding-left: 6px;
-  padding-right: 2px;
+  color: var(--text);
+  background: var(--campo-bg);
+  border: 1px solid transparent;
+  border-radius: var(--radio-sm);
+  padding: 8px 6px;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+.selector-pais-boton:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.06);
+}
+.selector-pais-boton:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.selector-pais-lista {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 4px);
+  left: 0;
+  min-width: 12rem;
+  max-height: 260px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--campo-bg);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: var(--radio-sm);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+}
+.selector-pais-lista li {
+  margin: 0;
+}
+.selector-pais-lista button {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  padding: 7px 10px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.selector-pais-lista button:hover,
+.selector-pais-lista button.activo {
+  background: rgba(255, 255, 255, 0.1);
+}
+.selector-pais-codigo {
+  color: var(--text-suave);
 }
