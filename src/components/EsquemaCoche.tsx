@@ -27,17 +27,19 @@ const AX_DER = 176
 const DISPLAY: Indicador[] = [
   // Parachoques: fuera del coche (arriba/abajo), con línea al frente/cola.
   { nombre: 'Parachoques delantero', cx: 120, cy: 9, ax: 120, ay: 26 },
-  { nombre: 'Parachoques trasero', cx: 120, cy: 272, ax: 120, ay: 250 },
+  { nombre: 'Parachoques trasero', cx: 120, cy: 286, ax: 120, ay: 252 },
   // Centro, justo encima y centrados sobre su pieza (sin línea).
-  { nombre: 'Capó', cx: 120, cy: 62 },
-  { nombre: 'Techo', cx: 120, cy: 131 },
-  { nombre: 'Maletero alto', cx: 120, cy: 184 },
-  { nombre: 'Maletero bajo', cx: 120, cy: 214 },
+  { nombre: 'Capó', cx: 120, cy: 52 },
+  { nombre: 'Techo', cx: 120, cy: 145 },
+  { nombre: 'Maletero alto', cx: 120, cy: 198 },
+  { nombre: 'Maletero bajo', cx: 120, cy: 230 },
   // Laterales (incluye montantes): fuera del coche con línea a su zona.
   { nombre: 'Aleta delantera izquierda', cx: CX_IZQ, cy: 70, ax: AX_IZQ, ay: 70 },
   { nombre: 'Aleta delantera derecha', cx: CX_DER, cy: 70, ax: AX_DER, ay: 70 },
-  { nombre: 'Montante izquierdo', cx: CX_IZQ, cy: 102, ax: AX_IZQ, ay: 102 },
-  { nombre: 'Montante derecho', cx: CX_DER, cy: 102, ax: AX_DER, ay: 102 },
+  // El montante (pilar) se señala directamente: línea diagonal a la esquina del
+  // parabrisas donde está el pilar A.
+  { nombre: 'Montante izquierdo', cx: CX_IZQ, cy: 100, ax: 74, ay: 92 },
+  { nombre: 'Montante derecho', cx: CX_DER, cy: 100, ax: 166, ay: 92 },
   { nombre: 'Puerta delantera izquierda', cx: CX_IZQ, cy: 134, ax: AX_IZQ, ay: 134 },
   { nombre: 'Puerta delantera derecha', cx: CX_DER, cy: 134, ax: AX_DER, ay: 134 },
   { nombre: 'Puerta trasera izquierda', cx: CX_IZQ, cy: 170, ax: AX_IZQ, ay: 170 },
@@ -70,7 +72,7 @@ export function EsquemaCoche({ lineas, onSeleccionarPanel }: Props) {
   return (
     <div className="esquema-coche">
       <svg
-        viewBox="0 0 240 288"
+        viewBox="0 0 240 302"
         width="100%"
         style={{ maxWidth: 340 }}
         role="img"
