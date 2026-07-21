@@ -5,6 +5,12 @@ import { useAuth } from '../contexts/AuthContext'
 import { Modal } from './Modal'
 import type { ColaboracionConContraparte, EstadoColaboracion, Rol } from '../lib/tipos'
 
+interface ClienteAsignable {
+  id: string
+  nombre_comercial: string
+  asignado: boolean
+}
+
 const ETIQUETAS_ESTADO: Record<EstadoColaboracion, string> = {
   pendiente: 'Pendiente',
   confirmada: 'Confirmada',
@@ -45,6 +51,8 @@ export function PanelColaboraciones({
   const [procesandoId, setProcesandoId] = useState<string | null>(null)
   const [cancelando, setCancelando] = useState<ColaboracionConContraparte | null>(null)
   const [logos, setLogos] = useState<Record<string, string>>({})
+  const [asignando, setAsignando] = useState<ColaboracionConContraparte | null>(null)
+  const [clientesAsig, setClientesAsig] = useState<ClienteAsignable[]>([])
 
   const cargar = useCallback(async () => {
     setCargando(true)
@@ -102,6 +110,33 @@ export function PanelColaboraciones({
     })
     setProcesandoId(null)
     await cargar()
+  }
+
+  // Asignación de clientes ("talleres") a un colaborador: el colaborador solo
+  // verá, al trabajar para mí, los clientes que le asigne aquí.
+  async function abrirAsignarClientes(c: ColaboracionConContraparte) {
+    setAsignando(c)
+    setClientesAsig([])
+    const { data } = await supabase.rpc('clientes_asignables', { p_colaborador: c.contraparte_id })
+    setClientesAsig((data ?? []) as ClienteAsignable[])
+  }
+
+  async function toggleCliente(clienteId: string, asignar: boolean) {
+    if (!asignando) return
+    if (asignar) {
+      await supabase
+        .from('cliente_colaborador')
+        .insert({ cliente_id: clienteId, colaborador_id: asignando.contraparte_id })
+    } else {
+      await supabase
+        .from('cliente_colaborador')
+        .delete()
+        .eq('cliente_id', clienteId)
+        .eq('colaborador_id', asignando.contraparte_id)
+    }
+    setClientesAsig((prev) =>
+      prev.map((x) => (x.id === clienteId ? { ...x, asignado: asignar } : x))
+    )
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -241,14 +276,25 @@ export function PanelColaboraciones({
                         </button>
                       </>
                     ) : (
-                      <button
-                        type="button"
-                        className="boton-secundario boton-pequeno"
-                        disabled={procesandoId === c.id}
-                        onClick={() => setCancelando(c)}
-                      >
-                        Cancelar
-                      </button>
+                      <>
+                        {c.estado === 'confirmada' && (
+                          <button
+                            type="button"
+                            className="boton-secundario boton-pequeno"
+                            onClick={() => abrirAsignarClientes(c)}
+                          >
+                            Clientes
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="boton-secundario boton-pequeno"
+                          disabled={procesandoId === c.id}
+                          onClick={() => setCancelando(c)}
+                        >
+                          Cancelar
+                        </button>
+                      </>
                     )}
                   </div>
                 </li>
@@ -275,6 +321,41 @@ export function PanelColaboraciones({
             </button>
             <button type="button" className="boton-secundario" onClick={() => setCancelando(null)}>
               No
+            </button>
+          </div>
+        </Modal>
+      )}
+
+      {asignando && (
+        <Modal
+          titulo={`Clientes de ${tituloContraparte(asignando)}`}
+          onCerrar={() => setAsignando(null)}
+        >
+          <p className="nota-campo">
+            Marca los clientes que <strong>{tituloContraparte(asignando)}</strong> podrá ver y usar
+            al hacer presupuestos para ti. Sin ninguno marcado, no verá ninguno.
+          </p>
+          {clientesAsig.length === 0 ? (
+            <p className="nota-campo">No tienes clientes que asignar.</p>
+          ) : (
+            <ul className="lista-asignar-clientes">
+              {clientesAsig.map((cl) => (
+                <li key={cl.id}>
+                  <label className="etiqueta-checkbox">
+                    <input
+                      type="checkbox"
+                      checked={cl.asignado}
+                      onChange={(e) => toggleCliente(cl.id, e.target.checked)}
+                    />
+                    {cl.nombre_comercial}
+                  </label>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="acciones-lista">
+            <button type="button" onClick={() => setAsignando(null)}>
+              Hecho
             </button>
           </div>
         </Modal>
