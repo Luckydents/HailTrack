@@ -2743,6 +2743,10 @@ body.hud .boton-icono-usuario {
   gap: 0.15rem;
   flex-wrap: nowrap;
   width: 100%;
+  /* El propio contenedor es un item de grid (dentro del label): sin min-width:0
+     no encoge por debajo de su contenido y desborda. Con esto se ciñe a la
+     celda y sus casillas reparten ese ancho. */
+  min-width: 0;
 }
 /* Cada casilla reparte el ancho disponible por igual (flex-basis 0) y puede
    encoger sin tope (min-width:0) — así SIEMPRE caben en una sola fila sin
