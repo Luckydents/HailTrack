@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { Modal } from './Modal'
+import { Desplegable } from './Desplegable'
 
 interface PeritoDisponible {
   perito_usuario_id: string
@@ -119,14 +120,15 @@ export function SelectorPerito({ valor, onCambiar, empresaColaboradoraId }: Prop
     <div className="selector-entidad">
       <label>
         <span>Perito (opcional)</span>
-        <select value={valor ?? ''} onChange={(e) => onCambiar(e.target.value || null)}>
-          <option value="">Sin perito</option>
-          {peritos.map((p) => (
-            <option key={p.perito_usuario_id} value={p.perito_usuario_id}>
-              {p.nombre || p.email}
-            </option>
-          ))}
-        </select>
+        <Desplegable
+          valor={valor ?? ''}
+          onCambiar={(v) => onCambiar(v || null)}
+          placeholder="Sin perito"
+          opciones={[
+            { valor: '', etiqueta: 'Sin perito' },
+            ...peritos.map((p) => ({ valor: p.perito_usuario_id, etiqueta: p.nombre || p.email })),
+          ]}
+        />
       </label>
       <button type="button" className="boton-enlace" onClick={abrirModal} aria-label="Añadir perito">
         +

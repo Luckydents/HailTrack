@@ -2856,3 +2856,87 @@ body.hud .boton-icono-usuario {
 .selector-pais-codigo {
   color: var(--text-suave);
 }
+
+/* Desplegable a medida (reemplaza a <select> en toda la app). */
+.desplegable {
+  position: relative;
+  width: 100%;
+}
+.desplegable-boton {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--campo-bg);
+  border: 1px solid transparent;
+  border-radius: var(--radio-sm);
+  padding: 10px 13px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+.formulario-ficha .desplegable-boton {
+  padding: 8px 11px;
+  font-size: 13px;
+}
+.desplegable-boton:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.06);
+}
+.desplegable-boton:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.desplegable-boton.es-placeholder .desplegable-texto {
+  color: var(--text-suave);
+}
+.desplegable-texto {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.desplegable-flecha {
+  flex: 0 0 auto;
+  color: var(--text-suave);
+}
+.desplegable-lista {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 4px);
+  left: 0;
+  width: 100%;
+  min-width: max-content;
+  max-width: min(22rem, 90vw);
+  max-height: 280px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--campo-bg);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: var(--radio-sm);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+}
+.desplegable-lista li {
+  margin: 0;
+}
+.desplegable-lista button {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  padding: 8px 11px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.desplegable-lista button:hover,
+.desplegable-lista button.activo {
+  background: rgba(255, 255, 255, 0.1);
+}

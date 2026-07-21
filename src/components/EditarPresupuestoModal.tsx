@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Desplegable } from './Desplegable'
 import { supabase } from '../lib/supabaseClient'
 import { uuid } from '../lib/uuid'
 import { useAuth } from '../contexts/AuthContext'
@@ -626,17 +627,18 @@ export function EditarPresupuestoModal({
           <p className="nota-campo">Se aplica después de los extras técnicos.</p>
           <label>
             Descuentos oficiales
-            <select
-              value={descuentoOficialId ?? ''}
-              onChange={(e) => setDescuentoOficialId(e.target.value || null)}
-            >
-              <option value="">Ninguno</option>
-              {descuentos.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.nombre} (−{d.porcentaje}%)
-                </option>
-              ))}
-            </select>
+            <Desplegable
+              valor={descuentoOficialId ?? ''}
+              onCambiar={(v) => setDescuentoOficialId(v || null)}
+              placeholder="Ninguno"
+              opciones={[
+                { valor: '', etiqueta: 'Ninguno' },
+                ...descuentos.map((d) => ({
+                  valor: d.id,
+                  etiqueta: `${d.nombre} (−${d.porcentaje}%)`,
+                })),
+              ]}
+            />
           </label>
           <label>
             Descuento adicional (%)

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Desplegable } from './Desplegable'
 import { supabase } from '../lib/supabaseClient'
 import { formatearEuros } from '../lib/calculo'
 import {
@@ -150,29 +151,22 @@ export function ListaPresupuestos({
           <div className="grid-campos">
             <label>
               Estado
-              <select value={p.estado} onChange={(e) => actualizar(p.id, { estado: e.target.value as EstadoPresupuesto })}>
-                {ESTADOS.map((e) => (
-                  <option key={e.valor} value={e.valor}>
-                    {e.etiqueta}
-                  </option>
-                ))}
-              </select>
+              <Desplegable
+                valor={p.estado}
+                onCambiar={(v) => actualizar(p.id, { estado: v as EstadoPresupuesto })}
+                opciones={ESTADOS}
+              />
             </label>
             <label>
               Trabajo
-              <select
-                value={p.trabajo_estado ?? ''}
-                onChange={(e) =>
-                  actualizar(p.id, { trabajo_estado: (e.target.value || null) as EstadoTrabajo | null })
+              <Desplegable
+                valor={p.trabajo_estado ?? ''}
+                onCambiar={(v) =>
+                  actualizar(p.id, { trabajo_estado: (v || null) as EstadoTrabajo | null })
                 }
-              >
-                <option value="">Sin empezar</option>
-                {ESTADOS_TRABAJO.map((e) => (
-                  <option key={e.valor} value={e.valor}>
-                    {e.etiqueta}
-                  </option>
-                ))}
-              </select>
+                placeholder="Sin empezar"
+                opciones={[{ valor: '', etiqueta: 'Sin empezar' }, ...ESTADOS_TRABAJO]}
+              />
             </label>
           </div>
 

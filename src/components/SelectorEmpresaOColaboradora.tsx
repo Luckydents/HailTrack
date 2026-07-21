@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabaseClient'
 import { Modal } from './Modal'
 import { CamposEntidad } from './CamposEntidad'
 import { entidadVacia, type ColaboracionConContraparte, type Entidad } from '../lib/tipos'
+import { Desplegable } from './Desplegable'
 
 interface Props {
   empresaId: string | null
@@ -102,27 +103,22 @@ export function SelectorEmpresaOColaboradora({
     <div className="selector-entidad">
       <label>
         <span>Empresa</span>
-        <select value={valorActual} onChange={(e) => manejarCambio(e.target.value)}>
-          <option value="">Sin empresa</option>
-          {empresas.length > 0 && (
-            <optgroup label="Empresas">
-              {empresas.map((ent) => (
-                <option key={ent.id} value={`${PREFIJO_CATALOGO}${ent.id}`}>
-                  {ent.nombre_comercial}
-                </option>
-              ))}
-            </optgroup>
-          )}
-          {colaboradoras.length > 0 && (
-            <optgroup label="Empresas colaboradoras">
-              {colaboradoras.map((c) => (
-                <option key={c.contraparte_id} value={`${PREFIJO_COLABORADORA}${c.contraparte_id}`}>
-                  {c.contraparte_nombre || c.contraparte_email} (colaboradora)
-                </option>
-              ))}
-            </optgroup>
-          )}
-        </select>
+        <Desplegable
+          valor={valorActual}
+          onCambiar={manejarCambio}
+          placeholder="Sin empresa"
+          opciones={[
+            { valor: '', etiqueta: 'Sin empresa' },
+            ...empresas.map((ent) => ({
+              valor: `${PREFIJO_CATALOGO}${ent.id}`,
+              etiqueta: ent.nombre_comercial,
+            })),
+            ...colaboradoras.map((c) => ({
+              valor: `${PREFIJO_COLABORADORA}${c.contraparte_id}`,
+              etiqueta: `${c.contraparte_nombre || c.contraparte_email} (colaboradora)`,
+            })),
+          ]}
+        />
       </label>
 
       <button type="button" className="boton-enlace" onClick={abrirModal} aria-label="Crear empresa nueva">

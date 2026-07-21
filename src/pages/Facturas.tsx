@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { Desplegable } from '../components/Desplegable'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../contexts/AuthContext'
@@ -461,14 +462,15 @@ function NuevaFacturaModal({
           </label>
           <label>
             Cuenta bancaria
-            <select value={cuenta} onChange={(e) => setCuenta(e.target.value)}>
-              <option value="">Ninguna</option>
-              {cuentas.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
+            <Desplegable
+              valor={cuenta}
+              onCambiar={setCuenta}
+              placeholder="Ninguna"
+              opciones={[
+                { valor: '', etiqueta: 'Ninguna' },
+                ...cuentas.map((c) => ({ valor: c, etiqueta: c })),
+              ]}
+            />
           </label>
         </div>
 
@@ -581,16 +583,11 @@ function DetalleFacturaModal({
 
         <label>
           Estado
-          <select
-            value={factura.estado}
-            onChange={(e) => onCambiarEstado(e.target.value as EstadoFactura)}
-          >
-            {ESTADOS.map((e) => (
-              <option key={e} value={e}>
-                {ETIQUETA_ESTADO[e]}
-              </option>
-            ))}
-          </select>
+          <Desplegable
+            valor={factura.estado}
+            onCambiar={(v) => onCambiarEstado(v as EstadoFactura)}
+            opciones={ESTADOS.map((e) => ({ valor: e, etiqueta: ETIQUETA_ESTADO[e] }))}
+          />
         </label>
 
         {presupuestos.length > 0 && (

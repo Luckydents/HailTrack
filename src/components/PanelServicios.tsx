@@ -1,4 +1,5 @@
 import { formatearEuros } from '../lib/calculo'
+import { Desplegable } from './Desplegable'
 import type { Servicio } from '../lib/tipos'
 
 export interface LineaServicio {
@@ -55,20 +56,20 @@ export function PanelServicios({
   return (
     <div className="panel-servicios">
       <div className="acciones-lista">
-        <select
-          value=""
-          onChange={(e) => {
-            if (e.target.value) anadirDelCatalogo(e.target.value)
-            e.target.value = ''
+        <Desplegable
+          valor=""
+          onCambiar={(v) => {
+            if (v) anadirDelCatalogo(v)
           }}
-        >
-          <option value="">+ Añadir servicio del catálogo</option>
-          {catalogo.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.titulo} · {formatearEuros(s.precio)}
-            </option>
-          ))}
-        </select>
+          placeholder="+ Añadir servicio del catálogo"
+          opciones={[
+            { valor: '', etiqueta: '+ Añadir servicio del catálogo' },
+            ...catalogo.map((s) => ({
+              valor: s.id,
+              etiqueta: `${s.titulo} · ${formatearEuros(s.precio)}`,
+            })),
+          ]}
+        />
         <button type="button" className="boton-secundario" onClick={anadirManual}>
           + Línea manual
         </button>

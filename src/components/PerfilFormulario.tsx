@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Desplegable } from './Desplegable'
 import { useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../contexts/AuthContext'
@@ -382,13 +383,14 @@ export function PerfilFormulario() {
 
             <label>
               Moneda
-              <select value={moneda} onChange={(e) => setMoneda(e.target.value)}>
-                {MONEDAS.map((m) => (
-                  <option key={m.codigo} value={m.codigo}>
-                    {m.nombre} ({m.simbolo})
-                  </option>
-                ))}
-              </select>
+              <Desplegable
+                valor={moneda}
+                onCambiar={setMoneda}
+                opciones={MONEDAS.map((m) => ({
+                  valor: m.codigo,
+                  etiqueta: `${m.nombre} (${m.simbolo})`,
+                }))}
+              />
               <span className="nota-campo">
                 Moneda general. Cada presupuesto puede cambiarla; los importes se convierten al
                 tipo de cambio oficial.
@@ -429,13 +431,14 @@ export function PerfilFormulario() {
               </label>
               <label>
                 Cómo mostrarla en el PDF
-                <select
-                  value={comisionPiezaModo}
-                  onChange={(e) => setComisionPiezaModo(e.target.value as ComisionModo)}
-                >
-                  <option value="incluida">Incluida en el precio de la pieza</option>
-                  <option value="aparte">Como línea de gestión aparte</option>
-                </select>
+                <Desplegable
+                  valor={comisionPiezaModo}
+                  onCambiar={(v) => setComisionPiezaModo(v as ComisionModo)}
+                  opciones={[
+                    { valor: 'incluida', etiqueta: 'Incluida en el precio de la pieza' },
+                    { valor: 'aparte', etiqueta: 'Como línea de gestión aparte' },
+                  ]}
+                />
               </label>
             </fieldset>
           </>

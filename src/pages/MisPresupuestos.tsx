@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Desplegable } from '../components/Desplegable'
 import { Navigate } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../contexts/AuthContext'
@@ -161,31 +162,21 @@ export function MisPresupuestos() {
             <div className="grid-campos">
               <label>
                 Aprobación
-                <select
-                  value={fila.estado}
-                  onChange={(e) =>
-                    cambiarEstatus(fila, e.target.value as EstadoPresupuesto, fila.trabajo_estado ?? '')
+                <Desplegable
+                  valor={fila.estado}
+                  onCambiar={(v) =>
+                    cambiarEstatus(fila, v as EstadoPresupuesto, fila.trabajo_estado ?? '')
                   }
-                >
-                  {ESTADOS.map((s) => (
-                    <option key={s.valor} value={s.valor}>
-                      {s.etiqueta}
-                    </option>
-                  ))}
-                </select>
+                  opciones={ESTADOS}
+                />
               </label>
               <label>
                 Estado del trabajo
-                <select
-                  value={fila.trabajo_estado ?? ''}
-                  onChange={(e) => cambiarEstatus(fila, fila.estado, e.target.value as EstadoTrabajo | '')}
-                >
-                  {ESTADOS_TRABAJO.map((s) => (
-                    <option key={s.valor} value={s.valor}>
-                      {s.etiqueta}
-                    </option>
-                  ))}
-                </select>
+                <Desplegable
+                  valor={fila.trabajo_estado ?? ''}
+                  onCambiar={(v) => cambiarEstatus(fila, fila.estado, v as EstadoTrabajo | '')}
+                  opciones={ESTADOS_TRABAJO}
+                />
               </label>
             </div>
 

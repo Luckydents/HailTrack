@@ -4,6 +4,7 @@ import { uuid } from '../lib/uuid'
 import { Modal } from './Modal'
 import { CamposEntidad } from './CamposEntidad'
 import { entidadVacia, type Entidad } from '../lib/tipos'
+import { Desplegable } from './Desplegable'
 
 interface Props {
   tabla: 'empresas' | 'clientes'
@@ -118,23 +119,26 @@ export function SelectorEntidad({ tabla, etiqueta, valor, onCambiar, requerido =
           {etiqueta}
           {requerido && <span className="asterisco-requerido"> *</span>}
         </span>
-        <select
-          value={valor ?? ''}
-          onChange={(e) => {
-            const id = e.target.value || null
+        <Desplegable
+          valor={valor ?? ''}
+          onCambiar={(v) => {
+            const id = v || null
             const entidad = entidades.find((ent) => ent.id === id) ?? null
             onCambiar(id, entidad)
           }}
-        >
-          <option value="">
-            {requerido ? `Selecciona ${etiqueta.toLowerCase()}` : `Sin ${etiqueta.toLowerCase()}`}
-          </option>
-          {entidades.map((ent) => (
-            <option key={ent.id} value={ent.id}>
-              {ent.nombre_comercial}
-            </option>
-          ))}
-        </select>
+          placeholder={
+            requerido ? `Selecciona ${etiqueta.toLowerCase()}` : `Sin ${etiqueta.toLowerCase()}`
+          }
+          opciones={[
+            {
+              valor: '',
+              etiqueta: requerido
+                ? `Selecciona ${etiqueta.toLowerCase()}`
+                : `Sin ${etiqueta.toLowerCase()}`,
+            },
+            ...entidades.map((ent) => ({ valor: ent.id, etiqueta: ent.nombre_comercial })),
+          ]}
+        />
       </label>
 
       <button type="button" className="boton-enlace" onClick={abrirModal} aria-label={`Crear ${etiqueta.toLowerCase()} ${nuevaPalabra}`}>

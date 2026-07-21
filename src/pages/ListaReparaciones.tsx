@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Desplegable } from '../components/Desplegable'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import {
@@ -433,39 +434,30 @@ export function ListaReparaciones() {
 
       <div className="filtros-lista">
         <div className="filtros-dropdowns">
-          <select
-            value={campanaSeleccionada}
-            onChange={(e) => setCampanaSeleccionada(e.target.value)}
-          >
-            <option value="Todas">Todas las campañas</option>
-            {campanas.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-          <select
-            value={clienteSeleccionado}
-            onChange={(e) => setClienteSeleccionado(e.target.value)}
-          >
-            <option value="Todos">Todos los clientes</option>
-            {clientes.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.nombre_comercial}
-              </option>
-            ))}
-          </select>
-          <select
-            value={empresaSeleccionada}
-            onChange={(e) => setEmpresaSeleccionada(e.target.value)}
-          >
-            <option value="Todas">Todas las empresas</option>
-            {empresas.map((e) => (
-              <option key={e.id} value={e.id}>
-                {e.nombre_comercial}
-              </option>
-            ))}
-          </select>
+          <Desplegable
+            valor={campanaSeleccionada}
+            onCambiar={setCampanaSeleccionada}
+            opciones={[
+              { valor: 'Todas', etiqueta: 'Todas las campañas' },
+              ...campanas.map((c) => ({ valor: c, etiqueta: c })),
+            ]}
+          />
+          <Desplegable
+            valor={clienteSeleccionado}
+            onCambiar={setClienteSeleccionado}
+            opciones={[
+              { valor: 'Todos', etiqueta: 'Todos los clientes' },
+              ...clientes.map((c) => ({ valor: c.id, etiqueta: c.nombre_comercial })),
+            ]}
+          />
+          <Desplegable
+            valor={empresaSeleccionada}
+            onCambiar={setEmpresaSeleccionada}
+            opciones={[
+              { valor: 'Todas', etiqueta: 'Todas las empresas' },
+              ...empresas.map((e) => ({ valor: e.id, etiqueta: e.nombre_comercial })),
+            ]}
+          />
         </div>
         <input
           type="search"

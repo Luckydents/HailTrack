@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import type { ColaboracionConContraparte, Rol } from '../lib/tipos'
+import { Desplegable } from './Desplegable'
 
 interface Props {
   valor: string | null
@@ -36,14 +37,18 @@ export function SelectorColaboradora({
   return (
     <label className="campo-colaboradora">
       {etiqueta}
-      <select value={valor ?? ''} onChange={(e) => onCambiar(e.target.value || null)}>
-        <option value="">{vacio}</option>
-        {colaboradoras.map((c) => (
-          <option key={c.contraparte_id} value={c.contraparte_id}>
-            {c.contraparte_nombre || c.contraparte_email}
-          </option>
-        ))}
-      </select>
+      <Desplegable
+        valor={valor ?? ''}
+        onCambiar={(v) => onCambiar(v || null)}
+        placeholder={vacio}
+        opciones={[
+          { valor: '', etiqueta: vacio },
+          ...colaboradoras.map((c) => ({
+            valor: c.contraparte_id,
+            etiqueta: c.contraparte_nombre || c.contraparte_email,
+          })),
+        ]}
+      />
     </label>
   )
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState, type FocusEvent } from 'react'
+import { Desplegable } from './Desplegable'
 import { formatearEuros } from '../lib/calculo'
 import { subtotalCambioPieza } from './ModalDanosPanel'
 import { CampoFoto } from './CampoFoto'
@@ -362,59 +363,51 @@ export function ModalGolpesColisiones({
 
               <label>
                 Tamaño del golpe
-                <select
-                  value={g.tamano}
-                  onChange={(e) => actualizar(i, 'tamano', e.target.value as TamanoGolpe)}
-                >
-                  {TAMANOS.map((t) => (
-                    <option key={t.valor} value={t.valor}>
-                      {t.etiqueta}
-                    </option>
-                  ))}
-                </select>
+                <Desplegable
+                  valor={g.tamano}
+                  onCambiar={(v) => actualizar(i, 'tamano', v as TamanoGolpe)}
+                  opciones={TAMANOS}
+                />
               </label>
 
               <label>
                 Intensidad
-                <select
-                  value={g.intensidad}
-                  onChange={(e) => actualizar(i, 'intensidad', e.target.value as Intensidad)}
-                >
-                  <option value="leve">Leve (+0%)</option>
-                  <option value="normal">Normal (+0%)</option>
-                  <option value="clavado">Clavado (+15%)</option>
-                  <option value="dificultad_extraordinaria">Dificultad extraordinaria (+20%)</option>
-                </select>
+                <Desplegable
+                  valor={g.intensidad}
+                  onCambiar={(v) => actualizar(i, 'intensidad', v as Intensidad)}
+                  opciones={[
+                    { valor: 'leve', etiqueta: 'Leve (+0%)' },
+                    { valor: 'normal', etiqueta: 'Normal (+0%)' },
+                    { valor: 'clavado', etiqueta: 'Clavado (+15%)' },
+                    { valor: 'dificultad_extraordinaria', etiqueta: 'Dificultad extraordinaria (+20%)' },
+                  ]}
+                />
               </label>
 
               <label>
                 Desmontaje
-                <select
-                  value={g.desmontaje}
-                  onChange={(e) => actualizar(i, 'desmontaje', e.target.value as DesmontajeNivel)}
-                >
-                  {DESMONTAJES.map((d) => (
-                    <option key={d.valor} value={d.valor}>
-                      {d.etiqueta}
-                    </option>
-                  ))}
-                </select>
+                <Desplegable
+                  valor={g.desmontaje}
+                  onCambiar={(v) => actualizar(i, 'desmontaje', v as DesmontajeNivel)}
+                  opciones={DESMONTAJES}
+                />
               </label>
 
               <label>
                 Nivel (sugerido: N{nivelSugerido})
-                <select
-                  value={nivel}
-                  onChange={(e) => {
-                    actualizar(i, 'nivel', Number(e.target.value) as Nivel)
+                <Desplegable
+                  valor={String(nivel)}
+                  onCambiar={(v) => {
+                    actualizar(i, 'nivel', Number(v) as Nivel)
                     actualizar(i, 'nivelManual', true)
                   }}
-                >
-                  <option value={1}>Nivel 1 — 150 €</option>
-                  <option value={2}>Nivel 2 — 250 €</option>
-                  <option value={3}>Nivel 3 — 350 €</option>
-                  <option value={4}>Nivel 4 — desde 550 €</option>
-                </select>
+                  opciones={[
+                    { valor: '1', etiqueta: 'Nivel 1 — 150 €' },
+                    { valor: '2', etiqueta: 'Nivel 2 — 250 €' },
+                    { valor: '3', etiqueta: 'Nivel 3 — 350 €' },
+                    { valor: '4', etiqueta: 'Nivel 4 — desde 550 €' },
+                  ]}
+                />
                 <span className="nota-campo">Cambia el nivel a mano si el tiempo lo pide.</span>
               </label>
 
@@ -534,15 +527,16 @@ export function ModalGolpesColisiones({
                 </div>
                 <label>
                   Línea / nervio afectado
-                  <select
-                    value={g.extras.lineaNervio}
-                    onChange={(e) => actualizarExtra(i, 'lineaNervio', e.target.value as LineaNervio)}
-                  >
-                    <option value="ninguno">Ninguno</option>
-                    <option value="leve">Leve (+5%)</option>
-                    <option value="medio">Medio (+10%)</option>
-                    <option value="grave">Grave (+15%)</option>
-                  </select>
+                  <Desplegable
+                    valor={g.extras.lineaNervio}
+                    onCambiar={(v) => actualizarExtra(i, 'lineaNervio', v as LineaNervio)}
+                    opciones={[
+                      { valor: 'ninguno', etiqueta: 'Ninguno' },
+                      { valor: 'leve', etiqueta: 'Leve (+5%)' },
+                      { valor: 'medio', etiqueta: 'Medio (+10%)' },
+                      { valor: 'grave', etiqueta: 'Grave (+15%)' },
+                    ]}
+                  />
                 </label>
                 <p className="nota-campo">Extras: +{porcentajeExtras(g.extras)}%</p>
               </fieldset>

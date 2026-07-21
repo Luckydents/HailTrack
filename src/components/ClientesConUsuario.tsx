@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { Desplegable } from './Desplegable'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../contexts/AuthContext'
 import { Modal } from './Modal'
@@ -120,14 +121,15 @@ export function ClientesConUsuario() {
             </label>
             <label>
               Copiar datos de un cliente del catálogo (opcional)
-              <select value={catalogoClienteId} onChange={(e) => setCatalogoClienteId(e.target.value)}>
-                <option value="">No copiar</option>
-                {catalogo.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.nombre_comercial}
-                  </option>
-                ))}
-              </select>
+              <Desplegable
+                valor={catalogoClienteId}
+                onCambiar={setCatalogoClienteId}
+                placeholder="No copiar"
+                opciones={[
+                  { valor: '', etiqueta: 'No copiar' },
+                  ...catalogo.map((c) => ({ valor: c.id, etiqueta: c.nombre_comercial })),
+                ]}
+              />
             </label>
             <p className="nota-campo">
               Si ya tiene cuenta, se añade como colaborador. Si no, se le crea la cuenta y se le envía

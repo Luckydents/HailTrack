@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Desplegable } from '../components/Desplegable'
 import { Navigate } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../contexts/AuthContext'
@@ -185,11 +186,11 @@ export function MisPeritajes() {
             {fila.observaciones && <p className="nota-campo">{fila.observaciones}</p>}
             <label>
               Peritaje
-              <select value={fila.estado_peritaje} onChange={(e) => cambiarEstado(fila, e.target.value as EstadoPeritaje)}>
-                {ESTADOS.map((s) => (
-                  <option key={s.valor} value={s.valor}>{s.etiqueta}</option>
-                ))}
-              </select>
+              <Desplegable
+                valor={fila.estado_peritaje}
+                onCambiar={(v) => cambiarEstado(fila, v as EstadoPeritaje)}
+                opciones={ESTADOS}
+              />
             </label>
             <div className="acciones-lista">
               <button type="button" className="boton-secundario" disabled={generandoPdf || !fila.presupuesto_id} onClick={() => verPdf(fila)}>

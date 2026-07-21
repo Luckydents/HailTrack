@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { Modal } from './Modal'
 import type { Campana } from '../lib/tipos'
+import { Desplegable } from './Desplegable'
 
 interface Props {
   valor: string | null
@@ -57,14 +58,15 @@ export function SelectorCampana({ valor, onCambiar }: Props) {
     <div className="selector-entidad">
       <label>
         <span>Campaña</span>
-        <select value={valor ?? ''} onChange={(e) => onCambiar(e.target.value || null)}>
-          <option value="">Sin campaña</option>
-          {campanas.map((c) => (
-            <option key={c.id} value={c.nombre}>
-              {c.nombre}
-            </option>
-          ))}
-        </select>
+        <Desplegable
+          valor={valor ?? ''}
+          onCambiar={(v) => onCambiar(v || null)}
+          placeholder="Sin campaña"
+          opciones={[
+            { valor: '', etiqueta: 'Sin campaña' },
+            ...campanas.map((c) => ({ valor: c.nombre, etiqueta: c.nombre })),
+          ]}
+        />
       </label>
 
       <button type="button" className="boton-enlace" onClick={abrirModal} aria-label="Crear campaña nueva">

@@ -10,6 +10,7 @@ import { AvisoCampana } from './AvisoCampana'
 import { COLORES, MARCAS, modelosDeMarca } from '../lib/referenciaVehiculo'
 import { MatriculaCasillas } from './MatriculaCasillas'
 import { SelectorPais } from './SelectorPais'
+import { Desplegable } from './Desplegable'
 
 const TIPOS_TRABAJO: TipoTrabajo[] = ['Granizo', 'Golpes y colisiones', 'Otros servicios']
 
@@ -120,20 +121,14 @@ export function CamposDatosVehiculo({
 
           <label>
             Tipo de trabajo
-            <select
-              name="tipo_trabajo"
-              value={datos.tipo_trabajo}
-              // Se bloquea solo en la ficha (ya creado); en el asistente de
-              // creación hay que poder elegirlo.
+            {/* Se bloquea solo en la ficha (ya creado); en el asistente de
+                creación hay que poder elegirlo. */}
+            <Desplegable
+              valor={datos.tipo_trabajo}
               disabled={tipoTrabajoBloqueado}
-              onChange={(e) => actualizar('tipo_trabajo', e.target.value as TipoTrabajo)}
-            >
-              {TIPOS_TRABAJO.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
+              onCambiar={(v) => actualizar('tipo_trabajo', v as TipoTrabajo)}
+              opciones={TIPOS_TRABAJO.map((t) => ({ valor: t, etiqueta: t }))}
+            />
           </label>
 
           {!esPresupuesto && (
