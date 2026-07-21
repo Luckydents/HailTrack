@@ -44,6 +44,8 @@ export function FichaPresupuesto() {
   const [guardando, setGuardando] = useState(false)
 
   const [editarAbierto, setEditarAbierto] = useState(false)
+  // Pieza a abrir directamente en el editor al pulsarla en el esquema del coche.
+  const [panelParaEditar, setPanelParaEditar] = useState<string | null>(null)
   const [pdfUrl, setPdfUrl] = useState<string | null>(null)
   const [pdfArchivo, setPdfArchivo] = useState<File | null>(null)
   const [exportando, setExportando] = useState(false)
@@ -551,7 +553,19 @@ export function FichaPresupuesto() {
         <fieldset>
           <legend>Presupuesto</legend>
           {creadoPor && <p className="nota-campo">Creado por {creadoPor}</p>}
-          <EsquemaCoche lineas={lineas} />
+          {presupuesto.tipo_trabajo !== 'Otros servicios' && (
+            <EsquemaCoche
+              lineas={lineas}
+              onSeleccionarPanel={
+                puedoEditar
+                  ? (nombre) => {
+                      setPanelParaEditar(nombre)
+                      setEditarAbierto(true)
+                    }
+                  : undefined
+              }
+            />
+          )}
           {lineas.length === 0 ? (
             <p className="nota-campo">No se ha añadido ningún daño.</p>
           ) : (
@@ -690,10 +704,15 @@ export function FichaPresupuesto() {
         <EditarPresupuestoModal
           presupuesto={presupuesto}
           lineasIniciales={lineas}
-          onCerrar={() => setEditarAbierto(false)}
+          panelInicial={panelParaEditar}
+          onCerrar={() => {
+            setEditarAbierto(false)
+            setPanelParaEditar(null)
+          }}
           onGuardado={(actualizado) => {
             setPresupuesto(actualizado)
             setEditarAbierto(false)
+            setPanelParaEditar(null)
             cargar()
           }}
         />

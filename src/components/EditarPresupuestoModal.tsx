@@ -106,9 +106,18 @@ interface Props {
   lineasIniciales: PresupuestoLinea[]
   onGuardado: (presupuesto: Presupuesto) => void
   onCerrar: () => void
+  // Nombre de panel a abrir directamente al montar (al pulsar una pieza del
+  // esquema del coche). Se resuelve a su id vista::nombre.
+  panelInicial?: string | null
 }
 
-export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardado, onCerrar }: Props) {
+export function EditarPresupuestoModal({
+  presupuesto,
+  lineasIniciales,
+  onGuardado,
+  onCerrar,
+  panelInicial = null,
+}: Props) {
   const { profile } = useAuth()
   const [matriz, setMatriz] = useState<FilaMatriz[]>([])
   const esGranizo = presupuesto.tipo_trabajo === 'Granizo'
@@ -153,7 +162,10 @@ export function EditarPresupuestoModal({ presupuesto, lineasIniciales, onGuardad
     }
     return [...set]
   })
-  const [panelAbierto, setPanelAbierto] = useState<string | null>(null)
+  const [panelAbierto, setPanelAbierto] = useState<string | null>(() => {
+    if (!panelInicial) return null
+    return PANELES_CON_ID.find((p) => p.nombre === panelInicial)?.id ?? null
+  })
   const [desmontaje, setDesmontaje] = useState(presupuesto.total_desmontaje)
   const [descuentoPct, setDescuentoPct] = useState(presupuesto.descuento_pct)
   const [descuentos, setDescuentos] = useState<Descuento[]>([])

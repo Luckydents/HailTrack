@@ -9,50 +9,53 @@ import cocheModelo from '../assets/coche-modelo.png'
 
 type Lado = 'izq' | 'der' | 'centro'
 
-// El coche (imagen) ocupa la banda central x 60..180; a los lados quedan calles
-// para los indicadores de los paneles laterales. y va de 8 (frontal) a 240
-// (trasera). Cada panel: su altura y de qué lado sale el indicador.
-const PANELES: Record<string, { y: number; lado: Lado }> = {
-  'Parachoques delantero': { y: 18, lado: 'centro' },
-  Capó: { y: 48, lado: 'centro' },
-  'Aleta delantera izquierda': { y: 55, lado: 'izq' },
-  'Aleta delantera derecha': { y: 55, lado: 'der' },
-  'Montante izquierdo': { y: 101, lado: 'izq' },
-  'Montante derecho': { y: 101, lado: 'der' },
-  'Techo solar': { y: 120, lado: 'centro' },
-  Techo: { y: 140, lado: 'centro' },
-  'Puerta delantera izquierda': { y: 114, lado: 'izq' },
-  'Puerta delantera derecha': { y: 114, lado: 'der' },
-  'Puerta corredera izquierda': { y: 140, lado: 'izq' },
-  'Puerta corredera derecha': { y: 140, lado: 'der' },
-  'Puerta trasera izquierda': { y: 166, lado: 'izq' },
-  'Puerta trasera derecha': { y: 166, lado: 'der' },
-  'Panel lateral izquierdo': { y: 150, lado: 'izq' },
-  'Panel lateral derecho': { y: 150, lado: 'der' },
-  'Aleta trasera izquierda': { y: 196, lado: 'izq' },
-  'Aleta trasera derecha': { y: 196, lado: 'der' },
-  'Maletero alto': { y: 192, lado: 'centro' },
-  Maletero: { y: 212, lado: 'centro' },
-  'Parachoques posterior': { y: 234, lado: 'centro' },
-}
+// Paneles que se pintan sobre el coche (vista cenital, frente arriba). Todos
+// salen siempre: en gris con 0 si no tienen daño. El coche (imagen) ocupa la
+// banda central x 60..180; los laterales van en las calles a cada lado.
+const DISPLAY: { nombre: string; y: number; lado: Lado }[] = [
+  { nombre: 'Parachoques delantero', y: 18, lado: 'centro' },
+  { nombre: 'Capó', y: 54, lado: 'centro' },
+  { nombre: 'Aleta delantera izquierda', y: 60, lado: 'izq' },
+  { nombre: 'Aleta delantera derecha', y: 60, lado: 'der' },
+  { nombre: 'Puerta delantera izquierda', y: 110, lado: 'izq' },
+  { nombre: 'Puerta delantera derecha', y: 110, lado: 'der' },
+  { nombre: 'Techo', y: 130, lado: 'centro' },
+  { nombre: 'Puerta trasera izquierda', y: 160, lado: 'izq' },
+  { nombre: 'Puerta trasera derecha', y: 160, lado: 'der' },
+  { nombre: 'Aleta trasera izquierda', y: 205, lado: 'izq' },
+  { nombre: 'Aleta trasera derecha', y: 205, lado: 'der' },
+  { nombre: 'Maletero', y: 205, lado: 'centro' },
+  { nombre: 'Parachoques posterior', y: 234, lado: 'centro' },
+]
 
-// x del círculo (cx) y punto de anclaje en el coche (ax) según el lado.
 const LADO_X: Record<Lado, { cx: number; ax: number }> = {
   izq: { cx: 28, ax: 66 },
   der: { cx: 212, ax: 174 },
   centro: { cx: 120, ax: 120 },
 }
 
+const GRIS = '#59616f'
 const LEYENDA: EstadoPieza[] = ['salvar', 'rsv', 'ptp', 'cambio']
 
-// Esquema de daños sobre una imagen cenital del coche: un indicador por pieza
-// dañada, con color según estado (verde salvar, amarillo reserva, naranja a
-// pintura, rojo cambio) y el nº de impactos. Se ve en el creador y en la ficha.
-export function EsquemaCoche({ lineas }: { lineas: PresupuestoLinea[] }) {
-  const porPanel = agregarPorPanel(lineas)
-  if (porPanel.length === 0) return null
+interface Props {
+  lineas: PresupuestoLinea[]
+  // Con permiso de edición: al pulsar una pieza, se abre su editor.
+  onSeleccionarPanel?: (nombre: string) => void
+}
 
-  const sinCoordenada = porPanel.filter((ag) => !PANELES[ag.panel])
+// Esquema de daños sobre la imagen cenital del coche: un indicador por pieza
+// (color según estado y nº de impactos; gris con 0 si no tiene daño). Si se pasa
+// onSeleccionarPanel, las piezas son pulsables para editarlas.
+export function EsquemaCoche({ lineas, onSeleccionarPanel }: Props) {
+  const porPanel = agregarPorPanel(lineas)
+  const editable = !!onSeleccionarPanel
+
+  // Índice de daños por nombre de panel, para pintar el estado y los impactos.
+  const dano = new Map(porPanel.map((ag) => [ag.panel, ag]))
+  const enDisplay = new Set(DISPLAY.map((d) => d.nombre))
+  // Paneles dañados que no están en el esquema (montante, corredera, tapa...):
+  // se listan como chips debajo para no perder información.
+  const sinCoordenada = porPanel.filter((ag) => !enDisplay.has(ag.panel))
 
   return (
     <div className="esquema-coche">
@@ -65,20 +68,42 @@ export function EsquemaCoche({ lineas }: { lineas: PresupuestoLinea[] }) {
       >
         <image href={cocheModelo} x="60" y="8" width="120" height="232" preserveAspectRatio="xMidYMid meet" />
 
-        {porPanel.map((ag) => {
-          const p = PANELES[ag.panel]
-          if (!p) return null
+        {DISPLAY.map((p) => {
           const { cx, ax } = LADO_X[p.lado]
-          const color = ESTADO_PIEZA_COLOR[ag.estado]
+          const ag = dano.get(p.nombre)
+          const color = ag ? ESTADO_PIEZA_COLOR[ag.estado] : GRIS
+          const numero = ag ? ag.impactos : 0
+          const titulo = ag
+            ? `${p.nombre}: ${ESTADO_PIEZA_ETIQUETA[ag.estado]} · ${ag.impactos} impacto${ag.impactos === 1 ? '' : 's'}`
+            : `${p.nombre}: sin daño`
           return (
-            <g key={ag.panel}>
-              <title>{`${ag.panel}: ${ESTADO_PIEZA_ETIQUETA[ag.estado]} · ${ag.impactos} impacto${ag.impactos === 1 ? '' : 's'}`}</title>
+            <g
+              key={p.nombre}
+              onClick={editable ? () => onSeleccionarPanel!(p.nombre) : undefined}
+              style={editable ? { cursor: 'pointer' } : undefined}
+            >
+              <title>{editable ? `${titulo} · pulsa para editar` : titulo}</title>
               {p.lado !== 'centro' && (
-                <line x1={cx} y1={p.y} x2={ax} y2={p.y} stroke="rgba(255,255,255,0.30)" strokeWidth="1" />
+                <line x1={cx} y1={p.y} x2={ax} y2={p.y} stroke="rgba(255,255,255,0.28)" strokeWidth="1" />
               )}
-              <circle cx={cx} cy={p.y} r="13" fill={color} stroke="rgba(0,0,0,0.45)" strokeWidth="1.5" />
-              <text x={cx} y={p.y + 4} textAnchor="middle" fontSize="12" fontWeight="700" fill="#0b0b12">
-                {ag.impactos}
+              <circle
+                cx={cx}
+                cy={p.y}
+                r="13"
+                fill={color}
+                fillOpacity={ag ? 1 : 0.55}
+                stroke="rgba(0,0,0,0.45)"
+                strokeWidth="1.5"
+              />
+              <text
+                x={cx}
+                y={p.y + 4}
+                textAnchor="middle"
+                fontSize="12"
+                fontWeight="700"
+                fill={ag ? '#0b0b12' : 'rgba(255,255,255,0.85)'}
+              >
+                {numero}
               </text>
             </g>
           )
