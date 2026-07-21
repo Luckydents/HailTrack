@@ -32,7 +32,7 @@ const DISPLAY: Indicador[] = [
   { nombre: 'Capó', cx: 120, cy: 52 },
   { nombre: 'Techo', cx: 120, cy: 172 },
   { nombre: 'Maletero alto', cx: 120, cy: 224 },
-  { nombre: 'Maletero bajo', cx: 120, cy: 248 },
+  { nombre: 'Maletero bajo', cx: 120, cy: 256 },
   // Laterales (incluye montantes): fuera del coche con línea a su zona.
   { nombre: 'Aleta delantera izquierda', cx: CX_IZQ, cy: 70, ax: AX_IZQ, ay: 70 },
   { nombre: 'Aleta delantera derecha', cx: CX_DER, cy: 70, ax: AX_DER, ay: 70 },
@@ -72,7 +72,7 @@ export function EsquemaCoche({ lineas, onSeleccionarPanel }: Props) {
   return (
     <div className="esquema-coche">
       <svg
-        viewBox="0 0 240 302"
+        viewBox="0 -12 240 324"
         width="100%"
         style={{ maxWidth: 340 }}
         role="img"
