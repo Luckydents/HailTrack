@@ -245,8 +245,8 @@ export function Presupuestos() {
           >
             ⚙️
           </button>
-          <Link to="/presupuestos/crear" className="boton-secundario">
-            + Nuevo presupuesto
+          <Link to="/presupuestos/crear" className="boton boton-isla">
+            Nuevo presupuesto
           </Link>
         </div>
       </header>

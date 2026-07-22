@@ -96,8 +96,8 @@ export function GestionDescuentos() {
 
       {!formularioAbierto && (
         <div className="acciones-lista">
-          <button type="button" onClick={abrirNuevo}>
-            + Nuevo descuento
+          <button type="button" className="boton-isla" onClick={abrirNuevo}>
+            Nuevo descuento
           </button>
         </div>
       )}

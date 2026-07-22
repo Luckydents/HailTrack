@@ -414,6 +414,35 @@ button:disabled {
   border-radius: var(--radio-pill);
 }
 
+/* Botón "isla": el CTA principal lleva su icono en una cápsula propia pegada al
+   borde interior derecho. La cápsula gana tensión cinética al pasar por encima
+   (se desplaza en diagonal y crece), no cambia solo de color. */
+.boton-isla {
+  padding-right: 8px;
+}
+
+.boton-isla::after {
+  content: '+';
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  margin-left: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent-texto) 12%, rgba(255, 255, 255, 0.35));
+  color: var(--accent-texto);
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1;
+  transition: transform var(--dur) var(--ease), background var(--dur) var(--ease);
+}
+
+.boton-isla:hover::after {
+  transform: translate(1px, -1px) scale(1.1);
+  background: color-mix(in srgb, var(--accent-texto) 20%, rgba(255, 255, 255, 0.5));
+}
+
 .boton-enlace {
   background: none;
   border: none;

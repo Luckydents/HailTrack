@@ -92,8 +92,8 @@ export function GestionCampanas() {
 
       {!formularioAbierto && (
         <div className="acciones-lista">
-          <button type="button" onClick={abrirNuevo}>
-            + Nueva campaña
+          <button type="button" className="boton-isla" onClick={abrirNuevo}>
+            Nueva campaña
           </button>
         </div>
       )}

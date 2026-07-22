@@ -134,8 +134,8 @@ export function Facturas() {
           >
             ⚙️
           </button>
-          <button type="button" onClick={() => setModalNueva(true)}>
-            + Nueva factura
+          <button type="button" className="boton-isla" onClick={() => setModalNueva(true)}>
+            Nueva factura
           </button>
         </div>
       </header>

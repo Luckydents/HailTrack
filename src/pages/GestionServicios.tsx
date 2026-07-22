@@ -93,8 +93,8 @@ export function GestionServicios() {
 
       {!formularioAbierto && (
         <div className="acciones-lista">
-          <button type="button" onClick={abrirNuevo}>
-            + Nuevo servicio
+          <button type="button" className="boton-isla" onClick={abrirNuevo}>
+            Nuevo servicio
           </button>
         </div>
       )}
