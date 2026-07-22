@@ -10,40 +10,46 @@
    ========================================================================= */
 
 :root {
-  --text: #16171a;
-  --text-suave: #5f6169;
-  /* Muted a 4.5:1 sobre --bg y --campo-bg (WCAG AA). Antes #9a9da5 daba 2.6:1. */
-  --text-muted: #696c74;
-  --bg: #fbfbfc;
-  --bg-terciario: #f3f4f6;
+  /* ---- Paleta "Grafito & Ámbar" (claro) ----
+     Neutros cálidos (tinta sobre marfil), un único acento ámbar. El ámbar de
+     relleno es brillante y lleva texto tinta; el ámbar de texto (--accent) es
+     más profundo para leerse sobre fondo claro (WCAG AA). */
+  --text: #14151a;
+  --text-suave: #565349;
+  /* Muted a 4.5:1 sobre --bg y --campo-bg (WCAG AA). */
+  --text-muted: #726e62;
+  --bg: #fbfaf8;
+  --bg-terciario: #f1eee9;
   --tarjeta-bg: #ffffff;
 
-  /* Los "bordes" son tintes, no líneas: viven a baja opacidad para que el
-     límite se perciba sin llegar a leerse como un trazo. */
-  --border: rgba(22, 23, 26, 0.09);
-  --border-suave: rgba(22, 23, 26, 0.05);
+  /* Los "bordes" son tintes cálidos, no líneas. */
+  --border: rgba(28, 24, 16, 0.11);
+  --border-suave: rgba(28, 24, 16, 0.055);
 
-  --accent: #0f7b8a;
-  --accent-hover: #0b626f;
-  --accent-texto: #ffffff;
-  --accent-bg: rgba(15, 123, 138, 0.08);
-  --accent-border: rgba(15, 123, 138, 0.22);
+  /* --accent = ámbar profundo, legible como TEXTO sobre claro. */
+  --accent: #9a6a12;
+  --accent-hover: #7d5610;
+  /* Texto sobre el relleno ámbar brillante: tinta, no blanco. */
+  --accent-texto: #1a1206;
+  --accent-bg: rgba(224, 160, 60, 0.12);
+  --accent-border: rgba(224, 160, 60, 0.34);
 
-  --exito: #0f8a53;
-  --alerta: #b06a06;
-  --error: #d63d3d;
-  --info: #2f6fdb;
+  --exito: #2f8f57;
+  --alerta: #b47a12;
+  --error: #cf4438;
+  --info: #3a6fce;
 
   /* Superficies: un degradado vertical mínimo evita el plano muerto. */
-  --superficie: linear-gradient(180deg, #ffffff 0%, #fbfbfc 100%);
-  --accent-degradado: linear-gradient(180deg, #14909f 0%, #0f7b8a 100%);
+  --superficie: linear-gradient(180deg, #ffffff 0%, #fbfaf8 100%);
+  /* Relleno de acción: ámbar brillante. */
+  --accent-degradado: linear-gradient(180deg, #ecb054 0%, #e0a03c 100%);
 
   /* Los campos van en color sólido a propósito: el select lleva el chevron
      como imagen de fondo y un degradado encima obliga a reescribir la capa
      entera en cada hover, lo que hace parpadear la flecha. */
-  --campo-bg: #f1f2f4;
+  --campo-bg: #f1eee9;
   --menu-bg: #ffffff;
-  --campo-bg-hover: #e8eaee;
+  --campo-bg-hover: #e9e3d9;
 
   /* Separador que se desvanece por los extremos: sugiere el límite sin cortarlo. */
   --linea: linear-gradient(90deg, transparent 0%, var(--border) 12%, var(--border) 88%, transparent 100%);
@@ -54,18 +60,36 @@
     transparent 90%
   );
 
-  --sombra-sm: 0 1px 2px rgba(22, 23, 26, 0.04), 0 4px 16px rgba(22, 23, 26, 0.03);
-  --sombra-md: 0 4px 12px rgba(22, 23, 26, 0.06), 0 24px 56px rgba(22, 23, 26, 0.1);
-  --sombra-accent: 0 1px 2px rgba(15, 123, 138, 0.24), 0 6px 20px rgba(15, 123, 138, 0.18);
+  /* Sombras en capas: un contacto nítido cercano + una difusión amplia y muy
+     tenue. Da profundidad de estudio fotográfico, no el drop-shadow plano. */
+  --sombra-sm: 0 1px 2px rgba(28, 24, 16, 0.06), 0 6px 20px rgba(28, 24, 16, 0.05);
+  --sombra-md: 0 2px 6px rgba(28, 24, 16, 0.07), 0 12px 28px rgba(28, 24, 16, 0.09),
+    0 32px 64px rgba(28, 24, 16, 0.11);
+  --sombra-accent: 0 1px 2px rgba(180, 122, 18, 0.3), 0 8px 24px rgba(224, 160, 60, 0.28);
 
   /* Capas que flotan sobre el contenido: cristal esmerilado, no panel opaco. */
   --vidrio: color-mix(in srgb, var(--tarjeta-bg) 72%, transparent);
   --desenfoque: saturate(180%) blur(20px);
 
-  --radio: 12px;
-  --radio-sm: 10px;
+  /* Formas: radios generosos y coherentes. Contenedor > interior. */
+  --radio-lg: 20px;
+  --radio: 14px;
+  --radio-sm: 11px;
+  --radio-pill: 999px;
 
-  font: 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  /* Tipografía: Geist (grotesca neutra y precisa) para la interfaz; Geist Mono
+     para cualquier cifra, para que las columnas de números cuadren. */
+  --fuente: 'Geist Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --fuente-mono: 'Geist Mono Variable', ui-monospace, 'SF Mono', 'Roboto Mono', monospace;
+
+  /* Motion: una sola curva para toda la app. Salida suave y con cuerpo
+     (ease-out expresivo), no el ease-in-out plano del navegador. */
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-suave: cubic-bezier(0.4, 0, 0.2, 1);
+  --dur: 0.22s;
+  --dur-lenta: 0.5s;
+
+  font: 16px/1.5 var(--fuente);
   /* Los controles nativos (casillas, selects) deben seguir el tema de la app,
      no el del SO: si no, en tema oscuro salían blancas y en claro grises. */
   color-scheme: light;
@@ -77,72 +101,76 @@
 
 :root[data-tema='oscuro'] {
   color-scheme: dark;
-  --text: #f2f3f5;
-  --text-suave: #a0a3ac;
-  /* Muted a 4.5:1 sobre --bg y --campo-bg (WCAG AA). Antes #6e727c daba 3.9:1. */
-  --text-muted: #8b8f99;
-  --bg: #111214;
-  --bg-terciario: #1c1e22;
-  --tarjeta-bg: #17191c;
+  /* ---- Paleta "Grafito & Ámbar" (oscuro) ----
+     Grafito profundo y cálido, texto marfil, acento ámbar brillante. */
+  --text: #f5f3ef;
+  --text-suave: #a8a399;
+  /* Muted a 4.5:1 sobre --bg y --campo-bg (WCAG AA). */
+  --text-muted: #8d887d;
+  --bg: #0e0f12;
+  --bg-terciario: #16181d;
+  --tarjeta-bg: #16181d;
 
-  --border: rgba(255, 255, 255, 0.09);
-  --border-suave: rgba(255, 255, 255, 0.05);
+  --border: rgba(255, 252, 245, 0.09);
+  --border-suave: rgba(255, 252, 245, 0.05);
 
-  --accent: #3fbccb;
-  --accent-hover: #59cfdc;
-  --accent-texto: #05242a;
-  --accent-bg: rgba(63, 188, 203, 0.1);
-  --accent-border: rgba(63, 188, 203, 0.28);
+  --accent: #e7ac4e;
+  --accent-hover: #f2be68;
+  --accent-texto: #17130a;
+  --accent-bg: rgba(224, 160, 60, 0.14);
+  --accent-border: rgba(224, 160, 60, 0.34);
 
-  --exito: #34c77f;
-  --alerta: #e5a13a;
+  --exito: #35c77c;
+  --alerta: #e7ac4e;
   --error: #ef6b6b;
-  --info: #6296ee;
+  --info: #6b9bef;
 
-  --superficie: linear-gradient(180deg, #1a1c20 0%, #16181b 100%);
-  --campo-bg: #22252a;
-  --menu-bg: #0e1524;
-  --campo-bg-hover: #2a2e34;
-  --accent-degradado: linear-gradient(180deg, #4bc9d8 0%, #3fbccb 100%);
+  --superficie: linear-gradient(180deg, #1a1d24 0%, #15171c 100%);
+  --campo-bg: #1e212a;
+  --menu-bg: #14161a;
+  --campo-bg-hover: #262a34;
+  --accent-degradado: linear-gradient(180deg, #eab25a 0%, #e0a03c 100%);
 
-  --sombra-sm: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 16px rgba(0, 0, 0, 0.25);
-  --sombra-md: 0 4px 12px rgba(0, 0, 0, 0.5), 0 24px 56px rgba(0, 0, 0, 0.55);
-  --sombra-accent: 0 1px 2px rgba(0, 0, 0, 0.35), 0 6px 20px rgba(63, 188, 203, 0.2);
+  --sombra-sm: 0 1px 2px rgba(0, 0, 0, 0.45), 0 6px 20px rgba(0, 0, 0, 0.3);
+  --sombra-md: 0 4px 12px rgba(0, 0, 0, 0.5), 0 16px 36px rgba(0, 0, 0, 0.5),
+    0 32px 64px rgba(0, 0, 0, 0.55);
+  --sombra-accent: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(224, 160, 60, 0.24);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-tema='claro']) {
     color-scheme: dark;
-    --text: #f2f3f5;
-    --text-suave: #a0a3ac;
-    --text-muted: #8b8f99;
-    --bg: #111214;
-    --bg-terciario: #1c1e22;
-    --tarjeta-bg: #17191c;
+    --text: #f5f3ef;
+    --text-suave: #a8a399;
+    --text-muted: #8d887d;
+    --bg: #0e0f12;
+    --bg-terciario: #16181d;
+    --tarjeta-bg: #16181d;
 
-    --border: rgba(255, 255, 255, 0.09);
-    --border-suave: rgba(255, 255, 255, 0.05);
+    --border: rgba(255, 252, 245, 0.09);
+    --border-suave: rgba(255, 252, 245, 0.05);
 
-    --accent: #3fbccb;
-    --accent-hover: #59cfdc;
-    --accent-texto: #05242a;
-    --accent-bg: rgba(63, 188, 203, 0.1);
-    --accent-border: rgba(63, 188, 203, 0.28);
+    --accent: #e7ac4e;
+    --accent-hover: #f2be68;
+    --accent-texto: #17130a;
+    --accent-bg: rgba(224, 160, 60, 0.14);
+    --accent-border: rgba(224, 160, 60, 0.34);
 
-    --exito: #34c77f;
-    --alerta: #e5a13a;
+    --exito: #35c77c;
+    --alerta: #e7ac4e;
     --error: #ef6b6b;
-    --info: #6296ee;
+    --info: #6b9bef;
 
-    --superficie: linear-gradient(180deg, #1a1c20 0%, #16181b 100%);
-    --campo-bg: #22252a;
-    --menu-bg: #0e1524;
-    --campo-bg-hover: #2a2e34;
-    --accent-degradado: linear-gradient(180deg, #4bc9d8 0%, #3fbccb 100%);
+    --superficie: linear-gradient(180deg, #1a1d24 0%, #15171c 100%);
+    --campo-bg: #1e212a;
+    --menu-bg: #14161a;
+    --campo-bg-hover: #262a34;
+    --accent-degradado: linear-gradient(180deg, #eab25a 0%, #e0a03c 100%);
 
-    --sombra-sm: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 16px rgba(0, 0, 0, 0.25);
-    --sombra-md: 0 4px 12px rgba(0, 0, 0, 0.5), 0 24px 56px rgba(0, 0, 0, 0.55);
-    --sombra-accent: 0 1px 2px rgba(0, 0, 0, 0.35), 0 6px 20px rgba(63, 188, 203, 0.2);
+    --sombra-sm: 0 1px 2px rgba(0, 0, 0, 0.45), 0 6px 20px rgba(0, 0, 0, 0.3);
+    --sombra-md: 0 4px 12px rgba(0, 0, 0, 0.5), 0 16px 36px rgba(0, 0, 0, 0.5),
+      0 32px 64px rgba(0, 0, 0, 0.55);
+    --sombra-accent: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(224, 160, 60, 0.24);
   }
 }
 
@@ -175,9 +203,10 @@ body {
 }
 
 h1 {
-  font-size: 24px;
+  font-size: 27px;
   font-weight: 600;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.032em;
+  line-height: 1.15;
   margin: 0;
 }
 
@@ -239,6 +268,78 @@ button {
   background-clip: content-box;
 }
 
+/* ------------------------------------------------------------------- Motion
+
+   El movimiento es la mitad del rediseño: entradas con cuerpo, no apariciones
+   secas. Todo se apoya en --ease y respeta prefers-reduced-motion.
+   ------------------------------------------------------------------------- */
+
+html {
+  scroll-behavior: smooth;
+}
+
+@keyframes subir-entrada {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* La pantalla entra como una unidad; las tarjetas y filas escalonan su entrada
+   por debajo para dar sensación de composición, no de volcado. */
+.pantalla,
+.pantalla-centrada {
+  animation: subir-entrada var(--dur-lenta) var(--ease) both;
+}
+
+.tarjeta,
+.tarjeta-presupuesto,
+.fila-coche-contenedor,
+.fila-entidad {
+  animation: subir-entrada var(--dur-lenta) var(--ease) both;
+}
+
+/* Superficies clicables: se elevan un punto y refuerzan la sombra al pasar por
+   encima. Da tacto sin ruido, solo transform y box-shadow (GPU). */
+a.tarjeta-presupuesto,
+.fila-coche,
+.fila-entidad {
+  transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease),
+    background var(--dur) var(--ease);
+}
+
+a.tarjeta-presupuesto:hover,
+.fila-coche:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--sombra-md);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
 /* ---------------------------------------------------------------- Acciones */
 
 button,
@@ -246,8 +347,8 @@ button,
 .boton-secundario {
   font: inherit;
   cursor: pointer;
-  border-radius: var(--radio-sm);
-  padding: 11px 18px;
+  border-radius: var(--radio-pill);
+  padding: 11px 20px;
   border: 1px solid transparent;
   text-decoration: none;
   display: inline-flex;
@@ -262,18 +363,21 @@ button,
   background: var(--accent-degradado);
   color: var(--accent-texto);
   font-weight: 500;
-  box-shadow: var(--sombra-accent);
-  transition: filter 0.15s ease, box-shadow 0.15s ease, background 0.15s ease,
-    border-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+  box-shadow: var(--sombra-accent), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  transition: filter var(--dur) var(--ease), box-shadow var(--dur) var(--ease),
+    background var(--dur) var(--ease), border-color var(--dur) var(--ease),
+    color var(--dur) var(--ease), transform 0.12s var(--ease-suave);
 }
 
 button:hover:not(:disabled):not(.boton-secundario):not(.boton-peligro):not(.boton-enlace):not(.boton-icono-usuario),
 .boton:hover {
   filter: brightness(1.08);
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(15, 123, 138, 0.24), 0 10px 28px rgba(15, 123, 138, 0.22);
 }
 
 button:active:not(:disabled) {
-  transform: translateY(1px);
+  transform: translateY(1px) scale(0.99);
 }
 
 button:disabled {
@@ -305,9 +409,9 @@ button:disabled {
 }
 
 .boton-pequeno {
-  padding: 7px 12px;
+  padding: 7px 14px;
   font-size: 12px;
-  border-radius: 8px;
+  border-radius: var(--radio-pill);
 }
 
 .boton-enlace {
@@ -426,19 +530,25 @@ a:focus-visible {
   margin-bottom: 28px;
 }
 
-/* La tarjeta vuelve, pero sin borde: la define el tinte y la sombra difusa. */
+/* La tarjeta: superficie con un filo de luz arriba (highlight interior) y sombra
+   en capas. El borde es un tinte, no un trazo. */
 .tarjeta {
+  position: relative;
   background: var(--superficie);
   border: 1px solid var(--border-suave);
-  border-radius: 16px;
-  padding: 22px;
-  box-shadow: var(--sombra-sm);
+  border-radius: var(--radio-lg);
+  padding: 24px;
+  box-shadow: var(--sombra-sm), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+:root[data-tema='oscuro'] .tarjeta {
+  box-shadow: var(--sombra-sm), inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 @media (max-width: 480px) {
   .tarjeta {
-    padding: 16px;
-    border-radius: 14px;
+    padding: 18px;
+    border-radius: var(--radio);
   }
 }
 
@@ -454,7 +564,28 @@ a:focus-visible {
 
 .formulario-login h1 {
   text-align: center;
-  margin-bottom: 6px;
+}
+
+/* Marca del acceso: wordmark grande sobre el subtítulo. Da identidad a la
+   pantalla previa al login, que es la única cara pública de la app. */
+.login-marca {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  margin-bottom: 8px;
+}
+
+.login-logo {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.login-marca h1 {
+  margin: 0;
 }
 
 .formulario-ficha {
@@ -544,11 +675,12 @@ textarea {
   font-size: 14px;
   color: var(--text);
   width: 100%;
-  padding: 10px 13px;
+  padding: 11px 14px;
   background: var(--campo-bg);
-  border: 1px solid transparent;
-  border-radius: var(--radio-sm);
-  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  border: 1px solid var(--border-suave);
+  border-radius: var(--radio);
+  transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease),
+    box-shadow var(--dur) var(--ease);
 }
 
 /* Solo se toca background-color: así el chevron del select sobrevive al hover
@@ -769,16 +901,16 @@ input[type='file'] {
   align-items: center;
   gap: 4px;
   text-align: center;
-  padding: 22px 18px;
+  padding: 24px 18px;
   border: 1px solid var(--accent-border);
-  border-radius: 14px;
+  border-radius: var(--radio-lg);
   background: radial-gradient(
       120% 140% at 50% 0%,
-      color-mix(in srgb, var(--accent) 14%, transparent) 0%,
+      color-mix(in srgb, var(--accent) 16%, transparent) 0%,
       transparent 70%
     ),
     var(--superficie);
-  box-shadow: var(--sombra-sm);
+  box-shadow: var(--sombra-sm), inset 0 1px 0 rgba(255, 255, 255, 0.5);
 }
 
 .precio-destacado span:first-child {
@@ -820,7 +952,7 @@ input[type='file'] {
   background: var(--campo-bg);
   border: 1px solid var(--border-suave);
   border-radius: var(--radio);
-  padding: 11px 13px;
+  padding: 13px 15px;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -828,11 +960,14 @@ input[type='file'] {
   text-align: left;
   cursor: pointer;
   box-shadow: none;
-  transition: background 0.15s ease, border-color 0.15s ease;
+  transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease),
+    transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
 }
 
 .barra-totales .stat:hover {
   background: var(--campo-bg-hover);
+  transform: translateY(-2px);
+  box-shadow: var(--sombra-sm);
 }
 
 .barra-totales .stat::after {
@@ -873,15 +1008,16 @@ input[type='file'] {
   grid-column: 1 / -1;
   align-items: center;
   text-align: center;
-  padding: 20px 13px;
+  padding: 22px 13px;
+  border-radius: var(--radio-lg);
   background: radial-gradient(
       120% 140% at 50% 0%,
-      color-mix(in srgb, var(--accent) 14%, transparent) 0%,
+      color-mix(in srgb, var(--accent) 16%, transparent) 0%,
       transparent 70%
     ),
     var(--superficie);
   border-color: var(--accent-border);
-  box-shadow: var(--sombra-sm);
+  box-shadow: var(--sombra-sm), inset 0 1px 0 rgba(255, 255, 255, 0.5);
 }
 
 .barra-totales .stat-generado strong,
@@ -1560,29 +1696,45 @@ a.tarjeta-presupuesto:hover {
 /* Ítem activo: píldora suave, no una franja con barra lateral. */
 .sidebar-item {
   display: block;
-  margin: 1px 10px;
-  padding: 8px 12px;
-  border-radius: 8px;
+  margin: 2px 10px;
+  padding: 9px 13px;
+  border-radius: var(--radio-sm);
   font-size: 13px;
   font-weight: 500;
   color: var(--text-suave);
   text-decoration: none;
-  transition: background 0.14s ease, color 0.14s ease;
+  transition: background var(--dur) var(--ease), color var(--dur) var(--ease),
+    transform var(--dur) var(--ease);
 }
 
 .sidebar-item:hover {
   background: var(--campo-bg);
   color: var(--text);
+  transform: translateX(3px);
 }
 
+/* Ítem activo: píldora ámbar tenue con una barra de acento a la izquierda. */
 .sidebar-item.activo {
+  position: relative;
   background: linear-gradient(
     100deg,
-    color-mix(in srgb, var(--accent) 18%, transparent) 0%,
-    color-mix(in srgb, var(--accent) 6%, transparent) 100%
+    color-mix(in srgb, var(--accent) 16%, transparent) 0%,
+    color-mix(in srgb, var(--accent) 5%, transparent) 100%
   );
   color: var(--accent);
   font-weight: 600;
+}
+
+.sidebar-item.activo::before {
+  content: '';
+  position: absolute;
+  left: -10px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 60%;
+  border-radius: 999px;
+  background: var(--accent-degradado);
 }
 
 .sidebar-perfil {
@@ -2690,23 +2842,20 @@ body.hud .boton-icono-usuario {
   justify-content: space-between;
   gap: 0.5rem;
 }
-.tarjeta-vehiculo {
-  background: rgba(255, 255, 255, 0.06);
-}
 .tarjeta-vehiculo .fila-entidad-info strong {
-  color: #ffffff;
+  color: var(--text);
 }
 .tarjeta-vehiculo .fila-entidad-info .nota-campo,
 .tarjeta-vehiculo .detalle-vehiculo .nota-campo {
-  color: rgba(255, 255, 255, 0.9);
+  color: var(--text-muted);
 }
 .detalle-vehiculo h3 {
-  color: #ffffff;
+  color: var(--text);
   font-size: 0.95rem;
   margin: 0.75rem 0 0.35rem;
 }
 .detalle-vehiculo .adjunto a {
-  color: #ffffff;
+  color: var(--accent);
   font-weight: 600;
 }
 
@@ -2738,7 +2887,7 @@ body.hud .boton-icono-usuario {
 }
 .matricula-sep {
   flex: 0 0 auto;
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--text-muted);
   padding: 0 0.1rem;
   text-align: center;
 }

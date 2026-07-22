@@ -93,7 +93,10 @@ export function Login() {
         className="tarjeta formulario-login"
         onSubmit={modo === 'login' ? handleLogin : modo === 'signup' ? handleSignup : handleReset}
       >
-        <h1>Gestión de temporada</h1>
+        <div className="login-marca">
+          <span className="login-logo">HailTrack</span>
+          <h1>Gestión de temporada</h1>
+        </div>
 
         {mensajeExito && <p className="nota-campo">{mensajeExito}</p>}
 
