@@ -423,7 +423,7 @@ button:disabled {
 }
 
 :root[data-tema='claro'] .boton-cta {
-  background: linear-gradient(180deg, #d1925a 0%, #b87333 52%, #a1622b 100%);
+  background: linear-gradient(180deg, #e6b586 0%, #cf9760 52%, #bd8347 100%);
   color: #1a1206;
   box-shadow: 0 1px 2px rgba(28, 24, 16, 0.18), 0 8px 22px rgba(184, 115, 51, 0.3),
     inset 0 1px 0 rgba(255, 255, 255, 0.42);
@@ -437,7 +437,7 @@ button:disabled {
 
 @media (prefers-color-scheme: light) {
   :root:not([data-tema='oscuro']) .boton-cta {
-    background: linear-gradient(180deg, #d1925a 0%, #b87333 52%, #a1622b 100%);
+    background: linear-gradient(180deg, #e6b586 0%, #cf9760 52%, #bd8347 100%);
     color: #1a1206;
     box-shadow: 0 1px 2px rgba(28, 24, 16, 0.18), 0 8px 22px rgba(184, 115, 51, 0.3),
       inset 0 1px 0 rgba(255, 255, 255, 0.42);
