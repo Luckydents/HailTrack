@@ -144,7 +144,7 @@ export function GestionEntidades({
 
       {!formularioAbierto && (
         <div className="acciones-lista">
-          <button type="button" className="boton boton-isla" onClick={abrirNuevo}>
+          <button type="button" className="boton boton-cta" onClick={abrirNuevo}>
             {nuevaPalabra} {etiqueta.toLowerCase()} (catálogo)
           </button>
         </div>

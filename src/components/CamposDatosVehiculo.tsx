@@ -11,6 +11,7 @@ import { COLORES, MARCAS, modelosDeMarca } from '../lib/referenciaVehiculo'
 import { MatriculaCasillas } from './MatriculaCasillas'
 import { SelectorPais } from './SelectorPais'
 import { Desplegable } from './Desplegable'
+import { DesplegableEditable } from './DesplegableEditable'
 
 const TIPOS_TRABAJO: TipoTrabajo[] = ['Granizo', 'Golpes y colisiones', 'Otros servicios']
 
@@ -190,45 +191,33 @@ export function CamposDatosVehiculo({
         <div className="grid-campos">
           <label>
             Marca
-            <input
+            <DesplegableEditable
               name="marca"
-              list="lista-marcas"
-              value={datos.marca ?? ''}
-              onChange={(e) => actualizar('marca', e.target.value)}
+              valor={datos.marca ?? ''}
+              opciones={MARCAS}
+              disabled={soloLectura}
+              onCambiar={(v) => actualizar('marca', v)}
             />
-            <datalist id="lista-marcas">
-              {MARCAS.map((m) => (
-                <option key={m} value={m} />
-              ))}
-            </datalist>
           </label>
           <label>
             Modelo
-            <input
+            <DesplegableEditable
               name="modelo"
-              list="lista-modelos"
-              value={datos.modelo ?? ''}
-              onChange={(e) => actualizar('modelo', e.target.value)}
+              valor={datos.modelo ?? ''}
+              opciones={modelosDeMarca(datos.marca)}
+              disabled={soloLectura}
+              onCambiar={(v) => actualizar('modelo', v)}
             />
-            <datalist id="lista-modelos">
-              {modelosDeMarca(datos.marca).map((m) => (
-                <option key={m} value={m} />
-              ))}
-            </datalist>
           </label>
           <label>
             Color
-            <input
+            <DesplegableEditable
               name="color"
-              list="lista-colores"
-              value={datos.color ?? ''}
-              onChange={(e) => actualizar('color', e.target.value)}
+              valor={datos.color ?? ''}
+              opciones={COLORES}
+              disabled={soloLectura}
+              onCambiar={(v) => actualizar('color', v)}
             />
-            <datalist id="lista-colores">
-              {COLORES.map((c) => (
-                <option key={c} value={c} />
-              ))}
-            </datalist>
           </label>
         </div>
 

@@ -237,7 +237,7 @@ export function PanelColaboraciones({
       <div className="cabecera-seccion">
         <h2>{titulo}</h2>
         {esEmpresa && !formularioAbierto && (
-          <button type="button" className="boton-isla" onClick={() => setFormularioAbierto(true)}>
+          <button type="button" className="boton-cta" onClick={() => setFormularioAbierto(true)}>
             Nueva colaboración
           </button>
         )}

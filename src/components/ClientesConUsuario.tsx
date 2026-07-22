@@ -82,7 +82,7 @@ export function ClientesConUsuario() {
     <section className="clientes-con-usuario">
       <div className="cabecera-seccion">
         <h2>Clientes con usuario</h2>
-        <button type="button" onClick={abrir}>
+        <button type="button" className="boton-cta" onClick={abrir}>
           Invitar a cliente (usuario)
         </button>
       </div>

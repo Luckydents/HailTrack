@@ -468,7 +468,7 @@ export function ListaReparaciones() {
       </div>
 
       <div className="acciones-lista">
-        <Link to="/reparaciones/nueva" className="boton boton-isla">
+        <Link to="/reparaciones/nueva" className="boton boton-cta">
           Nueva ficha de reparación
         </Link>
         {seleccionados.size > 0 && (

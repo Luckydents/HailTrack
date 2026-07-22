@@ -117,7 +117,7 @@ export function Colaboradores() {
 
       {esEmpresa && !formularioAbierto && (
         <div className="acciones-lista">
-          <button type="button" className="boton-isla" onClick={() => setFormularioAbierto(true)}>
+          <button type="button" className="boton-cta" onClick={() => setFormularioAbierto(true)}>
             Nueva colaboración
           </button>
         </div>
