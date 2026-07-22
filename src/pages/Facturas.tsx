@@ -69,6 +69,9 @@ export function Facturas() {
   const [modalNueva, setModalNueva] = useState(false)
   const [modalAjustes, setModalAjustes] = useState(false)
   const [detalle, setDetalle] = useState<Factura | null>(null)
+  const [editar, setEditar] = useState<Factura | null>(null)
+  const [eliminar, setEliminar] = useState<Factura | null>(null)
+  const [borrando, setBorrando] = useState(false)
   const [vistaPdf, setVistaPdf] = useState<{ url: string; archivo: File } | null>(null)
 
   const cargar = useCallback(async () => {
@@ -90,6 +93,17 @@ export function Facturas() {
     await supabase.from('facturas').update({ estado }).eq('id', f.id)
     await cargar()
     if (detalle?.id === f.id) setDetalle({ ...f, estado })
+  }
+
+  async function confirmarEliminar() {
+    if (!eliminar) return
+    setBorrando(true)
+    // El borrado cascada (0088) limpia factura_lineas y factura_presupuestos.
+    await supabase.from('facturas').delete().eq('id', eliminar.id)
+    setBorrando(false)
+    setEliminar(null)
+    setDetalle(null)
+    await cargar()
   }
 
   async function lineasDe(f: Factura): Promise<FacturaLineaPdf[]> {
@@ -197,7 +211,46 @@ export function Facturas() {
           onCambiarEstado={(e) => cambiarEstado(detalle, e)}
           onVer={() => verPdf(detalle)}
           onDescargar={() => descargar(detalle)}
+          onEditar={() => {
+            setEditar(detalle)
+            setDetalle(null)
+          }}
+          onEliminar={() => setEliminar(detalle)}
         />
+      )}
+
+      {editar && (
+        <EditarFacturaModal
+          factura={editar}
+          cuentas={(profile?.cuentas_bancarias as string[]) ?? []}
+          onCerrar={() => setEditar(null)}
+          onGuardada={async () => {
+            setEditar(null)
+            await cargar()
+          }}
+        />
+      )}
+
+      {eliminar && (
+        <Modal titulo="Eliminar factura" onCerrar={() => setEliminar(null)}>
+          <p>
+            ¿Eliminar la factura {eliminar.numero}? Se borran también sus líneas y el vínculo con
+            los presupuestos. Esta acción no se puede deshacer.
+          </p>
+          <div className="acciones-lista">
+            <button
+              type="button"
+              className="boton-peligro"
+              disabled={borrando}
+              onClick={confirmarEliminar}
+            >
+              {borrando ? 'Eliminando...' : 'Sí, eliminar'}
+            </button>
+            <button type="button" className="boton-secundario" onClick={() => setEliminar(null)}>
+              Cancelar
+            </button>
+          </div>
+        </Modal>
       )}
 
       {vistaPdf && (
@@ -241,17 +294,27 @@ function NuevaFacturaModal({
 
   useEffect(() => {
     if (modo !== 'presupuestos') return
-    supabase
-      .from('presupuestos')
-      .select('id, num_presupuesto, total_facturar, cliente_id, empresa_id, vehiculos(matricula)')
-      .order('created_at', { ascending: false })
-      .then(({ data }) =>
-        setPresupuestos(
-          ((data ?? []) as unknown as (PresupuestoElegible & { vehiculos: { matricula: string | null } | null })[]).map(
-            (p) => ({ ...p, matricula: p.vehiculos?.matricula ?? null })
-          )
-        )
+    // Se excluyen los presupuestos ya vinculados a una factura (por RLS, solo los
+    // míos) para no poder facturar dos veces el mismo. Si se borra esa factura,
+    // el vínculo cae en cascada y el presupuesto vuelve a estar disponible.
+    Promise.all([
+      supabase
+        .from('presupuestos')
+        .select('id, num_presupuesto, total_facturar, cliente_id, empresa_id, vehiculos(matricula)')
+        .order('created_at', { ascending: false }),
+      supabase.from('factura_presupuestos').select('presupuesto_id'),
+    ]).then(([{ data }, { data: fp }]) => {
+      const yaFacturados = new Set(
+        ((fp ?? []) as { presupuesto_id: string }[]).map((r) => r.presupuesto_id)
       )
+      setPresupuestos(
+        ((data ?? []) as unknown as (PresupuestoElegible & {
+          vehiculos: { matricula: string | null } | null
+        })[])
+          .map((p) => ({ ...p, matricula: p.vehiculos?.matricula ?? null }))
+          .filter((p) => !yaFacturados.has(p.id))
+      )
+    })
   }, [modo])
 
   const baseManual = lineas.reduce((s, l) => s + l.cantidad * l.precio_unitario, 0)
@@ -505,12 +568,16 @@ function DetalleFacturaModal({
   onCambiarEstado,
   onVer,
   onDescargar,
+  onEditar,
+  onEliminar,
 }: {
   factura: Factura
   onCerrar: () => void
   onCambiarEstado: (e: EstadoFactura) => void
   onVer: () => void
   onDescargar: () => void
+  onEditar: () => void
+  onEliminar: () => void
 }) {
   const [presupuestos, setPresupuestos] = useState<{ id: string; num: string }[]>([])
   const [lineas, setLineas] = useState<FacturaLineaPdf[]>([])
@@ -610,8 +677,14 @@ function DetalleFacturaModal({
           <button type="button" className="boton-secundario" onClick={onDescargar}>
             Descargar
           </button>
+          <button type="button" className="boton-secundario" onClick={onEditar}>
+            Editar
+          </button>
           <button type="button" className="boton-secundario" onClick={() => setAvisoEnviar(true)}>
             Enviar
+          </button>
+          <button type="button" className="boton-peligro" onClick={onEliminar}>
+            Eliminar
           </button>
         </div>
         {avisoEnviar && (
@@ -621,6 +694,208 @@ function DetalleFacturaModal({
           </p>
         )}
       </div>
+    </Modal>
+  )
+}
+
+// ---------- Editar ----------
+function EditarFacturaModal({
+  factura,
+  cuentas,
+  onCerrar,
+  onGuardada,
+}: {
+  factura: Factura
+  cuentas: string[]
+  onCerrar: () => void
+  onGuardada: () => void
+}) {
+  const [clienteNombre, setClienteNombre] = useState(factura.cliente_nombre ?? '')
+  const [impuestos, setImpuestos] = useState(String(factura.impuestos_pct))
+  const [cuenta, setCuenta] = useState(factura.cuenta_bancaria ?? '')
+  const [notas, setNotas] = useState(factura.notas ?? '')
+  const [lineas, setLineas] = useState<LineaManual[]>([])
+  const [cargandoLineas, setCargandoLineas] = useState(true)
+  const [guardando, setGuardando] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    supabase
+      .from('factura_lineas')
+      .select('concepto, cantidad, precio_unitario')
+      .eq('factura_id', factura.id)
+      .then(({ data }) => {
+        setLineas(
+          ((data ?? []) as LineaManual[]).map((l) => ({
+            concepto: l.concepto,
+            cantidad: l.cantidad,
+            precio_unitario: l.precio_unitario,
+          }))
+        )
+        setCargandoLineas(false)
+      })
+  }, [factura.id])
+
+  const base = lineas.reduce((s, l) => s + l.cantidad * l.precio_unitario, 0)
+  const total = base * (1 + (Number(impuestos) || 0) / 100)
+
+  async function guardar(e: FormEvent) {
+    e.preventDefault()
+    setError(null)
+    setGuardando(true)
+
+    const pct = Number(impuestos) || 0
+    const { error: err } = await supabase
+      .from('facturas')
+      .update({
+        cliente_nombre: clienteNombre || null,
+        impuestos_pct: pct,
+        total_base: base,
+        total,
+        cuenta_bancaria: cuenta || null,
+        notas: notas || null,
+      })
+      .eq('id', factura.id)
+
+    if (err) {
+      setGuardando(false)
+      setError('No se pudo guardar: ' + err.message)
+      return
+    }
+
+    // Reemplaza las líneas: se borran las viejas y se insertan las editadas.
+    await supabase.from('factura_lineas').delete().eq('factura_id', factura.id)
+    const filas = lineas
+      .filter((l) => l.concepto.trim())
+      .map((l) => ({
+        factura_id: factura.id,
+        concepto: l.concepto,
+        cantidad: l.cantidad,
+        precio_unitario: l.precio_unitario,
+        subtotal: l.cantidad * l.precio_unitario,
+      }))
+    if (filas.length) await supabase.from('factura_lineas').insert(filas)
+
+    setGuardando(false)
+    onGuardada()
+  }
+
+  return (
+    <Modal titulo={`Editar factura ${factura.numero}`} onCerrar={onCerrar}>
+      <form className="formulario-ficha" onSubmit={guardar}>
+        <label>
+          Cliente (nombre)
+          <input value={clienteNombre} onChange={(e) => setClienteNombre(e.target.value)} />
+        </label>
+
+        {cargandoLineas ? (
+          <p className="mensaje-carga">Cargando líneas...</p>
+        ) : (
+          <>
+            {lineas.map((l, i) => (
+              <div key={i} className="factura-linea-editar">
+                <div className="grid-campos">
+                  <label>
+                    Concepto
+                    <input
+                      value={l.concepto}
+                      onChange={(e) =>
+                        setLineas((p) =>
+                          p.map((x, j) => (j === i ? { ...x, concepto: e.target.value } : x))
+                        )
+                      }
+                    />
+                  </label>
+                  <label>
+                    Cantidad
+                    <input
+                      type="number"
+                      value={l.cantidad}
+                      onChange={(e) =>
+                        setLineas((p) =>
+                          p.map((x, j) => (j === i ? { ...x, cantidad: Number(e.target.value) } : x))
+                        )
+                      }
+                    />
+                  </label>
+                  <label>
+                    Precio (€)
+                    <input
+                      type="number"
+                      value={l.precio_unitario}
+                      onChange={(e) =>
+                        setLineas((p) =>
+                          p.map((x, j) =>
+                            j === i ? { ...x, precio_unitario: Number(e.target.value) } : x
+                          )
+                        )
+                      }
+                    />
+                  </label>
+                </div>
+                <button
+                  type="button"
+                  className="boton-enlace"
+                  onClick={() => setLineas((p) => p.filter((_, j) => j !== i))}
+                >
+                  Quitar línea
+                </button>
+              </div>
+            ))}
+            <button
+              type="button"
+              className="boton-secundario boton-pequeno"
+              onClick={() => setLineas((p) => [...p, { concepto: '', cantidad: 1, precio_unitario: 0 }])}
+            >
+              Añadir línea
+            </button>
+          </>
+        )}
+
+        <div className="grid-campos">
+          <label>
+            Impuestos (%)
+            <input
+              type="number"
+              step="0.01"
+              value={impuestos}
+              onChange={(e) => setImpuestos(e.target.value)}
+            />
+          </label>
+          <label>
+            Cuenta bancaria
+            <Desplegable
+              valor={cuenta}
+              onCambiar={setCuenta}
+              placeholder="Ninguna"
+              opciones={[
+                { valor: '', etiqueta: 'Ninguna' },
+                ...cuentas.map((c) => ({ valor: c, etiqueta: c })),
+              ]}
+            />
+          </label>
+        </div>
+
+        <label>
+          Notas
+          <input value={notas} onChange={(e) => setNotas(e.target.value)} />
+        </label>
+
+        <p className="nota-campo">
+          Base: {formatearEuros(base)} · Total: <strong>{formatearEuros(total)}</strong>
+        </p>
+
+        {error && <p className="mensaje-error">{error}</p>}
+
+        <div className="acciones-lista">
+          <button type="submit" disabled={guardando}>
+            {guardando ? 'Guardando...' : 'Guardar cambios'}
+          </button>
+          <button type="button" className="boton-secundario" onClick={onCerrar}>
+            Cancelar
+          </button>
+        </div>
+      </form>
     </Modal>
   )
 }

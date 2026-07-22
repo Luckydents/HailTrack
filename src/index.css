@@ -782,6 +782,16 @@ input[type='file'] {
   align-items: start;
 }
 
+/* Cada línea editable de una factura: la rejilla de campos y, debajo, el enlace
+   para quitarla. Un separador tenue entre líneas. */
+.factura-linea-editar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-suave);
+}
+
 /* Las celdas no tienen todas la misma forma: un <label> es "texto + campo",
    pero un .selector-entidad es "texto + campo + enlace (+)". Con alturas
    distintas, los campos de una misma fila caían a distinta altura.
