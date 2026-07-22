@@ -414,39 +414,39 @@ button:disabled {
   border-radius: var(--radio-pill);
 }
 
-/* CTA compacto: más pequeño que el botón por defecto y sin icono. En tema
-   OSCURO se viste de cobre ligeramente metalizado (gradiente de tres paradas
-   alrededor de #b87333 + filo de luz interior); en claro conserva el ámbar. */
+/* CTA compacto: más pequeño que el botón por defecto y sin icono. En tema CLARO
+   se viste de cobre #b87333 ligeramente metalizado (gradiente de tres paradas +
+   filo de luz interior); en oscuro conserva el ámbar de acción. */
 .boton-cta {
   padding: 8px 15px;
   font-size: 13px;
 }
 
-:root[data-tema='oscuro'] .boton-cta {
+:root[data-tema='claro'] .boton-cta {
   background: linear-gradient(180deg, #d1925a 0%, #b87333 52%, #a1622b 100%);
   color: #1a1206;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45), 0 8px 22px rgba(184, 115, 51, 0.28),
-    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  box-shadow: 0 1px 2px rgba(28, 24, 16, 0.18), 0 8px 22px rgba(184, 115, 51, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.42);
 }
 
-:root[data-tema='oscuro'] .boton-cta:hover:not(:disabled) {
-  filter: brightness(1.08);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45), 0 10px 26px rgba(184, 115, 51, 0.34),
-    inset 0 1px 0 rgba(255, 255, 255, 0.34);
+:root[data-tema='claro'] .boton-cta:hover:not(:disabled) {
+  filter: brightness(1.06);
+  box-shadow: 0 2px 4px rgba(28, 24, 16, 0.2), 0 10px 26px rgba(184, 115, 51, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.48);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-tema='claro']) .boton-cta {
+@media (prefers-color-scheme: light) {
+  :root:not([data-tema='oscuro']) .boton-cta {
     background: linear-gradient(180deg, #d1925a 0%, #b87333 52%, #a1622b 100%);
     color: #1a1206;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45), 0 8px 22px rgba(184, 115, 51, 0.28),
-      inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    box-shadow: 0 1px 2px rgba(28, 24, 16, 0.18), 0 8px 22px rgba(184, 115, 51, 0.3),
+      inset 0 1px 0 rgba(255, 255, 255, 0.42);
   }
 
-  :root:not([data-tema='claro']) .boton-cta:hover:not(:disabled) {
-    filter: brightness(1.08);
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45), 0 10px 26px rgba(184, 115, 51, 0.34),
-      inset 0 1px 0 rgba(255, 255, 255, 0.34);
+  :root:not([data-tema='oscuro']) .boton-cta:hover:not(:disabled) {
+    filter: brightness(1.06);
+    box-shadow: 0 2px 4px rgba(28, 24, 16, 0.2), 0 10px 26px rgba(184, 115, 51, 0.36),
+      inset 0 1px 0 rgba(255, 255, 255, 0.48);
   }
 }
 
