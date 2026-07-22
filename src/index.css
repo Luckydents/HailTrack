@@ -2045,12 +2045,16 @@ a.tarjeta-presupuesto:hover {
   overflow: hidden;
   background: var(--superficie);
   border: 1px solid var(--border-suave);
-  border-radius: 16px;
-  padding: 22px;
+  border-radius: var(--radio-lg);
+  padding: 24px;
   width: 100%;
   max-width: 480px;
-  box-shadow: var(--sombra-md);
-  animation: modal-entrada 0.22s cubic-bezier(0.32, 0.72, 0, 1);
+  box-shadow: var(--sombra-md), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  animation: modal-entrada var(--dur) var(--ease);
+}
+
+:root[data-tema='oscuro'] .modal-caja {
+  box-shadow: var(--sombra-md), inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
 /* Un filo de acento difuminado corona el modal. */
