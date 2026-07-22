@@ -463,10 +463,54 @@ a:focus-visible {
 
 .cabecera-pagina {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 20px;
+}
+
+/* El título NUNCA se comprime: si no cabe junto a las acciones, son ellas las
+   que bajan de línea. Sin esto el h1 se estrujaba y, como lleva
+   overflow-wrap:anywhere (para matrículas y nombres largos), se partía a mitad
+   de palabra: "Presupuesto / s". El culpable es que .acciones-lista envuelve por
+   dentro, así que puede encogerse hasta cero y se queda con todo el ancho.
+   max-width evita que un título muy largo desborde: parte dentro de su línea. */
+.cabecera-pagina > h1 {
+  flex: 0 0 auto;
+  max-width: 100%;
+}
+
+/* Las acciones se pegan a la derecha, compartan línea con el título o no. */
+.cabecera-pagina > .acciones-lista {
+  margin-left: auto;
+  justify-content: flex-end;
+}
+
+/* "← Volver" siempre en su propia fila. Compartiéndola con el título y las
+   acciones, el space-between dejaba el título flotando en mitad de la cabecera.
+   Es lo que .cabecera-ficha ya hacía; ahora vale para todas las pantallas. */
+.cabecera-pagina > .enlace-volver {
+  flex: 1 1 100%;
+}
+
+/* .acciones-lista lleva un margen inferior propio para cuando va suelta en la
+   página. Dentro de una cabecera sobra: la cabecera ya pone el suyo, y con
+   align-items:center ese margen descuadraba los botones respecto al título. */
+.cabecera-pagina > .acciones-lista {
+  margin-bottom: 0;
+}
+
+/* Todos los controles de una cabecera miden lo mismo. Los CTA usan el tamaño
+   compacto (.boton-cta: 8px 15px / 13px) y el resto de botones el tamaño base
+   (11px 20px / fuente heredada), así que una cabecera con "⚙️ + Presupuesto
+   externo + Nuevo presupuesto" salía escalonada: tres alturas distintas en la
+   misma fila. Se unifican al compacto, que es el que marca el CTA.
+   El "← Volver" queda fuera: es un enlace de texto, no un botón. */
+.cabecera-pagina button:not(.enlace-volver),
+.cabecera-pagina .boton {
+  padding: 8px 15px;
+  font-size: 13px;
 }
 
 /* Fichas (reparación y presupuesto): el "Volver" va en su propia fila arriba y
@@ -494,6 +538,27 @@ a:focus-visible {
   margin-left: auto;
   justify-content: flex-end;
   flex-wrap: wrap;
+}
+
+/* Móvil. Va DESPUÉS de las reglas de .cabecera-ficha a propósito: las media
+   queries no suman especificidad, así que a igualdad de peso gana la última del
+   archivo. Puesto antes, el margin-left:auto de arriba anulaba esto. */
+@media (max-width: 480px) {
+  /* 27px en una pantalla de 360 px se come la línea entera y deja los títulos
+     largos ("Nueva ficha de reparación") en tres renglones. */
+  .cabecera-pagina > h1 {
+    font-size: 23px;
+    flex-basis: 100%;
+  }
+
+  /* Con el título en su propia fila, las acciones se alinean con él a la
+     izquierda: pegadas a la derecha quedaban sueltas bajo el titular. */
+  .cabecera-pagina > .acciones-lista,
+  .cabecera-ficha > .acciones-lista {
+    width: 100%;
+    margin-left: 0;
+    justify-content: flex-start;
+  }
 }
 
 /* Sirve como <a> y como <button> (p. ej. "Cancelar" en el creador). Como botón,
@@ -780,6 +845,34 @@ input[type='file'] {
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   gap: 12px 14px;
   align-items: start;
+}
+
+/* Las dos partes de una factura, lado a lado: quién emite y quién recibe. En
+   móvil se apilan (una columna) para que no se estrujen los nombres largos. */
+.partes-factura {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+
+.parte-factura {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-suave);
+  border-radius: 10px;
+  min-width: 0;
+}
+
+.parte-factura > span:first-child {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 0.72rem;
+}
+
+.parte-factura > strong {
+  overflow-wrap: anywhere;
 }
 
 /* Cada línea editable de una factura: la rejilla de campos y, debajo, el enlace
@@ -1337,6 +1430,20 @@ a.fila-coche:hover {
 .badge-info {
   background: color-mix(in srgb, var(--info) 10%, transparent);
   color: var(--info);
+}
+
+/* "Creado por: X" en fichas ajenas. Los cuatro colores de estado (verde, ámbar,
+   rojo, azul) ya significan otra cosa, así que este lleva borde: se distingue de
+   un vistazo sin robarle el significado a ninguno. */
+.badge-creador {
+  background: var(--accent-bg);
+  color: var(--accent);
+  border: 1px solid var(--accent-border);
+  /* Un nombre largo no debe empujar al resto de la fila. */
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* -------------------------------------------------------------- Presupuestos */

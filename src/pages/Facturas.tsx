@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../contexts/AuthContext'
 import { formatearEuros } from '../lib/calculo'
 import { Modal } from '../components/Modal'
+import { CampoPrefijo } from '../components/CampoPrefijo'
 import { PdfPreviewModal } from '../components/PdfPreviewModal'
 import {
   descargarFacturaPdf,
@@ -12,6 +13,18 @@ import {
   archivoFacturaPdf,
   type FacturaLineaPdf,
 } from '../lib/exportarFacturaPdf'
+import {
+  aplanarFacturable,
+  completarFacturaAntigua,
+  crearFacturaDesdePresupuestos,
+  decidirDestinatario,
+  parteDesdePerfil,
+  presupuestosYaFacturados,
+  SELECT_FACTURABLE,
+  type ParteFactura,
+  type PresupuestoFacturable,
+} from '../lib/facturacion'
+import type { Profile } from '../lib/tipos'
 
 type EstadoFactura = 'sin_enviar' | 'enviada' | 'por_cobrar' | 'cobrada'
 
@@ -35,21 +48,14 @@ interface Factura {
   cuenta_bancaria: string | null
   notas: string | null
   fecha: string
+  emisor_snapshot: ParteFactura | null
+  destinatario_snapshot: ParteFactura | null
 }
 
 interface LineaManual {
   concepto: string
   cantidad: number
   precio_unitario: number
-}
-
-interface PresupuestoElegible {
-  id: string
-  num_presupuesto: string
-  total_facturar: number
-  cliente_id: string | null
-  empresa_id: string | null
-  matricula: string | null
 }
 
 function claseBadge(estado: EstadoFactura): string {
@@ -60,7 +66,7 @@ function claseBadge(estado: EstadoFactura): string {
 }
 
 export function Facturas() {
-  const { profile } = useAuth()
+  const { profile, session } = useAuth()
   const [facturas, setFacturas] = useState<Factura[]>([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -74,16 +80,43 @@ export function Facturas() {
   const [borrando, setBorrando] = useState(false)
   const [vistaPdf, setVistaPdf] = useState<{ url: string; archivo: File } | null>(null)
 
+  const miId = session?.user.id ?? null
+
   const cargar = useCallback(async () => {
     setCargando(true)
     const { data, error } = await supabase
       .from('facturas')
       .select('*')
       .order('created_at', { ascending: false })
-    if (error) setError('No se pudieron cargar las facturas.')
-    else setFacturas((data ?? []) as Factura[])
+    if (error) {
+      setError('No se pudieron cargar las facturas.')
+      setCargando(false)
+      return
+    }
+
+    // Las facturas creadas antes de que existieran los snapshots no tienen
+    // emisor ni destinatario: se rellenan de sus presupuestos la primera vez
+    // que se abre la pantalla. A partir de ahí ya no vuelve a hacer nada.
+    const lista = (data ?? []) as Factura[]
+    const antiguas = lista.filter((f) => !f.emisor_snapshot || !f.destinatario_snapshot)
+    if (antiguas.length > 0) {
+      const cambios = await Promise.all(
+        antiguas.map((f) => completarFacturaAntigua(f, profile, miId))
+      )
+      if (cambios.some(Boolean)) {
+        const { data: refrescadas } = await supabase
+          .from('facturas')
+          .select('*')
+          .order('created_at', { ascending: false })
+        setFacturas((refrescadas ?? lista) as Factura[])
+        setCargando(false)
+        return
+      }
+    }
+
+    setFacturas(lista)
     setCargando(false)
-  }, [])
+  }, [profile, miId])
 
   useEffect(() => {
     cargar()
@@ -114,14 +147,16 @@ export function Facturas() {
   async function verPdf(f: Factura) {
     const lineas = await lineasDe(f)
     const datos = { ...f }
-    const url = previsualizarFacturaPdf(datos, lineas, profile)
-    const archivo = archivoFacturaPdf(datos, lineas, profile)
+    const [url, archivo] = await Promise.all([
+      previsualizarFacturaPdf(datos, lineas, profile),
+      archivoFacturaPdf(datos, lineas, profile),
+    ])
     setVistaPdf({ url, archivo })
   }
 
   async function descargar(f: Factura) {
     const lineas = await lineasDe(f)
-    descargarFacturaPdf({ ...f }, lineas, profile)
+    await descargarFacturaPdf({ ...f }, lineas, profile)
   }
 
   const filtradas = facturas.filter(
@@ -192,6 +227,8 @@ export function Facturas() {
         <NuevaFacturaModal
           impuestosDefecto={profile?.factura_impuestos_pct ?? 0}
           cuentas={(profile?.cuentas_bancarias as string[]) ?? []}
+          perfil={profile}
+          miId={session?.user.id ?? null}
           onCerrar={() => setModalNueva(false)}
           onCreada={async () => {
             setModalNueva(false)
@@ -201,7 +238,14 @@ export function Facturas() {
       )}
 
       {modalAjustes && (
-        <AjustesFacturaModal onCerrar={() => setModalAjustes(false)} />
+        <AjustesFacturaModal
+          onCerrar={async () => {
+            setModalAjustes(false)
+            // Renumerar cambia los números de las facturas ya emitidas: la
+            // lista de detrás se quedaría con los viejos.
+            await cargar()
+          }}
+        />
       )}
 
       {detalle && (
@@ -270,11 +314,15 @@ export function Facturas() {
 function NuevaFacturaModal({
   impuestosDefecto,
   cuentas,
+  perfil,
+  miId,
   onCerrar,
   onCreada,
 }: {
   impuestosDefecto: number
   cuentas: string[]
+  perfil: Profile | null
+  miId: string | null
   onCerrar: () => void
   onCreada: () => void
 }) {
@@ -285,7 +333,7 @@ function NuevaFacturaModal({
   const [notas, setNotas] = useState('')
   const [lineas, setLineas] = useState<LineaManual[]>([{ concepto: '', cantidad: 1, precio_unitario: 0 }])
 
-  const [presupuestos, setPresupuestos] = useState<PresupuestoElegible[]>([])
+  const [presupuestos, setPresupuestos] = useState<PresupuestoFacturable[]>([])
   const [elegidos, setElegidos] = useState<Set<string>>(new Set())
   const [busqueda, setBusqueda] = useState('')
 
@@ -297,24 +345,15 @@ function NuevaFacturaModal({
     // Se excluyen los presupuestos ya vinculados a una factura (por RLS, solo los
     // míos) para no poder facturar dos veces el mismo. Si se borra esa factura,
     // el vínculo cae en cascada y el presupuesto vuelve a estar disponible.
-    Promise.all([
-      supabase
-        .from('presupuestos')
-        .select('id, num_presupuesto, total_facturar, cliente_id, empresa_id, vehiculos(matricula)')
-        .order('created_at', { ascending: false }),
-      supabase.from('factura_presupuestos').select('presupuesto_id'),
-    ]).then(([{ data }, { data: fp }]) => {
-      const yaFacturados = new Set(
-        ((fp ?? []) as { presupuesto_id: string }[]).map((r) => r.presupuesto_id)
-      )
-      setPresupuestos(
-        ((data ?? []) as unknown as (PresupuestoElegible & {
-          vehiculos: { matricula: string | null } | null
-        })[])
-          .map((p) => ({ ...p, matricula: p.vehiculos?.matricula ?? null }))
-          .filter((p) => !yaFacturados.has(p.id))
-      )
-    })
+    supabase
+      .from('presupuestos')
+      .select(SELECT_FACTURABLE)
+      .order('created_at', { ascending: false })
+      .then(async ({ data }) => {
+        const lista = ((data ?? []) as unknown[]).map(aplanarFacturable)
+        const facturados = new Set(await presupuestosYaFacturados(lista.map((p) => p.id)))
+        setPresupuestos(lista.filter((p) => !facturados.has(p.id)))
+      })
   }, [modo])
 
   const baseManual = lineas.reduce((s, l) => s + l.cantidad * l.precio_unitario, 0)
@@ -340,33 +379,61 @@ function NuevaFacturaModal({
       (p.matricula ?? '').toLowerCase().includes(busqueda.trim().toLowerCase())
   )
 
-  // En "desde presupuestos" todos deben ser del mismo cliente o la misma empresa.
+  // Todos los elegidos deben acabar en el mismo destinatario: lo decide el
+  // servicio, no la pantalla (un mismo cliente puede facturarse a empresas
+  // distintas según el escenario de colaboración).
   const elegidosArr = presupuestos.filter((p) => elegidos.has(p.id))
+  const destinos = elegidosArr.map((p) => decidirDestinatario(p, miId))
   const mismoDestino =
-    elegidosArr.length === 0 ||
-    elegidosArr.every((p) => p.cliente_id === elegidosArr[0].cliente_id) ||
-    elegidosArr.every((p) => p.empresa_id === elegidosArr[0].empresa_id)
+    destinos.length === 0 ||
+    destinos.every((d) => d.tipo === destinos[0].tipo && d.refId === destinos[0].refId)
 
   async function crear(e: FormEvent) {
     e.preventDefault()
     setError(null)
-    if (modo === 'presupuestos' && !mismoDestino) {
-      setError('Todos los presupuestos deben ser del mismo cliente o la misma empresa.')
-      return
-    }
-    if (modo === 'presupuestos' && elegidos.size === 0) {
-      setError('Elige al menos un presupuesto.')
-      return
-    }
     setGuardando(true)
 
+    // Desde presupuestos manda el servicio central: decide emisor y
+    // destinatario, monta el concepto y congela ambas partes.
+    if (modo === 'presupuestos') {
+      try {
+        await crearFacturaDesdePresupuestos({
+          presupuestos: elegidosArr,
+          perfil,
+          miId,
+          impuestosPct: Number(impuestos) || 0,
+          cuentaBancaria: cuenta,
+          notas,
+        })
+      } catch (err) {
+        setGuardando(false)
+        setError(err instanceof Error ? err.message : 'No se pudo crear la factura.')
+        return
+      }
+      setGuardando(false)
+      onCreada()
+      return
+    }
+
+    // Factura clásica: las líneas las escribe el usuario, pero el emisor sigue
+    // siendo él, así que su bloque también se congela.
     const pct = Number(impuestos) || 0
     const { data: fac, error: err } = await supabase
       .from('facturas')
       .insert({
         cliente_nombre: clienteNombre || null,
-        cliente_id: modo === 'presupuestos' ? elegidosArr[0]?.cliente_id ?? null : null,
-        empresa_id: modo === 'presupuestos' ? elegidosArr[0]?.empresa_id ?? null : null,
+        destinatario_tipo: null,
+        emisor_snapshot: parteDesdePerfil(perfil),
+        destinatario_snapshot: clienteNombre
+          ? {
+              nombre: clienteNombre,
+              nombre_fiscal: null,
+              cif_nif: null,
+              direccion: [],
+              telefono: null,
+              email: null,
+            }
+          : null,
         impuestos_pct: pct,
         total_base: base,
         total,
@@ -382,32 +449,16 @@ function NuevaFacturaModal({
       return
     }
 
-    if (modo === 'clasica') {
-      const filas = lineas
-        .filter((l) => l.concepto.trim())
-        .map((l) => ({
-          factura_id: fac.id,
-          concepto: l.concepto,
-          cantidad: l.cantidad,
-          precio_unitario: l.precio_unitario,
-          subtotal: l.cantidad * l.precio_unitario,
-        }))
-      if (filas.length) await supabase.from('factura_lineas').insert(filas)
-    } else {
-      await supabase
-        .from('factura_presupuestos')
-        .insert(elegidosArr.map((p) => ({ factura_id: fac.id, presupuesto_id: p.id })))
-      // Una línea por presupuesto para el desglose del PDF.
-      await supabase.from('factura_lineas').insert(
-        elegidosArr.map((p) => ({
-          factura_id: fac.id,
-          concepto: `Presupuesto ${p.num_presupuesto}`,
-          cantidad: 1,
-          precio_unitario: p.total_facturar,
-          subtotal: p.total_facturar,
-        }))
-      )
-    }
+    const filas = lineas
+      .filter((l) => l.concepto.trim())
+      .map((l) => ({
+        factura_id: fac.id,
+        concepto: l.concepto,
+        cantidad: l.cantidad,
+        precio_unitario: l.precio_unitario,
+        subtotal: l.cantidad * l.precio_unitario,
+      }))
+    if (filas.length) await supabase.from('factura_lineas').insert(filas)
 
     setGuardando(false)
     onCreada()
@@ -507,7 +558,7 @@ function NuevaFacturaModal({
             </ul>
             {!mismoDestino && (
               <p className="mensaje-alerta">
-                Los presupuestos elegidos no son del mismo cliente/empresa.
+                Los presupuestos elegidos no se facturan al mismo destinatario.
               </p>
             )}
           </>
@@ -549,7 +600,13 @@ function NuevaFacturaModal({
         {error && <p className="mensaje-error">{error}</p>}
 
         <div className="acciones-lista">
-          <button type="submit" disabled={guardando}>
+          <button
+            type="submit"
+            disabled={
+              guardando ||
+              (modo === 'presupuestos' && (elegidos.size === 0 || !mismoDestino))
+            }
+          >
             {guardando ? 'Creando...' : 'Crear factura'}
           </button>
           <button type="button" className="boton-secundario" onClick={onCerrar}>
@@ -606,11 +663,32 @@ function DetalleFacturaModal({
     <Modal titulo={`Factura ${factura.numero}`} onCerrar={onCerrar}>
       <div className="formulario-ficha factura-digital">
         <p className="nota-campo">{new Date(factura.fecha).toLocaleDateString('es-ES')}</p>
-        {factura.cliente_nombre && (
-          <p>
-            <strong>Cliente:</strong> {factura.cliente_nombre}
-          </p>
-        )}
+
+        <div className="partes-factura">
+          <div className="parte-factura">
+            <span className="nota-campo">Emisor</span>
+            <strong>{factura.emisor_snapshot?.nombre || '—'}</strong>
+            {(factura.emisor_snapshot?.direccion ?? []).map((l) => (
+              <span key={l} className="nota-campo">
+                {l}
+              </span>
+            ))}
+          </div>
+          <div className="parte-factura">
+            <span className="nota-campo">Destinatario</span>
+            <strong>
+              {factura.destinatario_snapshot?.nombre || factura.cliente_nombre || '—'}
+            </strong>
+            {factura.destinatario_snapshot?.cif_nif && (
+              <span className="nota-campo">CIF/NIF: {factura.destinatario_snapshot.cif_nif}</span>
+            )}
+            {(factura.destinatario_snapshot?.direccion ?? []).map((l) => (
+              <span key={l} className="nota-campo">
+                {l}
+              </span>
+            ))}
+          </div>
+        </div>
 
         <div className="tabla-scroll">
           <table className="tabla-empresas">
@@ -941,6 +1019,16 @@ function AjustesFacturaModal({ onCerrar }: { onCerrar: () => void }) {
           Email de envío de facturas
           <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
         </label>
+
+        <fieldset>
+          <legend>Numeración</legend>
+          <CampoPrefijo
+            rpc="cambiar_prefijo_facturas"
+            nombrePlural="facturas"
+            valorInicial={profile?.prefijo_factura ?? ''}
+            porDefecto="FAC"
+          />
+        </fieldset>
 
         <fieldset className="fieldset-plano">
           <legend>Cuentas bancarias</legend>

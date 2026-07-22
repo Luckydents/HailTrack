@@ -21,6 +21,9 @@ import { SelectorColaboradora } from '../components/SelectorColaboradora'
 import { EditarPresupuestoModal } from '../components/EditarPresupuestoModal'
 import { PdfPreviewModal } from '../components/PdfPreviewModal'
 import { GaleriaAdjuntos } from '../components/GaleriaAdjuntos'
+import { GenerarFacturaModal } from '../components/GenerarFacturaModal'
+import { EtiquetaCreadoPor } from '../components/EtiquetaCreadoPor'
+import { cargarNombresUsuarios } from '../lib/nombresUsuarios'
 import { Modal } from '../components/Modal'
 import { reparacionVacia, type ReparacionFormulario, type Entidad, type Presupuesto, type PresupuestoLinea, type Vehiculo } from '../lib/tipos'
 import { EsquemaCoche } from '../components/EsquemaCoche'
@@ -52,12 +55,13 @@ export function FichaPresupuesto() {
   const [creandoReparacion, setCreandoReparacion] = useState(false)
   const [confirmandoEliminar, setConfirmandoEliminar] = useState(false)
   const [eliminando, setEliminando] = useState(false)
+  const [facturando, setFacturando] = useState(false)
   // ¿Este vehículo tiene ya una reparación en marcha? Decide si el coche
   // sobrevive al borrar el presupuesto, y si se ofrece crear la ficha.
   const [reparacionId, setReparacionId] = useState<string | null>(null)
   // Quién hizo el presupuesto. Es información interna: sale de la ficha, no del
   // PDF que ve el cliente.
-  const [creadoPor, setCreadoPor] = useState<string | null>(null)
+  const [nombresCreadores, setNombresCreadores] = useState<Map<string, string>>(new Map())
   // ¿Puede el usuario editar este presupuesto? (creador, admin, o técnico con
   // permiso). Un técnico sin permiso lo ve en solo lectura, sin botones de editar.
   const [puedoEditar, setPuedoEditar] = useState(false)
@@ -130,18 +134,7 @@ export function FichaPresupuesto() {
       .eq('vehiculo_id', pres.vehiculo_id)
     setVehiculoTieneReparaciones((reparacionesDelVehiculo ?? 0) > 0)
 
-    const { data: perfilCreador } = await supabase
-      .from('profiles')
-      .select('nombre, nombre_comercial, nombre_fiscal')
-      .eq('id', pres.creado_por)
-      .maybeSingle()
-
-    setCreadoPor(
-      perfilCreador?.nombre_comercial?.trim() ||
-        perfilCreador?.nombre_fiscal?.trim() ||
-        perfilCreador?.nombre?.trim() ||
-        null
-    )
+    setNombresCreadores(await cargarNombresUsuarios([pres.creado_por]))
 
     const { data: lineasData } = await supabase
       .from('presupuesto_lineas')
@@ -392,7 +385,15 @@ export function FichaPresupuesto() {
           ← Volver
         </Link>
         <h1>Ficha de presupuesto</h1>
+        <EtiquetaCreadoPor
+          creadoPor={presupuesto.creado_por}
+          miId={profile?.id ?? null}
+          nombres={nombresCreadores}
+        />
         <div className="acciones-lista">
+          <button type="button" className="boton-cta" onClick={() => setFacturando(true)}>
+            Generar factura
+          </button>
           {reparacionId != null ? (
             <Link to={`/reparaciones/${presupuesto.vehiculo_id}`} className="boton-secundario">
               Ver ficha de reparación →
@@ -416,6 +417,13 @@ export function FichaPresupuesto() {
           )}
         </div>
       </header>
+
+      {facturando && (
+        <GenerarFacturaModal
+          presupuestoIds={[presupuesto.id]}
+          onCerrar={() => setFacturando(false)}
+        />
+      )}
 
       {confirmandoEliminar && (
         <Modal titulo="Eliminar ficha de presupuesto" onCerrar={() => setConfirmandoEliminar(false)}>
@@ -554,7 +562,6 @@ export function FichaPresupuesto() {
 
         <fieldset>
           <legend>Presupuesto</legend>
-          {creadoPor && <p className="nota-campo">Creado por {creadoPor}</p>}
           {presupuesto.tipo_trabajo !== 'Otros servicios' && (
             <EsquemaCoche
               lineas={lineas}

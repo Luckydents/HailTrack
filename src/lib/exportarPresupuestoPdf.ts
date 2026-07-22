@@ -7,8 +7,7 @@ import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import { formatearEuros } from './calculo'
 import { etiquetaDesmontaje, precioDesmontaje, type DesmontajeNivel } from './precioGolpes'
-import { urlFirmada } from './storage'
-import { reducirADataUrl } from './imagenes'
+import { dataUrlDeRuta, reducirADataUrl } from './imagenes'
 import {
   etiquetaEstadoPieza,
   agregarPorPanel,
@@ -239,30 +238,6 @@ function lineasDireccion(datosFiscales: Profile['datos_fiscales']): string[] {
   const provinciaPais = [provincia, pais].filter(Boolean).join(', ')
   if (provinciaPais) lineas.push(provinciaPais)
   return lineas
-}
-
-// jsPDF embebe las imágenes a su resolución completa: el tamaño en mm de
-// addImage solo escala el dibujo, no los píxeles almacenados. Una imagen de
-// muchos megapíxeles genera un stream de píxeles crudos que supera el límite de
-// longitud de string de V8 y revienta la generación (RangeError: Invalid string
-// length), llegando a tumbar la pestaña. Por eso se reduce antes de embeber (ver
-// reducirADataUrl en ./imagenes).
-async function dataUrlDeRuta(
-  ruta: string | null,
-  maxLado = 1600,
-  tipo: 'image/jpeg' | 'image/png' = 'image/jpeg'
-): Promise<string | null> {
-  const url = await urlFirmada(ruta)
-  if (!url) return null
-  try {
-    const respuesta = await fetch(url)
-    const blob = await respuesta.blob()
-    return await reducirADataUrl(blob, maxLado, tipo)
-  } catch {
-    // Cualquier fallo (imagen corrupta, sin memoria al decodificar...): se omite
-    // la imagen y el PDF se genera sin ella, mejor que colgar la pestaña.
-    return null
-  }
 }
 
 type DatosVehiculo = Pick<Vehiculo, 'marca' | 'modelo' | 'matricula' | 'color'>

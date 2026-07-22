@@ -4,7 +4,10 @@ import { supabase } from '../lib/supabaseClient'
 import { uuid } from '../lib/uuid'
 import { precioAFacturarDe, formatearEuros } from '../lib/calculo'
 import { cargarFicha, crearFicha, guardarFicha } from '../lib/fichaReparacion'
-import { subirArchivo, extensionDe, borrarArchivo } from '../lib/storage'
+import { subirArchivo, extensionDe } from '../lib/storage'
+import { borrarReparacion } from '../lib/borrarReparacion'
+import { cargarNombresUsuarios } from '../lib/nombresUsuarios'
+import { EtiquetaCreadoPor } from '../components/EtiquetaCreadoPor'
 import { capitalizarPalabras } from '../lib/texto'
 import { aInputDate, deInputDate, hoyInputDate } from '../lib/fechas'
 import {
@@ -29,6 +32,7 @@ import { SelectorPerito } from '../components/SelectorPerito'
 import { SeccionComisiones } from '../components/SeccionComisiones'
 import { BuscadorPresupuestos, type PresupuestoConVehiculo } from '../components/BuscadorPresupuestos'
 import { ListaPresupuestos } from '../components/ListaPresupuestos'
+import { GenerarFacturaModal } from '../components/GenerarFacturaModal'
 import { Modal } from '../components/Modal'
 
 export function FichaReparacion() {
@@ -50,12 +54,14 @@ export function FichaReparacion() {
   const [adjuntosPendientes, setAdjuntosPendientes] = useState<AdjuntoPendiente[]>([])
   const [porcentajeManual, setPorcentajeManual] = useState(false)
   const [eliminando, setEliminando] = useState(false)
+  const [facturando, setFacturando] = useState(false)
   const [confirmandoEliminar, setConfirmandoEliminar] = useState(false)
   const [clienteEntidad, setClienteEntidad] = useState<Entidad | null>(null)
   const [clienteSnapshotGuardado, setClienteSnapshotGuardado] = useState<Entidad | null>(null)
   const [presupuestosVinculados, setPresupuestosVinculados] = useState<Presupuesto[]>([])
   // Quién creó esta reparación (de la fila cargada). Una ficha nueva es mía.
   const [creadoPor, setCreadoPor] = useState<string | null>(null)
+  const [nombresCreadores, setNombresCreadores] = useState<Map<string, string>>(new Map())
   // ¿Puede el usuario editar esta reparación? (creador, admin, o técnico con
   // permiso de la empresa). Sin permiso, la ficha va en solo lectura.
   const [puedoEditarRpc, setPuedoEditarRpc] = useState(false)
@@ -97,6 +103,8 @@ export function FichaReparacion() {
         setDatos(ficha.datos)
         setVehiculoId(ficha.vehiculo?.id ?? null)
         setCreadoPor(ficha.reparacion.creado_por ?? null)
+        // Solo hace falta si la ficha es de otro; el componente ya se calla si es mía.
+        cargarNombresUsuarios([ficha.reparacion.creado_por]).then(setNombresCreadores)
         setOcultaCreador(ficha.reparacion.oculta_creador ?? false)
         setOcultaTecnico(ficha.reparacion.oculta_tecnico ?? false)
         setTecnicoOriginal(ficha.reparacion.tecnico_colaborador_id ?? null)
@@ -189,82 +197,32 @@ export function FichaReparacion() {
 
     setEliminando(true)
 
-    const soyCreador = creadoPor === profile?.id
-    const soyTecnico = datos.tecnico_colaborador_id === profile?.id
-    const hayTecnicoColab = !!datos.tecnico_colaborador_id
+    const resultado = await borrarReparacion(
+      {
+        id: cocheId,
+        vehiculo_id: vehiculoId,
+        creado_por: creadoPor ?? '',
+        tecnico_colaborador_id: datos.tecnico_colaborador_id,
+        empresa_colaboradora_id: datos.empresa_colaboradora_id,
+        oculta_creador: ocultaCreador,
+        oculta_tecnico: ocultaTecnico,
+        presupuesto_url: datos.presupuesto_url,
+        foto_frontal_url: datos.foto_frontal_url,
+        foto_trasera_url: datos.foto_trasera_url,
+        foto_bastidor_url: datos.foto_bastidor_url,
+      },
+      profile?.id ?? null
+    )
 
-    // Empresa colaboradora (solo vista): solo se quita de su propia lista.
-    if (!soyCreador && !soyTecnico && datos.empresa_colaboradora_id === profile?.id) {
-      await supabase.from('reparaciones').update({ oculta_empresa_colab: true }).eq('id', cocheId)
+    if (resultado.modo === 'error') {
       setEliminando(false)
       setConfirmandoEliminar(false)
-      navigate('/')
+      setError('No se pudo eliminar la ficha: ' + resultado.mensaje)
       return
     }
 
-    // Borrado compartido: es definitivo solo si soy dueño único (sin técnico
-    // colaborador) o si la otra parte dueña ya la había ocultado. Si no, oculto
-    // mi lado y la ficha sigue existiendo para la otra parte.
-    const otraYaBorro = soyCreador ? ocultaTecnico : ocultaCreador
-    const definitivo = !hayTecnicoColab || otraYaBorro
-    if (!definitivo) {
-      const campo = soyCreador ? 'oculta_creador' : 'oculta_tecnico'
-      await supabase.from('reparaciones').update({ [campo]: true }).eq('id', cocheId)
-      setEliminando(false)
-      setConfirmandoEliminar(false)
-      navigate('/')
-      return
-    }
-
-    const { data: adjuntosReparacion } = await supabase
-      .from('adjuntos')
-      .select('archivo_url')
-      .eq('reparacion_id', cocheId)
-
-    const rutasReparacion = [
-      ...(adjuntosReparacion ?? []).map((a) => a.archivo_url),
-      datos.presupuesto_url,
-    ].filter((r): r is string => !!r)
-
-    await Promise.all(rutasReparacion.map((ruta) => borrarArchivo(ruta)))
-
-    const { error: errorBorrado } = await supabase.from('reparaciones').delete().eq('id', cocheId)
-
-    if (errorBorrado) {
-      setEliminando(false)
-      setConfirmandoEliminar(false)
-      setError('No se pudo eliminar la ficha: ' + errorBorrado.message)
-      return
-    }
-
-    const [{ count: presupuestosRestantes }, { count: reparacionesRestantes }] = await Promise.all([
-      supabase
-        .from('presupuestos')
-        .select('id', { count: 'exact', head: true })
-        .eq('vehiculo_id', vehiculoId),
-      supabase
-        .from('reparaciones')
-        .select('id', { count: 'exact', head: true })
-        .eq('vehiculo_id', vehiculoId),
-    ])
-
-    if ((presupuestosRestantes ?? 0) === 0 && (reparacionesRestantes ?? 0) === 0) {
-      const { data: adjuntosVehiculo } = await supabase
-        .from('adjuntos')
-        .select('archivo_url')
-        .eq('vehiculo_id', vehiculoId)
-
-      const rutasVehiculo = [
-        ...(adjuntosVehiculo ?? []).map((a) => a.archivo_url),
-        datos.foto_frontal_url,
-        datos.foto_trasera_url,
-        datos.foto_bastidor_url,
-      ].filter((r): r is string => !!r)
-
-      await Promise.all(rutasVehiculo.map((ruta) => borrarArchivo(ruta)))
-      await supabase.from('vehiculos').delete().eq('id', vehiculoId)
-    }
-
+    setEliminando(false)
+    setConfirmandoEliminar(false)
     navigate('/')
   }
 
@@ -521,8 +479,19 @@ export function FichaReparacion() {
           ← Volver
         </Link>
         <h1>{esNuevo ? 'Nueva ficha de reparación' : 'Ficha de reparación'}</h1>
+        <EtiquetaCreadoPor
+          creadoPor={creadoPor}
+          miId={profile?.id ?? null}
+          nombres={nombresCreadores}
+        />
+
         {!esNuevo && !soloLectura && (
           <div className="acciones-lista">
+            {presupuestoVinculado && (
+              <button type="button" className="boton-cta" onClick={() => setFacturando(true)}>
+                Generar factura
+              </button>
+            )}
             <button
               type="button"
               className="boton-peligro"
@@ -534,6 +503,13 @@ export function FichaReparacion() {
           </div>
         )}
       </header>
+
+      {facturando && presupuestoVinculado && (
+        <GenerarFacturaModal
+          presupuestoIds={[presupuestoVinculado.id]}
+          onCerrar={() => setFacturando(false)}
+        />
+      )}
 
       {confirmandoEliminar && (
         <Modal titulo="Eliminar reparación" onCerrar={() => setConfirmandoEliminar(false)}>

@@ -11,6 +11,10 @@ import {
 } from '../lib/exportarPresupuestoPdf'
 import { PdfPreviewModal } from '../components/PdfPreviewModal'
 import { ParametrosPresupuestoModal } from '../components/ParametrosPresupuestoModal'
+import { GenerarFacturaModal } from '../components/GenerarFacturaModal'
+import { EtiquetaCreadoPor } from '../components/EtiquetaCreadoPor'
+import { cargarNombresUsuarios } from '../lib/nombresUsuarios'
+import { useAuth } from '../contexts/AuthContext'
 import type { EstadoPresupuesto, EstadoTrabajo, Presupuesto, Profile } from '../lib/tipos'
 
 // El presupuesto llega con su vehículo unido y con las reparaciones que ese
@@ -67,6 +71,8 @@ function formatearFecha(iso: string): string {
 
 export function Presupuestos() {
   const navigate = useNavigate()
+  const { profile } = useAuth()
+  const miId = profile?.id ?? null
   const [presupuestos, setPresupuestos] = useState<PresupuestoConReparacion[]>([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -83,6 +89,9 @@ export function Presupuestos() {
   // Presupuestos que el técnico puede autoasignarse (colaboración en modo libre).
   const [autoasignables, setAutoasignables] = useState<Autoasignable[]>([])
   const [asignandoId, setAsignandoId] = useState<string | null>(null)
+  // Presupuesto que se está facturando desde el listado (uno cada vez).
+  const [facturandoId, setFacturandoId] = useState<string | null>(null)
+  const [nombresCreadores, setNombresCreadores] = useState<Map<string, string>>(new Map())
 
   useEffect(() => {
     cargar()
@@ -94,8 +103,14 @@ export function Presupuestos() {
       .select('*, vehiculos(id, matricula, marca, modelo, color, bastidor, reparaciones(id))')
       .order('created_at', { ascending: false })
       .then(({ data, error }) => {
-        if (error) setError('No se pudieron cargar los presupuestos.')
-        else setPresupuestos((data ?? []) as PresupuestoConReparacion[])
+        if (error) {
+          setError('No se pudieron cargar los presupuestos.')
+        } else {
+          const filas = (data ?? []) as PresupuestoConReparacion[]
+          setPresupuestos(filas)
+          // Nombres para la etiqueta "Creado por" de los presupuestos ajenos.
+          cargarNombresUsuarios(filas.map((p) => p.creado_por)).then(setNombresCreadores)
+        }
         setCargando(false)
       })
     supabase
@@ -245,6 +260,9 @@ export function Presupuestos() {
           >
             ⚙️
           </button>
+          <Link to="/presupuestos/importar" className="boton boton-secundario">
+            Presupuesto externo
+          </Link>
           <Link to="/presupuestos/crear" className="boton boton-cta">
             Nuevo presupuesto
           </Link>
@@ -337,6 +355,11 @@ export function Presupuestos() {
                 {p.trabajo_estado && (
                   <span className="badge badge-info">{ETIQUETAS_TRABAJO[p.trabajo_estado]}</span>
                 )}
+                <EtiquetaCreadoPor
+                  creadoPor={p.creado_por}
+                  miId={miId}
+                  nombres={nombresCreadores}
+                />
               </div>
               <p className="nota-campo">
                 {formatearFecha(p.created_at)} · Total: <strong>{formatearEuros(p.total_facturar)}</strong>
@@ -366,6 +389,17 @@ export function Presupuestos() {
                 >
                   Compartir
                 </button>
+                <button
+                  type="button"
+                  className="boton-secundario boton-pequeno"
+                  onClick={(e) => {
+                    e.preventDefault()
+                    e.stopPropagation()
+                    setFacturandoId(p.id)
+                  }}
+                >
+                  Generar factura
+                </button>
                 {(p.vehiculos?.reparaciones?.length ?? 0) === 0 && (
                   <button
                     type="button"
@@ -380,6 +414,13 @@ export function Presupuestos() {
             </Link>
           ))}
         </div>
+      )}
+
+      {facturandoId && (
+        <GenerarFacturaModal
+          presupuestoIds={[facturandoId]}
+          onCerrar={() => setFacturandoId(null)}
+        />
       )}
 
       {vista && (

@@ -12,9 +12,12 @@ import { exportarExcel } from '../lib/exportarExcel'
 import { exportarPDF } from '../lib/exportarPdf'
 import { compartirArchivosPdf } from '../lib/exportarPresupuestoPdf'
 import { generarPdfsDeReparaciones, descargarArchivos } from '../lib/compartirReparaciones'
-import { borrarArchivo } from '../lib/storage'
+import { borrarReparacion, modoDeBorrado } from '../lib/borrarReparacion'
+import { cargarNombresUsuarios } from '../lib/nombresUsuarios'
+import { EtiquetaCreadoPor } from '../components/EtiquetaCreadoPor'
 import { useAuth } from '../contexts/AuthContext'
 import { Modal } from '../components/Modal'
+import { GenerarFacturaModal } from '../components/GenerarFacturaModal'
 import { aplanar } from '../lib/tipos'
 import type { ReparacionPlana, ReparacionConVehiculo, Entidad } from '../lib/tipos'
 
@@ -55,6 +58,7 @@ export function ListaReparaciones() {
   >({})
   const [empresas, setEmpresas] = useState<Entidad[]>([])
   const [clientes, setClientes] = useState<Entidad[]>([])
+  const [nombresCreadores, setNombresCreadores] = useState<Map<string, string>>(new Map())
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -73,6 +77,8 @@ export function ListaReparaciones() {
   const [valorNumFactura, setValorNumFactura] = useState('')
   const [valorPorcentajeLote, setValorPorcentajeLote] = useState('50')
   const [errorLote, setErrorLote] = useState<string | null>(null)
+  // Presupuestos de las reparaciones seleccionadas, al abrir "Generar factura".
+  const [presupuestosAFacturar, setPresupuestosAFacturar] = useState<string[] | null>(null)
   const [procesandoLote, setProcesandoLote] = useState(false)
   const [confirmandoEliminarLote, setConfirmandoEliminarLote] = useState(false)
   const [eliminandoLote, setEliminandoLote] = useState(false)
@@ -100,6 +106,9 @@ export function ListaReparaciones() {
 
     const filas = ((data ?? []) as ReparacionConVehiculo[]).map(aplanar)
     setCoches(filas)
+
+    // Nombres de quien creó las fichas ajenas, para la etiqueta "Creado por".
+    cargarNombresUsuarios(filas.map((f) => f.creado_por)).then(setNombresCreadores)
 
     // Una reparación puede tener un presupuesto "clásico" (precio_total en su
     // propia fila, para empresas ajenas a HailTrack) o uno estructurado y
@@ -284,6 +293,42 @@ export function ListaReparaciones() {
     setAccionPendiente(accion)
   }
 
+  // Cuántas de las fichas seleccionadas tienen presupuesto enlazado: el aviso de
+  // borrado lo dice explícitamente para que quede claro que ese presupuesto se
+  // queda.
+  const seleccionadosConPresupuesto = cochesSeleccionados.filter((c) => c.presupuesto_id).length
+
+  // No todas se borran igual: en las compartidas (o cuando solo eres empresa
+  // colaboradora) la ficha se quita de TU lista y sigue viva para la otra parte.
+  // El aviso tiene que decirlo, o promete un borrado que no ocurre.
+  const aOcultar = cochesSeleccionados.filter(
+    (c) => modoDeBorrado(c, profile?.id ?? null) === 'oculta'
+  ).length
+  const aBorrar = cochesSeleccionados.length - aOcultar
+
+  // Facturar desde el listado: se factura el PRESUPUESTO enlazado a cada
+  // reparación. Las que no tengan uno no se pueden facturar aquí (no hay nada
+  // que cobrar más allá del precio suelto de la ficha).
+  function abrirFacturaDeSeleccion() {
+    setErrorLote(null)
+    const sinPresupuesto = cochesSeleccionados.filter((c) => !c.presupuesto_id)
+    if (sinPresupuesto.length > 0) {
+      const lista = sinPresupuesto.map((c) => c.matricula || 'sin matrícula').join(', ')
+      setErrorLote(
+        `Solo se pueden facturar reparaciones con presupuesto enlazado. Quita de la selección: ${lista}`
+      )
+      return
+    }
+    const ids = Array.from(
+      new Set(cochesSeleccionados.map((c) => c.presupuesto_id).filter((x): x is string => !!x))
+    )
+    if (ids.length === 0) {
+      setErrorLote('No hay presupuestos que facturar en la selección.')
+      return
+    }
+    setPresupuestosAFacturar(ids)
+  }
+
   function cancelarAccion() {
     setAccionPendiente(null)
     setValorNumFactura('')
@@ -325,31 +370,25 @@ export function ListaReparaciones() {
     await finalizarLote()
   }
 
+  // Borra cada ficha con las MISMAS reglas que el borrado desde la ficha (ver
+  // lib/borrarReparacion.ts): nunca toca el presupuesto, y solo se lleva las
+  // fotos del coche si ese coche se queda sin nada más.
   async function eliminarSeleccionados() {
     setEliminandoLote(true)
-    const ids = Array.from(seleccionados)
+    setErrorLote(null)
 
-    const { data: adjuntos } = await supabase
-      .from('adjuntos')
-      .select('archivo_url')
-      .in('reparacion_id', ids)
-
-    const rutasStorage = [
-      ...(adjuntos ?? []).map((a) => a.archivo_url),
-      ...cochesSeleccionados.flatMap((c) => [
-        c.foto_frontal_url,
-        c.foto_trasera_url,
-        c.foto_bastidor_url,
-        c.presupuesto_url,
-      ]),
-    ].filter((r): r is string => !!r)
-
-    await Promise.all(rutasStorage.map((ruta) => borrarArchivo(ruta)))
-    await supabase.from('reparaciones').delete().in('id', ids)
+    const fallos: string[] = []
+    for (const coche of cochesSeleccionados) {
+      const resultado = await borrarReparacion(coche, profile?.id ?? null)
+      if (resultado.modo === 'error') {
+        fallos.push(`${coche.matricula || 'sin matrícula'}: ${resultado.mensaje}`)
+      }
+    }
 
     setEliminandoLote(false)
     setConfirmandoEliminarLote(false)
     setSeleccionados(new Set())
+    if (fallos.length > 0) setErrorLote('No se pudieron eliminar: ' + fallos.join('; '))
     await cargarCoches()
   }
 
@@ -509,25 +548,51 @@ export function ListaReparaciones() {
             >
               {seleccionados.size === 1 ? 'Compartir reparación (PDF)' : 'Compartir reparaciones (PDF)'}
             </button>
-            {!esEmpresa && (
-              <button
-                type="button"
-                className="boton-peligro"
-                onClick={() => setConfirmandoEliminarLote(true)}
-              >
-                Eliminar seleccionados ({seleccionados.size})
-              </button>
-            )}
+            <button
+              type="button"
+              className="boton-peligro"
+              onClick={() => setConfirmandoEliminarLote(true)}
+            >
+              Eliminar seleccionados ({seleccionados.size})
+            </button>
           </>
         )}
       </div>
 
       {confirmandoEliminarLote && (
-        <Modal titulo="Eliminar reparaciones" onCerrar={() => setConfirmandoEliminarLote(false)}>
+        <Modal
+          titulo={
+            seleccionados.size === 1 ? 'Eliminar reparación' : 'Eliminar reparaciones'
+          }
+          onCerrar={() => setConfirmandoEliminarLote(false)}
+        >
           <p>
-            ¿Eliminar {seleccionados.size} reparación{seleccionados.size === 1 ? '' : 'es'}? Se
-            borrarán también sus adjuntos. Esta acción no se puede deshacer.
+            ¿Eliminar {seleccionados.size} ficha{seleccionados.size === 1 ? '' : 's'} de reparación?
           </p>
+          <p className="nota-campo">
+            <strong>Los presupuestos NO se borran.</strong> Se elimina solo la ficha de reparación;
+            el presupuesto enlazado, sus datos y sus fotos siguen intactos.
+          </p>
+          {aBorrar > 0 && (
+            <p className="nota-campo">
+              {aBorrar === 1 ? '1 ficha se borra' : `${aBorrar} fichas se borran`} para siempre, con
+              sus adjuntos. Esto no se puede deshacer.
+            </p>
+          )}
+          {aOcultar > 0 && (
+            <p className="nota-campo">
+              {aOcultar === 1 ? '1 ficha es compartida' : `${aOcultar} fichas son compartidas`}: se
+              quita{aOcultar === 1 ? '' : 'n'} de tu lista, pero sigue{aOcultar === 1 ? '' : 'n'}{' '}
+              existiendo para la otra parte hasta que ella también la borre.
+            </p>
+          )}
+          {seleccionadosConPresupuesto > 0 && (
+            <p className="nota-campo">
+              {seleccionadosConPresupuesto === 1
+                ? '1 de las fichas tiene presupuesto enlazado y seguirá disponible en Presupuestos.'
+                : `${seleccionadosConPresupuesto} de las fichas tienen presupuesto enlazado y seguirán disponibles en Presupuestos.`}
+            </p>
+          )}
           <div className="acciones-lista">
             <button
               type="button"
@@ -579,25 +644,54 @@ export function ListaReparaciones() {
         </div>
       )}
 
-      {seleccionados.size > 0 && !esEmpresa && (
+      {seleccionados.size > 0 && (
         <div className="barra-acciones-lote">
           <span className="nota-campo">{seleccionados.size} seleccionados</span>
           <div className="acciones-lote-botones">
-            <button type="button" className="boton-pequeno" onClick={() => iniciarAccion('facturado')}>
-              Marcar como facturado
+            {/* Facturar está disponible para todos los roles; el marcado de
+                estados y el % siguen siendo cosa de quien lleva el trabajo. */}
+            <button type="button" className="boton-pequeno" onClick={abrirFacturaDeSeleccion}>
+              Generar factura
             </button>
-            <button type="button" className="boton-pequeno" onClick={() => iniciarAccion('enviado')}>
-              Marcar como enviado
-            </button>
-            <button type="button" className="boton-pequeno" onClick={() => iniciarAccion('pagado')}>
-              Marcar como pagado
-            </button>
-            <button type="button" className="boton-pequeno" onClick={() => iniciarAccion('factura')}>
-              Asignar nº factura
-            </button>
-            <button type="button" className="boton-pequeno" onClick={() => iniciarAccion('porcentaje')}>
-              Cambiar % a facturar
-            </button>
+            {!esEmpresa && (
+              <>
+                <button
+                  type="button"
+                  className="boton-pequeno"
+                  onClick={() => iniciarAccion('facturado')}
+                >
+                  Marcar como facturado
+                </button>
+                <button
+                  type="button"
+                  className="boton-pequeno"
+                  onClick={() => iniciarAccion('enviado')}
+                >
+                  Marcar como enviado
+                </button>
+                <button
+                  type="button"
+                  className="boton-pequeno"
+                  onClick={() => iniciarAccion('pagado')}
+                >
+                  Marcar como pagado
+                </button>
+                <button
+                  type="button"
+                  className="boton-pequeno"
+                  onClick={() => iniciarAccion('factura')}
+                >
+                  Asignar nº factura
+                </button>
+                <button
+                  type="button"
+                  className="boton-pequeno"
+                  onClick={() => iniciarAccion('porcentaje')}
+                >
+                  Cambiar % a facturar
+                </button>
+              </>
+            )}
           </div>
 
           {errorLote && <p className="mensaje-error">{errorLote}</p>}
@@ -672,6 +766,13 @@ export function ListaReparaciones() {
         </div>
       )}
 
+      {presupuestosAFacturar && (
+        <GenerarFacturaModal
+          presupuestoIds={presupuestosAFacturar}
+          onCerrar={() => setPresupuestosAFacturar(null)}
+        />
+      )}
+
       <ul className="lista-coches">
         {cochesOrdenados.map((coche) => {
           const precio = precioEfectivo(coche)
@@ -697,6 +798,11 @@ export function ListaReparaciones() {
                   )}
                 </div>
                 <div className="fila-coche-estados">
+                  <EtiquetaCreadoPor
+                    creadoPor={coche.creado_por}
+                    miId={profile?.id ?? null}
+                    nombres={nombresCreadores}
+                  />
                   <span className={coche.facturado ? 'estado-on' : 'estado-off'}>Facturado</span>
                   <span className={coche.enviado ? 'estado-on' : 'estado-off'}>Enviado</span>
                   <span className={coche.pagado ? 'estado-on' : 'estado-off'}>Pagado</span>

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../contexts/AuthContext'
+import { CampoPrefijo } from './CampoPrefijo'
 import { Modal } from './Modal'
 
 // Ajuste de parámetros generales de presupuestos (botón engranaje en la pantalla
@@ -108,6 +109,16 @@ export function ParametrosPresupuestoModal({ onCerrar }: { onCerrar: () => void 
             onFocus={(e) => e.target.select()}
           />
         </label>
+
+        <fieldset>
+          <legend>Numeración</legend>
+          <CampoPrefijo
+            rpc="cambiar_prefijo_presupuestos"
+            nombrePlural="presupuestos"
+            valorInicial={profile?.prefijo_presupuesto ?? ''}
+            porDefecto="PRS"
+          />
+        </fieldset>
 
         {error && <p className="mensaje-error">{error}</p>}
         {exito && <p className="nota-campo">Parámetros guardados. Se aplicarán a los nuevos presupuestos.</p>}

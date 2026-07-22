@@ -5,7 +5,6 @@ import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../contexts/AuthContext'
 import { capitalizarPalabras } from '../lib/texto'
 import { CampoFoto } from './CampoFoto'
-import { Modal } from './Modal'
 import type { DatosFiscales, ComisionModo } from '../lib/tipos'
 import { MONEDAS } from '../lib/moneda'
 
@@ -13,11 +12,6 @@ type Pestana = 'cuenta' | 'seguridad'
 
 function datosFiscalesVacios(): DatosFiscales {
   return { calle: '', ciudad: '', codigo_postal: '', provincia: '', pais: '' }
-}
-
-// Normaliza el prefijo editable de presupuestos: solo letras, mayúsculas, 3.
-function normalizarPrefijo(v: string): string {
-  return v.replace(/[^a-zA-Z]/g, '').toUpperCase().slice(0, 3)
 }
 
 // Formulario de "Ajustes" (Instrucción 1.11): mismo contenido y misma lógica
@@ -39,11 +33,6 @@ export function PerfilFormulario() {
   const [nombreFiscalOriginal, setNombreFiscalOriginal] = useState('')
   const [nombreComercial, setNombreComercial] = useState('')
   const [mostrarNombreComercial, setMostrarNombreComercial] = useState(false)
-  const [prefijoPresupuesto, setPrefijoPresupuesto] = useState('')
-  const [prefijoOriginal, setPrefijoOriginal] = useState('')
-  const [avisoCambioPrefijo, setAvisoCambioPrefijo] = useState<{ antes: string; despues: string } | null>(
-    null
-  )
   const [password, setPassword] = useState('')
   const [confirmarPassword, setConfirmarPassword] = useState('')
   const [guardando, setGuardando] = useState(false)
@@ -90,8 +79,6 @@ export function PerfilFormulario() {
     setNombreFiscalOriginal(profile.nombre_fiscal ?? '')
     setNombreComercial(profile.nombre_comercial ?? '')
     setMostrarNombreComercial(profile.mostrar_nombre_comercial)
-    setPrefijoPresupuesto(profile.prefijo_presupuesto ?? '')
-    setPrefijoOriginal(profile.prefijo_presupuesto ?? '')
     setPerfilCargado(true)
   }, [profile, perfilCargado])
 
@@ -113,43 +100,7 @@ export function PerfilFormulario() {
       return
     }
 
-    const prefijoNuevo = normalizarPrefijo(prefijoPresupuesto)
-    if (prefijoNuevo && prefijoNuevo.length !== 3) {
-      setError('El prefijo de presupuestos debe tener exactamente 3 letras.')
-      return
-    }
-
-    // Si el prefijo cambia, se pide confirmación (aplicar solo a futuros o
-    // también renumerar los existentes).
-    if (prefijoOriginal && prefijoNuevo && prefijoNuevo !== prefijoOriginal) {
-      setAvisoCambioPrefijo({ antes: prefijoOriginal, despues: prefijoNuevo })
-      return
-    }
-
     await guardarCambios()
-  }
-
-  // Confirma el cambio de prefijo. retroactivo=true renumera también los existentes.
-  async function confirmarCambioPrefijo(retroactivo: boolean) {
-    const prefijoNuevo = normalizarPrefijo(prefijoPresupuesto)
-    setAvisoCambioPrefijo(null)
-    setGuardando(true)
-    const { error: errorRpc } = await supabase.rpc('cambiar_prefijo_presupuestos', {
-      p_prefijo: prefijoNuevo,
-      p_retroactivo: retroactivo,
-    })
-    setGuardando(false)
-    if (errorRpc) {
-      setError('No se pudo cambiar el prefijo: ' + errorRpc.message)
-      return
-    }
-    setPrefijoOriginal(prefijoNuevo)
-    await guardarCambios()
-  }
-
-  function cancelarCambioPrefijo() {
-    setPrefijoPresupuesto(prefijoOriginal)
-    setAvisoCambioPrefijo(null)
   }
 
   async function guardarCambios() {
@@ -181,7 +132,6 @@ export function PerfilFormulario() {
           nombre_fiscal: nombreFiscal || null,
           nombre_comercial: nombreComercial || null,
           mostrar_nombre_comercial: mostrarNombreComercial && !!nombreComercial.trim(),
-          prefijo_presupuesto: normalizarPrefijo(prefijoPresupuesto) || null,
         })
         .eq('id', session.user.id)
 
@@ -297,20 +247,6 @@ export function PerfilFormulario() {
                   onChange={(e) => setMostrarNombreComercial(e.target.checked)}
                 />
                 Mostrar nombre comercial en presupuestos
-              </label>
-
-              <label>
-                Prefijo de presupuestos (3 letras)
-                <input
-                  value={prefijoPresupuesto}
-                  onChange={(e) => setPrefijoPresupuesto(normalizarPrefijo(e.target.value))}
-                  maxLength={3}
-                  placeholder="Ej: PRS"
-                />
-                <span className="nota-campo">
-                  Los presupuestos se numeran {normalizarPrefijo(prefijoPresupuesto) || 'PRS'}000001,{' '}
-                  {normalizarPrefijo(prefijoPresupuesto) || 'PRS'}000002…
-                </span>
               </label>
 
               <div className="grid-campos">
@@ -485,35 +421,6 @@ export function PerfilFormulario() {
         </button>
       </form>
 
-      {avisoCambioPrefijo && (
-        <Modal titulo="⚠️ Cambiar prefijo de presupuestos" onCerrar={cancelarCambioPrefijo}>
-          <p>
-            Vas a cambiar el prefijo de <strong>{avisoCambioPrefijo.antes}</strong> a{' '}
-            <strong>{avisoCambioPrefijo.despues}</strong>. ¿Cómo quieres aplicarlo?
-          </p>
-          <p className="nota-campo">
-            "Solo futuros": los nuevos presupuestos usarán {avisoCambioPrefijo.despues}000001…, los
-            existentes no cambian. "Existentes y futuros": renumera también todos tus presupuestos
-            actuales con el nuevo prefijo.
-          </p>
-          <div className="acciones-lista">
-            <button type="button" disabled={guardando} onClick={() => confirmarCambioPrefijo(false)}>
-              {guardando ? 'Guardando...' : 'Solo futuros'}
-            </button>
-            <button
-              type="button"
-              className="boton-peligro"
-              disabled={guardando}
-              onClick={() => confirmarCambioPrefijo(true)}
-            >
-              {guardando ? 'Guardando...' : 'Existentes y futuros'}
-            </button>
-            <button type="button" className="boton-secundario" onClick={cancelarCambioPrefijo}>
-              Cancelar
-            </button>
-          </div>
-        </Modal>
-      )}
     </>
   )
 }

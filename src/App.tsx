@@ -21,6 +21,7 @@ const Perfil = lazy(() => import('./pages/Perfil').then((m) => ({ default: m.Per
 const PresupuestoForm = lazy(() => import('./pages/PresupuestoForm').then((m) => ({ default: m.PresupuestoForm })))
 const Presupuestos = lazy(() => import('./pages/Presupuestos').then((m) => ({ default: m.Presupuestos })))
 const CrearPresupuesto = lazy(() => import('./pages/CrearPresupuesto').then((m) => ({ default: m.CrearPresupuesto })))
+const ImportarPresupuesto = lazy(() => import('./pages/ImportarPresupuesto').then((m) => ({ default: m.ImportarPresupuesto })))
 const Vehiculos = lazy(() => import('./pages/Vehiculos').then((m) => ({ default: m.Vehiculos })))
 const Facturas = lazy(() => import('./pages/Facturas').then((m) => ({ default: m.Facturas })))
 const GestionCampanas = lazy(() => import('./pages/GestionCampanas').then((m) => ({ default: m.GestionCampanas })))
@@ -103,6 +104,14 @@ function App() {
               element={
                 <RutaProtegida>
                   <CrearPresupuesto />
+                </RutaProtegida>
+              }
+            />
+            <Route
+              path="/presupuestos/importar"
+              element={
+                <RutaProtegida>
+                  <ImportarPresupuesto />
                 </RutaProtegida>
               }
             />

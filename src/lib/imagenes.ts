@@ -5,6 +5,8 @@
 // (sin materializar la imagen completa: un logo de 154 MP se reduce en ~0,7 s sin
 // reservar sus ~600 MB de RGBA), antes de subirlas y antes de embeberlas.
 
+import { urlFirmada } from './storage'
+
 // Lee el ancho/alto de una imagen directamente de la cabecera del archivo, sin
 // decodificar los píxeles. Permite pedirle a createImageBitmap el tamaño de
 // destino exacto (conservando el aspecto) para no decodificar a resolución plena.
@@ -93,6 +95,27 @@ export async function reducirADataUrl(
       bitmap.close()
     }
   } catch {
+    return null
+  }
+}
+
+// Descarga un archivo de Storage (bucket privado, por URL firmada) y lo devuelve
+// ya reducido como data URL, listo para embeber en un PDF. Es EL camino para
+// meter una imagen del bucket en un PDF: nunca se embebe a resolución plena.
+export async function dataUrlDeRuta(
+  ruta: string | null,
+  maxLado = 1600,
+  tipo: 'image/jpeg' | 'image/png' = 'image/jpeg'
+): Promise<string | null> {
+  const url = await urlFirmada(ruta)
+  if (!url) return null
+  try {
+    const respuesta = await fetch(url)
+    const blob = await respuesta.blob()
+    return await reducirADataUrl(blob, maxLado, tipo)
+  } catch {
+    // Cualquier fallo (imagen corrupta, sin memoria al decodificar...): se omite
+    // la imagen y el PDF se genera sin ella, mejor que colgar la pestaña.
     return null
   }
 }

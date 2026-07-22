@@ -27,6 +27,9 @@ export interface Profile {
   empresa_id: string | null
   datos_fiscales: DatosFiscales | null
   prefijo_presupuesto: string | null
+  // Prefijo de numeración de facturas (3 letras). Se edita en Ajustes de
+  // facturación, no en el perfil. Ver migración 0101.
+  prefijo_factura: string | null
   telefono: string | null
   persona_contacto: string | null
   logo_url: string | null
@@ -293,6 +296,13 @@ export interface Entidad {
 
 export type EntidadFormulario = Omit<Entidad, 'id' | 'created_at' | 'usuario_id'>
 
+// Origen de un presupuesto que se trabaja entre dos empresas:
+//   'propio'          creado aquí (lo normal).
+//   'importado_pdf'   Escenario 1: la Empresa 1 ya no participa.
+//   'subcontrata_pdf' Escenario 1.5: la Empresa 1 existe pero no usa HailTrack.
+//   'colaboracion'    Escenario 2: ambas empresas usan HailTrack.
+export type OrigenPresupuesto = 'propio' | 'importado_pdf' | 'subcontrata_pdf' | 'colaboracion'
+
 export type EstadoPresupuesto = 'esperando_aprobacion' | 'aprobado' | 'denegado'
 export type EstadoPeritaje = 'pendiente' | 'aprobado' | 'rechazado'
 export type EstadoTrabajo = 'en_reparacion' | 'reparado' | 'entregado'
@@ -335,6 +345,14 @@ export interface Presupuesto {
   cliente_snapshot: Entidad | null
   empresa_colaboradora_snapshot: EmpresaColaboradoraSnapshot | null
   pdf_path: string | null
+  // De dónde viene el presupuesto cuando lo trabaja otra empresa. Ver
+  // src/lib/facturacion.ts: decide a quién se le factura.
+  origen_tipo: OrigenPresupuesto
+  // Escenario 1.5: ficha de catálogo de la Empresa 1 (la que subcontrata).
+  empresa_origen_id: string | null
+  comision_origen_pct: number
+  // Ruta en Storage del PDF original importado (escenarios 1 y 1.5).
+  pdf_origen_url: string | null
   observaciones: string | null
   // Snapshot del modo de comisión con el que se creó (ver ComisionModo).
   comision_pieza_modo: ComisionModo
