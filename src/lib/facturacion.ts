@@ -13,7 +13,8 @@
 //                              creador del presupuesto.
 
 import { supabase } from './supabaseClient'
-import type { DatosFiscales, Entidad, OrigenPresupuesto, Profile } from './tipos'
+import { direccionDeEntidad, direccionDePerfil } from './direccion'
+import type { Entidad, OrigenPresupuesto, Profile } from './tipos'
 
 export type DestinatarioTipo = 'cliente' | 'empresa' | 'empresa_origen' | 'usuario'
 
@@ -107,18 +108,6 @@ export function conceptoDePresupuesto(p: PresupuestoFacturable): string {
   return tramos.join(' - ')
 }
 
-function lineasDireccion(d: DatosFiscales | null | undefined, respaldo?: string | null): string[] {
-  if (!d) return respaldo ? [respaldo] : []
-  const lineas = [
-    d.calle,
-    [d.codigo_postal, d.ciudad].filter(Boolean).join(' '),
-    [d.provincia, d.pais].filter(Boolean).join(', '),
-  ]
-    .map((l) => (l ?? '').trim())
-    .filter(Boolean)
-  return lineas.length > 0 ? lineas : respaldo ? [respaldo] : []
-}
-
 /** El emisor siempre soy yo: mis datos fiscales del perfil. */
 export function parteDesdePerfil(perfil: Profile | null): ParteFactura {
   const nombre =
@@ -131,7 +120,7 @@ export function parteDesdePerfil(perfil: Profile | null): ParteFactura {
     nombre,
     nombre_fiscal: perfil?.nombre_fiscal ?? null,
     cif_nif: null,
-    direccion: lineasDireccion(perfil?.datos_fiscales ?? null),
+    direccion: direccionDePerfil(perfil),
     telefono: perfil?.telefono ?? null,
     email: null,
   }
@@ -142,7 +131,7 @@ export function parteDesdeEntidad(e: Entidad | null): ParteFactura {
     nombre: e?.nombre_comercial?.trim() || e?.nombre_fiscal?.trim() || '',
     nombre_fiscal: e?.nombre_fiscal ?? null,
     cif_nif: e?.cif_nif ?? null,
-    direccion: lineasDireccion(e?.datos_fiscales ?? null, e?.direccion_fiscal ?? null),
+    direccion: direccionDeEntidad(e),
     telefono: e?.telefono ?? null,
     email: e?.email ?? null,
   }

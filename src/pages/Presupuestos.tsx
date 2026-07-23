@@ -12,8 +12,10 @@ import {
 import { PdfPreviewModal } from '../components/PdfPreviewModal'
 import { ParametrosPresupuestoModal } from '../components/ParametrosPresupuestoModal'
 import { GenerarFacturaModal } from '../components/GenerarFacturaModal'
+import { Modal } from '../components/Modal'
 import { EtiquetaCreadoPor } from '../components/EtiquetaCreadoPor'
 import { cargarNombresUsuarios } from '../lib/nombresUsuarios'
+import { borrarPresupuesto } from '../lib/borrarPresupuesto'
 import { useAuth } from '../contexts/AuthContext'
 import type { EstadoPresupuesto, EstadoTrabajo, Presupuesto, Profile } from '../lib/tipos'
 
@@ -92,6 +94,11 @@ export function Presupuestos() {
   // Presupuesto que se está facturando desde el listado (uno cada vez).
   const [facturandoId, setFacturandoId] = useState<string | null>(null)
   const [nombresCreadores, setNombresCreadores] = useState<Map<string, string>>(new Map())
+  // Selección múltiple para borrado en lote, igual que en Reparaciones.
+  const [seleccionados, setSeleccionados] = useState<Set<string>>(new Set())
+  const [confirmandoEliminar, setConfirmandoEliminar] = useState(false)
+  const [eliminandoLote, setEliminandoLote] = useState(false)
+  const [errorLote, setErrorLote] = useState<string | null>(null)
 
   useEffect(() => {
     cargar()
@@ -116,6 +123,45 @@ export function Presupuestos() {
     supabase
       .rpc('presupuestos_autoasignables')
       .then(({ data }) => setAutoasignables((data ?? []) as Autoasignable[]))
+  }
+
+  function alternarUno(id: string) {
+    setSeleccionados((prev) => {
+      const siguiente = new Set(prev)
+      if (siguiente.has(id)) siguiente.delete(id)
+      else siguiente.add(id)
+      return siguiente
+    })
+  }
+
+  function alternarTodos(ids: string[], todos: boolean) {
+    setSeleccionados(todos ? new Set() : new Set(ids))
+  }
+
+  const seleccionadosArr = presupuestos.filter((p) => seleccionados.has(p.id))
+  // Un presupuesto con reparación enlazada no se borra a la ligera: la ficha de
+  // reparación sobrevive, pero se queda sin presupuesto.
+  const conReparacion = seleccionadosArr.filter(
+    (p) => (p.vehiculos?.reparaciones?.length ?? 0) > 0
+  ).length
+
+  async function eliminarSeleccionados() {
+    setEliminandoLote(true)
+    setErrorLote(null)
+
+    const fallos: string[] = []
+    for (const p of seleccionadosArr) {
+      const resultado = await borrarPresupuesto(p)
+      if (resultado.modo === 'error') {
+        fallos.push(`${p.num_presupuesto}: ${resultado.mensaje}`)
+      }
+    }
+
+    setEliminandoLote(false)
+    setConfirmandoEliminar(false)
+    setSeleccionados(new Set())
+    if (fallos.length > 0) setErrorLote('No se pudieron eliminar: ' + fallos.join('; '))
+    cargar()
   }
 
   async function autoasignarme(id: string) {
@@ -246,6 +292,9 @@ export function Presupuestos() {
     })
   }, [presupuestos, busqueda, ordenColumna, ordenAsc])
 
+  const todosVisiblesSeleccionados =
+    presupuestosVisibles.length > 0 && presupuestosVisibles.every((p) => seleccionados.has(p.id))
+
   return (
     <div className="pantalla">
       <header className="cabecera-pagina">
@@ -333,6 +382,74 @@ export function Presupuestos() {
         </div>
       )}
 
+      {presupuestosVisibles.length > 0 && (
+        <label className="etiqueta-checkbox seleccionar-todos">
+          <input
+            type="checkbox"
+            checked={todosVisiblesSeleccionados}
+            onChange={() =>
+              alternarTodos(
+                presupuestosVisibles.map((p) => p.id),
+                todosVisiblesSeleccionados
+              )
+            }
+          />
+          Seleccionar todos ({presupuestosVisibles.length})
+        </label>
+      )}
+
+      {seleccionados.size > 0 && (
+        <div className="barra-acciones-lote">
+          <span className="nota-campo">{seleccionados.size} seleccionados</span>
+          <div className="acciones-lote-botones">
+            <button
+              type="button"
+              className="boton-peligro boton-pequeno"
+              onClick={() => setConfirmandoEliminar(true)}
+            >
+              Eliminar seleccionados ({seleccionados.size})
+            </button>
+          </div>
+          {errorLote && <p className="mensaje-error">{errorLote}</p>}
+        </div>
+      )}
+
+      {confirmandoEliminar && (
+        <Modal
+          titulo={seleccionados.size === 1 ? 'Eliminar presupuesto' : 'Eliminar presupuestos'}
+          onCerrar={() => setConfirmandoEliminar(false)}
+        >
+          <p>
+            ¿Eliminar {seleccionados.size} presupuesto{seleccionados.size === 1 ? '' : 's'}? Esta
+            acción no se puede deshacer.
+          </p>
+          {conReparacion > 0 && (
+            <p className="nota-campo">
+              {conReparacion === 1
+                ? '1 de los presupuestos tiene una ficha de reparación enlazada: la ficha sigue existiendo, pero se quedará sin presupuesto.'
+                : `${conReparacion} de los presupuestos tienen ficha de reparación enlazada: las fichas siguen existiendo, pero se quedarán sin presupuesto.`}
+            </p>
+          )}
+          <div className="acciones-lista">
+            <button
+              type="button"
+              className="boton-peligro"
+              disabled={eliminandoLote}
+              onClick={eliminarSeleccionados}
+            >
+              {eliminandoLote ? 'Eliminando...' : 'Sí, eliminar'}
+            </button>
+            <button
+              type="button"
+              className="boton-secundario"
+              onClick={() => setConfirmandoEliminar(false)}
+            >
+              Cancelar
+            </button>
+          </div>
+        </Modal>
+      )}
+
       {cargando && <p className="mensaje-carga">Cargando...</p>}
       {error && <p className="mensaje-error">{error}</p>}
       {!cargando && !error && presupuestos.length === 0 && (
@@ -345,7 +462,14 @@ export function Presupuestos() {
       {presupuestosVisibles.length > 0 && (
         <div className="lista-presupuestos">
           {presupuestosVisibles.map((p) => (
-            <Link key={p.id} to={`/presupuestos/${p.id}`} className="tarjeta-presupuesto">
+            <div key={p.id} className="presupuesto-fila-contenedor">
+              <input
+                type="checkbox"
+                aria-label={`Seleccionar presupuesto ${p.num_presupuesto}`}
+                checked={seleccionados.has(p.id)}
+                onChange={() => alternarUno(p.id)}
+              />
+              <Link to={`/presupuestos/${p.id}`} className="tarjeta-presupuesto">
               <div className="cabecera-presupuesto">
                 <strong>{p.num_presupuesto}</strong>
                 <span className="nota-campo">
@@ -411,7 +535,8 @@ export function Presupuestos() {
                   </button>
                 )}
               </div>
-            </Link>
+              </Link>
+            </div>
           ))}
         </div>
       )}

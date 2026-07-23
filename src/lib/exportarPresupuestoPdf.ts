@@ -8,6 +8,7 @@ import autoTable from 'jspdf-autotable'
 import { formatearEuros } from './calculo'
 import { etiquetaDesmontaje, precioDesmontaje, type DesmontajeNivel } from './precioGolpes'
 import { dataUrlDeRuta, reducirADataUrl } from './imagenes'
+import { direccionDeEntidad, direccionDePerfil } from './direccion'
 import {
   etiquetaEstadoPieza,
   agregarPorPanel,
@@ -228,18 +229,6 @@ function etiquetaTamano(tamano: string | null): string {
   }
 }
 
-function lineasDireccion(datosFiscales: Profile['datos_fiscales']): string[] {
-  if (!datosFiscales) return []
-  const { calle, codigo_postal, ciudad, provincia, pais } = datosFiscales
-  const lineas: string[] = []
-  if (calle) lineas.push(calle)
-  const cpCiudad = [codigo_postal, ciudad].filter(Boolean).join(' ')
-  if (cpCiudad) lineas.push(cpCiudad)
-  const provinciaPais = [provincia, pais].filter(Boolean).join(', ')
-  if (provinciaPais) lineas.push(provinciaPais)
-  return lineas
-}
-
 type DatosVehiculo = Pick<Vehiculo, 'marca' | 'modelo' | 'matricula' | 'color'>
 
 async function construirPresupuestoPdf(
@@ -297,7 +286,7 @@ async function construirPresupuestoPdf(
   let yIzq = y
   let yDer = y
 
-  const direccionCreador = lineasDireccion(perfilCreador?.datos_fiscales ?? null)
+  const direccionCreador = direccionDePerfil(perfilCreador)
   if (!vistaCliente && (perfilCreador?.nombre_fiscal || direccionCreador.length > 0)) {
     yIzq = seccion('Datos fiscales', xIzq, yIzq)
     if (perfilCreador?.mostrar_nombre_comercial && perfilCreador?.nombre_comercial) {
@@ -320,7 +309,7 @@ async function construirPresupuestoPdf(
     yDer = seccion('Cliente', xDer, yDer)
     doc.text(cliente.nombre_comercial, xDer, yDer)
     yDer += 5
-    for (const linea of lineasDireccion(cliente.datos_fiscales)) {
+    for (const linea of direccionDeEntidad(cliente)) {
       doc.text(linea, xDer, yDer)
       yDer += 5
     }

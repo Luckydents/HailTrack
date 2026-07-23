@@ -5,7 +5,6 @@ import { uuid } from '../lib/uuid'
 import { useAuth } from '../contexts/AuthContext'
 import { SeccionComisiones } from '../components/SeccionComisiones'
 import type { Reparto } from '../lib/comisionReparto'
-import { borrarArchivo } from '../lib/storage'
 import { formatearEuros } from '../lib/calculo'
 import { entidadDesdeSnapshot } from '../lib/snapshotPrueba'
 import {
@@ -24,6 +23,8 @@ import { GaleriaAdjuntos } from '../components/GaleriaAdjuntos'
 import { GenerarFacturaModal } from '../components/GenerarFacturaModal'
 import { EtiquetaCreadoPor } from '../components/EtiquetaCreadoPor'
 import { cargarNombresUsuarios } from '../lib/nombresUsuarios'
+import { direccionDeEntidad } from '../lib/direccion'
+import { borrarPresupuesto } from '../lib/borrarPresupuesto'
 import { Modal } from '../components/Modal'
 import { reparacionVacia, type ReparacionFormulario, type Entidad, type Presupuesto, type PresupuestoLinea, type Vehiculo } from '../lib/tipos'
 import { EsquemaCoche } from '../components/EsquemaCoche'
@@ -65,7 +66,6 @@ export function FichaPresupuesto() {
   // ¿Puede el usuario editar este presupuesto? (creador, admin, o técnico con
   // permiso). Un técnico sin permiso lo ve en solo lectura, sin botones de editar.
   const [puedoEditar, setPuedoEditar] = useState(false)
-  const [vehiculoTieneReparaciones, setVehiculoTieneReparaciones] = useState(false)
 
   const cargar = useCallback(async () => {
     setCargando(true)
@@ -125,14 +125,6 @@ export function FichaPresupuesto() {
 
     const { data: puede } = await supabase.rpc('puedo_editar_presupuesto', { p_id: pres.id })
     setPuedoEditar(puede === true)
-
-    // Para el borrado, en cambio, sí importa si al VEHÍCULO le queda algo: sus
-    // fotos no se tiran si otra reparación las sigue usando.
-    const { count: reparacionesDelVehiculo } = await supabase
-      .from('reparaciones')
-      .select('id', { count: 'exact', head: true })
-      .eq('vehiculo_id', pres.vehiculo_id)
-    setVehiculoTieneReparaciones((reparacionesDelVehiculo ?? 0) > 0)
 
     setNombresCreadores(await cargarNombresUsuarios([pres.creado_por]))
 
@@ -300,62 +292,18 @@ export function FichaPresupuesto() {
     if (!presupuesto) return
     setEliminando(true)
 
-    // La base de datos solo guarda la ruta del fichero, no el fichero. Borrar la
-    // fila deja el archivo huérfano en el bucket, invisible pero facturable, así
-    // que hay que limpiarlo a mano antes.
-    const { data: adjuntosPresupuesto } = await supabase
-      .from('adjuntos')
-      .select('archivo_url')
-      .eq('presupuesto_id', presupuesto.id)
-
-    const rutas: (string | null)[] = (adjuntosPresupuesto ?? []).map((a) => a.archivo_url)
-
-    // El vehículo (y sus fotos) solo desaparece si este presupuesto era lo único
-    // que le quedaba. OJO: presupuestos.vehiculo_id es ON DELETE CASCADE, así que
-    // borrar el vehículo se llevaría por delante CUALQUIER otro presupuesto del
-    // mismo coche. Por eso hay que comprobar también si quedan OTROS presupuestos,
-    // no solo reparaciones (bug: borrar 1 de 3 presupuestos borraba los 3).
-    const { count: otrosPresupuestos } = await supabase
-      .from('presupuestos')
-      .select('id', { count: 'exact', head: true })
-      .eq('vehiculo_id', presupuesto.vehiculo_id)
-      .neq('id', presupuesto.id)
-
-    const vehiculoSeQueda = vehiculoTieneReparaciones || (otrosPresupuestos ?? 0) > 0
-
-    if (!vehiculoSeQueda) {
-      const { data: adjuntosVehiculo } = await supabase
-        .from('adjuntos')
-        .select('archivo_url')
-        .eq('vehiculo_id', presupuesto.vehiculo_id)
-
-      rutas.push(
-        ...(adjuntosVehiculo ?? []).map((a) => a.archivo_url),
-        datos.foto_frontal_url,
-        datos.foto_trasera_url,
-        datos.foto_bastidor_url
-      )
-    }
-
-    await Promise.all(
-      rutas.filter((r): r is string => !!r).map((ruta) => borrarArchivo(ruta))
-    )
-
-    await supabase.from('presupuesto_lineas').delete().eq('presupuesto_id', presupuesto.id)
-    await supabase.from('presupuestos').delete().eq('id', presupuesto.id)
-
-    // Borrar el presupuesto ya no puede tocar la reparación: son filas distintas
-    // y presupuesto_id se pone solo a null (on delete set null). La reparación
-    // se queda entera, sin presupuesto enlazado.
-    //
-    // El vehículo solo se borra si este presupuesto era lo único que le quedaba.
-    if (!vehiculoSeQueda) {
-      await supabase.from('vehiculos').delete().eq('id', presupuesto.vehiculo_id)
-    }
-
+    const resultado = await borrarPresupuesto(presupuesto)
     setEliminando(false)
+
+    if (resultado.modo === 'error') {
+      setConfirmandoEliminar(false)
+      setError('No se pudo eliminar el presupuesto: ' + resultado.mensaje)
+      return
+    }
+
     navigate('/presupuestos')
   }
+
 
   if (cargando) return <p className="mensaje-carga">Cargando...</p>
   if (!presupuesto) {
@@ -539,21 +487,11 @@ export function FichaPresupuesto() {
             <p>
               <strong>{clienteEntidad.nombre_comercial}</strong>
             </p>
-            {[
-              clienteEntidad.datos_fiscales?.calle,
-              [clienteEntidad.datos_fiscales?.codigo_postal, clienteEntidad.datos_fiscales?.ciudad]
-                .filter(Boolean)
-                .join(' '),
-              [clienteEntidad.datos_fiscales?.provincia, clienteEntidad.datos_fiscales?.pais]
-                .filter(Boolean)
-                .join(', '),
-            ]
-              .filter(Boolean)
-              .map((linea) => (
-                <p key={linea} className="nota-campo">
-                  {linea}
-                </p>
-              ))}
+            {direccionDeEntidad(clienteEntidad).map((linea) => (
+              <p key={linea} className="nota-campo">
+                {linea}
+              </p>
+            ))}
             {clienteEntidad.telefono && <p className="nota-campo">Tel: {clienteEntidad.telefono}</p>}
             {clienteEntidad.email && <p className="nota-campo">{clienteEntidad.email}</p>}
             {clienteEntidad.cif_nif && <p className="nota-campo">{clienteEntidad.cif_nif}</p>}

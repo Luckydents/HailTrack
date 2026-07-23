@@ -1347,10 +1347,22 @@ a.fila-coche:hover {
   letter-spacing: -0.02em;
 }
 
-.fila-coche-contenedor {
+.fila-coche-contenedor,
+.presupuesto-fila-contenedor {
   display: flex;
   align-items: flex-start;
   gap: 10px;
+}
+
+.presupuesto-fila-contenedor > input[type='checkbox'] {
+  width: auto;
+  margin-top: 18px;
+  flex: none;
+}
+
+.presupuesto-fila-contenedor > .tarjeta-presupuesto {
+  flex: 1;
+  min-width: 0;
 }
 
 .fila-coche-contenedor > input[type='checkbox'] {

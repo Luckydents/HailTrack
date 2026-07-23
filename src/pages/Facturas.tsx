@@ -6,6 +6,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { formatearEuros } from '../lib/calculo'
 import { Modal } from '../components/Modal'
 import { CampoPrefijo } from '../components/CampoPrefijo'
+import { SelectorEntidad } from '../components/SelectorEntidad'
 import { PdfPreviewModal } from '../components/PdfPreviewModal'
 import {
   descargarFacturaPdf,
@@ -18,13 +19,14 @@ import {
   completarFacturaAntigua,
   crearFacturaDesdePresupuestos,
   decidirDestinatario,
+  parteDesdeEntidad,
   parteDesdePerfil,
   presupuestosYaFacturados,
   SELECT_FACTURABLE,
   type ParteFactura,
   type PresupuestoFacturable,
 } from '../lib/facturacion'
-import type { Profile } from '../lib/tipos'
+import type { Entidad, Profile } from '../lib/tipos'
 
 type EstadoFactura = 'sin_enviar' | 'enviada' | 'por_cobrar' | 'cobrada'
 
@@ -327,7 +329,10 @@ function NuevaFacturaModal({
   onCreada: () => void
 }) {
   const [modo, setModo] = useState<'clasica' | 'presupuestos'>('clasica')
-  const [clienteNombre, setClienteNombre] = useState('')
+  // Cliente elegido del catálogo: da nombre, CIF y dirección para el PDF, en vez
+  // del nombre suelto que se tecleaba antes.
+  const [clienteId, setClienteId] = useState<string | null>(null)
+  const [clienteEntidad, setClienteEntidad] = useState<Entidad | null>(null)
   const [impuestos, setImpuestos] = useState(String(impuestosDefecto))
   const [cuenta, setCuenta] = useState(cuentas[0] ?? '')
   const [notas, setNotas] = useState('')
@@ -415,25 +420,18 @@ function NuevaFacturaModal({
       return
     }
 
-    // Factura clásica: las líneas las escribe el usuario, pero el emisor sigue
-    // siendo él, así que su bloque también se congela.
+    // Factura clásica: las líneas las escribe el usuario, pero las dos partes se
+    // congelan igual que en las generadas desde presupuestos.
     const pct = Number(impuestos) || 0
+    const destinatario = clienteEntidad ? parteDesdeEntidad(clienteEntidad) : null
     const { data: fac, error: err } = await supabase
       .from('facturas')
       .insert({
-        cliente_nombre: clienteNombre || null,
-        destinatario_tipo: null,
+        cliente_id: clienteId,
+        cliente_nombre: destinatario?.nombre ?? null,
+        destinatario_tipo: clienteId ? 'cliente' : null,
         emisor_snapshot: parteDesdePerfil(perfil),
-        destinatario_snapshot: clienteNombre
-          ? {
-              nombre: clienteNombre,
-              nombre_fiscal: null,
-              cif_nif: null,
-              direccion: [],
-              telefono: null,
-              email: null,
-            }
-          : null,
+        destinatario_snapshot: destinatario,
         impuestos_pct: pct,
         total_base: base,
         total,
@@ -484,10 +482,20 @@ function NuevaFacturaModal({
           </button>
         </div>
 
-        <label>
-          Cliente (nombre)
-          <input value={clienteNombre} onChange={(e) => setClienteNombre(e.target.value)} />
-        </label>
+        {/* En "desde presupuestos" el destinatario lo decide el servicio a partir
+            del presupuesto, así que aquí no se elige (antes se mostraba el campo
+            y luego se descartaba en silencio al guardar). */}
+        {modo === 'clasica' && (
+          <SelectorEntidad
+            tabla="clientes"
+            etiqueta="Cliente"
+            valor={clienteId}
+            onCambiar={(id, entidad) => {
+              setClienteId(id)
+              setClienteEntidad(entidad)
+            }}
+          />
+        )}
 
         {modo === 'clasica' ? (
           <>

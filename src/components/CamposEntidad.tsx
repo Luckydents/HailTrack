@@ -102,51 +102,50 @@ export function CamposEntidad({ datos, actualizar, mostrarRepartoComision = fals
         CIF/NIF
         <input value={datos.cif_nif ?? ''} onChange={(e) => actualizar('cif_nif', e.target.value)} />
       </label>
-      <label>
-        Dirección fiscal
-        <input
-          value={datos.direccion_fiscal ?? ''}
-          onChange={(e) => actualizar('direccion_fiscal', e.target.value)}
-        />
-      </label>
-
-      <div className="grid-campos">
+      {/* La calle es `direccion_fiscal`, no `datos_fiscales.calle`: había dos
+          campos para lo mismo y se rellenaba uno u otro sin criterio. Queda uno.
+          Ver lib/direccion.ts y la migración 0103, que unifica los datos. */}
+      <fieldset>
+        <legend>Dirección fiscal</legend>
         <label>
           Calle
           <input
-            value={datos.datos_fiscales?.calle ?? ''}
-            onChange={(e) => actualizarDatoFiscal('calle', e.target.value)}
+            value={datos.direccion_fiscal ?? ''}
+            onChange={(e) => actualizar('direccion_fiscal', e.target.value)}
           />
         </label>
-        <label>
-          Ciudad
-          <input
-            value={datos.datos_fiscales?.ciudad ?? ''}
-            onChange={(e) => actualizarDatoFiscal('ciudad', e.target.value)}
-          />
-        </label>
-        <label>
-          Código postal
-          <input
-            value={datos.datos_fiscales?.codigo_postal ?? ''}
-            onChange={(e) => actualizarDatoFiscal('codigo_postal', e.target.value)}
-          />
-        </label>
-        <label>
-          Provincia
-          <input
-            value={datos.datos_fiscales?.provincia ?? ''}
-            onChange={(e) => actualizarDatoFiscal('provincia', e.target.value)}
-          />
-        </label>
-        <label>
-          País
-          <input
-            value={datos.datos_fiscales?.pais ?? ''}
-            onChange={(e) => actualizarDatoFiscal('pais', e.target.value)}
-          />
-        </label>
-      </div>
+
+        <div className="grid-campos">
+          <label>
+            Ciudad
+            <input
+              value={datos.datos_fiscales?.ciudad ?? ''}
+              onChange={(e) => actualizarDatoFiscal('ciudad', e.target.value)}
+            />
+          </label>
+          <label>
+            Código postal
+            <input
+              value={datos.datos_fiscales?.codigo_postal ?? ''}
+              onChange={(e) => actualizarDatoFiscal('codigo_postal', e.target.value)}
+            />
+          </label>
+          <label>
+            Provincia
+            <input
+              value={datos.datos_fiscales?.provincia ?? ''}
+              onChange={(e) => actualizarDatoFiscal('provincia', e.target.value)}
+            />
+          </label>
+          <label>
+            País
+            <input
+              value={datos.datos_fiscales?.pais ?? ''}
+              onChange={(e) => actualizarDatoFiscal('pais', e.target.value)}
+            />
+          </label>
+        </div>
+      </fieldset>
 
       <SelectorCampana
         valor={datos.campana}
