@@ -256,13 +256,13 @@ async function construirPresupuestoPdf(
   }
 
   doc.setTextColor(...TEXTO)
-  doc.setFontSize(18)
+  doc.setFontSize(11)
   doc.setFont('helvetica', 'bold')
-  doc.text(`Presupuesto ${presupuesto.num_presupuesto}`, xDerecha, yCabecera + 6, { align: 'right' })
+  doc.text(`Presupuesto ${presupuesto.num_presupuesto}`, xDerecha, yCabecera + 5, { align: 'right' })
   doc.setFontSize(10)
   doc.setFont('helvetica', 'normal')
   doc.setTextColor(...TEXTO_SUAVE)
-  doc.text(new Date(presupuesto.created_at).toLocaleDateString('es-ES'), xDerecha, yCabecera + 12, {
+  doc.text(new Date(presupuesto.created_at).toLocaleDateString('es-ES'), xDerecha, yCabecera + 10, {
     align: 'right',
   })
 
@@ -284,6 +284,8 @@ async function construirPresupuestoPdf(
   // izquierda, datos del cliente (a quién se le envía) a la derecha.
   const xIzq = margen
   const xDer = 110
+  // Altura a la que arrancan los dos bloques (y también el esquema del coche).
+  const yBloques = y
   let yIzq = y
   let yDer = y
 
@@ -307,40 +309,39 @@ async function construirPresupuestoPdf(
   }
 
   if (cliente) {
-    yDer = seccion('Cliente', xDer, yDer)
-    doc.text(cliente.nombre_comercial, xDer, yDer)
-    yDer += 5
-    for (const linea of direccionDeEntidad(cliente)) {
-      doc.text(linea, xDer, yDer)
-      yDer += 5
+    // El esquema del coche ocupa la esquina derecha a esta misma altura, así que
+    // el bloque del cliente se parte antes de llegar a él en vez de meterse
+    // debajo.
+    const anchoCliente = anchoPagina - margen - ESQUEMA_VIEWBOX.w * ESCALA_ESQUEMA - xDer - 6
+    const escribirDer = (texto: string) => {
+      for (const linea of doc.splitTextToSize(texto, anchoCliente) as string[]) {
+        doc.text(linea, xDer, yDer)
+        yDer += 5
+      }
     }
-    if (cliente.telefono) {
-      doc.text(`Tel: ${cliente.telefono}`, xDer, yDer)
-      yDer += 5
-    }
-    if (cliente.email) {
-      doc.text(cliente.email, xDer, yDer)
-      yDer += 5
-    }
-    if (cliente.cif_nif) {
-      doc.text(cliente.cif_nif, xDer, yDer)
-      yDer += 5
-    }
-  }
 
-  y = Math.max(yIzq, yDer) + 3
+    yDer = seccion('Cliente', xDer, yDer)
+    escribirDer(cliente.nombre_comercial)
+    for (const linea of direccionDeEntidad(cliente)) escribirDer(linea)
+    if (cliente.telefono) escribirDer(`Tel: ${cliente.telefono}`)
+    if (cliente.email) escribirDer(cliente.email)
+    if (cliente.cif_nif) escribirDer(cliente.cif_nif)
+  }
 
   const esGranizo = presupuesto.tipo_trabajo === 'Granizo'
   const esOtrosServicios = presupuesto.tipo_trabajo === 'Otros servicios'
 
-  // Esquema del coche a la DERECHA, junto a los datos del vehículo y el desglose.
-  // (No aplica a "Otros servicios".)
-  let cocheBottom = y
+  // Esquema del coche en la esquina superior derecha, arrancando a la MISMA
+  // altura que el título "CLIENTE" (yBloques, no debajo de los bloques): así se
+  // aprovecha el hueco libre de la derecha. (No aplica a "Otros servicios".)
+  let cocheBottom = yBloques
   if (!esOtrosServicios) {
     const schemeW = ESQUEMA_VIEWBOX.w * ESCALA_ESQUEMA
     const xCoche = anchoPagina - margen - schemeW
-    cocheBottom = dibujarEsquemaCoche(doc, lineas, xCoche, y, cocheImg)
+    cocheBottom = dibujarEsquemaCoche(doc, lineas, xCoche, yBloques, cocheImg)
   }
+
+  y = Math.max(yIzq, yDer) + 3
 
   // Los datos del vehículo caben en una sola línea: marca modelo · matrícula · color.
   y = seccion('Vehículo')
