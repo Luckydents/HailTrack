@@ -37,7 +37,7 @@ const SECCIONES = [
 export function SidebarContenido({ onNavegar }: { onNavegar?: () => void }) {
   return (
     <>
-      <div className="sidebar-logo">HailTrack</div>
+      <div className="sidebar-logo">PDRTrack</div>
 
       {SECCIONES.map((seccion) => (
         <div key={seccion.titulo} className="sidebar-seccion">

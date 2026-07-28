@@ -13,7 +13,7 @@ import { Desplegable } from '../components/Desplegable'
 import type { Entidad, OrigenPresupuesto } from '../lib/tipos'
 
 // Los dos escenarios de presupuesto ajeno que se importan por PDF. El tercero
-// (ambas empresas en HailTrack) no pasa por aquí: ahí no hay PDF que importar,
+// (ambas empresas en PDRTrack) no pasa por aquí: ahí no hay PDF que importar,
 // el presupuesto se asigna como empresa colaboradora.
 const ORIGENES: { valor: OrigenPresupuesto; etiqueta: string; ayuda: string }[] = [
   {
@@ -23,7 +23,7 @@ const ORIGENES: { valor: OrigenPresupuesto; etiqueta: string; ayuda: string }[] 
   },
   {
     valor: 'subcontrata_pdf',
-    etiqueta: 'Me subcontratan (la empresa de origen no usa HailTrack)',
+    etiqueta: 'Me subcontratan (la empresa de origen no usa PDRTrack)',
     ayuda: 'La factura irá a nombre de la empresa de origen, no del cliente final.',
   },
 ]

@@ -1,5 +1,5 @@
 /* ============================================================================
-   HailTrack — minimalismo suave
+   PDRTrack — minimalismo suave
 
    Nada de líneas duras. Los límites se insinúan, no se dibujan: superficies
    con un tinte casi imperceptible, separadores que se desvanecen por los
@@ -43,6 +43,9 @@
   --superficie: linear-gradient(180deg, #ffffff 0%, #fbfaf8 100%);
   /* Relleno de acción: ámbar brillante. */
   --accent-degradado: linear-gradient(180deg, #ecb054 0%, #e0a03c 100%);
+  /* Logotipo: el ámbar entra pronto y termina claro, para que la palabra se lea
+     de color y no de tinta. Lo comparten el sidebar y la cabecera de móvil. */
+  --logo-degradado: linear-gradient(115deg, #3b3a36 0%, #b8801f 32%, #e8a844 68%, #f3c574 100%);
 
   /* Los campos van en color sólido a propósito: el select lleva el chevron
      como imagen de fondo y un degradado encima obliga a reescribir la capa
@@ -130,6 +133,7 @@
   --menu-bg: #14161a;
   --campo-bg-hover: #262a34;
   --accent-degradado: linear-gradient(180deg, #eab25a 0%, #e0a03c 100%);
+  --logo-degradado: linear-gradient(115deg, #f5f3ef 0%, #f0c581 30%, #e8a844 66%, #ffd79a 100%);
 
   --sombra-sm: 0 1px 2px rgba(0, 0, 0, 0.45), 0 6px 20px rgba(0, 0, 0, 0.3);
   --sombra-md: 0 4px 12px rgba(0, 0, 0, 0.5), 0 16px 36px rgba(0, 0, 0, 0.5),
@@ -166,6 +170,7 @@
     --menu-bg: #14161a;
     --campo-bg-hover: #262a34;
     --accent-degradado: linear-gradient(180deg, #eab25a 0%, #e0a03c 100%);
+    --logo-degradado: linear-gradient(115deg, #f5f3ef 0%, #f0c581 30%, #e8a844 66%, #ffd79a 100%);
 
     --sombra-sm: 0 1px 2px rgba(0, 0, 0, 0.45), 0 6px 20px rgba(0, 0, 0, 0.3);
     --sombra-md: 0 4px 12px rgba(0, 0, 0, 0.5), 0 16px 36px rgba(0, 0, 0, 0.5),
@@ -648,16 +653,21 @@ a:focus-visible {
   margin-bottom: 8px;
 }
 
+/* La marca es lo único que encabeza el login, así que manda: el logotipo va a
+   tamaño de titular, no de antetítulo. */
 .login-logo {
-  font-size: 15px;
+  margin: 0;
+  font-size: 26px;
   font-weight: 600;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--accent);
 }
 
-.login-marca h1 {
-  margin: 0;
+.login-marca-icono {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
 }
 
 .formulario-ficha {
@@ -1926,7 +1936,7 @@ a.tarjeta-presupuesto:hover {
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.1;
-  background: linear-gradient(135deg, var(--text) 0%, var(--accent) 130%);
+  background: var(--logo-degradado);
   background-clip: text;
   -webkit-background-clip: text;
   color: transparent;
@@ -1994,16 +2004,38 @@ a.tarjeta-presupuesto:hover {
   border-top: 1px solid var(--border-suave);
 }
 
-/* Cabecera pegajosa: el contenido se desliza por debajo y se ve desenfocado. */
+/* Cabecera pegajosa a TODO el ancho: los márgenes negativos cancelan el padding
+   de .app-shell-contenido para que el cristal llegue a los bordes de la
+   pantalla. Arriba del todo no se ve nada — solo el logotipo sobre el fondo de
+   la página; el cristal aparece a medida que el contenido se desliza por debajo
+   (opacidad = --sup, que fija el componente al hacer scroll). */
 .menu-lateral-movil {
   position: sticky;
   top: 0;
   z-index: 20;
-  margin-bottom: 16px;
-  border-bottom: 1px solid var(--border-suave);
-  background: var(--vidrio);
+  margin: -16px -16px 16px;
+  background: none;
+  border: none;
+}
+
+.menu-lateral-movil::after {
+  content: '';
+  position: absolute;
+  inset: -1px 0 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: var(--sup, 0);
+  /* Color sólido semiopaco ADEMÁS del desenfoque: en iOS el backdrop-filter no
+     siempre se aplica bajo una máscara, y sin el color de respaldo la barra se
+     quedaba invisible al deslizar. */
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
   backdrop-filter: var(--desenfoque);
   -webkit-backdrop-filter: var(--desenfoque);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1);
+  /* El canto inferior se difumina para que no lea como un rectángulo pegado. */
+  -webkit-mask-image: linear-gradient(to bottom, #000 86%, transparent);
+  mask-image: linear-gradient(to bottom, #000 86%, transparent);
+  transition: opacity 0.1s linear;
 }
 
 .menu-lateral-movil-disparador {
@@ -2985,12 +3017,19 @@ body.hud .sidebar-logo {
   filter: drop-shadow(0 0 12px rgba(43, 140, 255, 0.22));
 }
 
-/* Disparador del menú móvil: solo el logotipo "HailTrack" centrado hace de botón. */
+/* Disparador del menú móvil: solo el logotipo "PDRTrack" centrado hace de botón. */
+/* Mismo tratamiento que el logotipo del sidebar (.sidebar-logo): degradado de
+   tinta a ámbar recortado sobre el texto. Solo cambia el tamaño, que aquí hace
+   de cabecera de la app en móvil. */
 .disparador-texto {
-  font-size: 47px;
+  font-size: 34px;
   font-weight: 700;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
   line-height: 1.1;
+  background: var(--logo-degradado);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
   transition: filter 0.15s ease;
 }
 .menu-lateral-movil-disparador:hover .disparador-texto,

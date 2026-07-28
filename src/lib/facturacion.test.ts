@@ -54,7 +54,7 @@ describe('decidirDestinatario', () => {
     expect(decidirDestinatario(p, TECNICO)).toEqual({ tipo: 'usuario', refId: EMPRESA_1 })
   })
 
-  // Escenario 1.5: la Empresa 1 existe pero no usa HailTrack.
+  // Escenario 1.5: la Empresa 1 existe pero no usa PDRTrack.
   it('subcontrata en PDF: se le factura a la empresa de origen, no al cliente', () => {
     const p = presupuesto({
       origen_tipo: 'subcontrata_pdf',
@@ -73,7 +73,7 @@ describe('decidirDestinatario', () => {
     expect(decidirDestinatario(p, EMPRESA_2)).toEqual({ tipo: 'cliente', refId: 'cliente-1' })
   })
 
-  // Escenario 2: las dos empresas usan HailTrack.
+  // Escenario 2: las dos empresas usan PDRTrack.
   it('colaboración: la Empresa 2 le factura a la Empresa 1', () => {
     const p = presupuesto({
       origen_tipo: 'colaboracion',

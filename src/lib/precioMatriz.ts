@@ -1,4 +1,4 @@
-// Matriz de precios para presupuestos PDR (HAILTRACK-GO-LIVE.md, sección 3).
+// Matriz de precios para presupuestos PDR (PDRTRACK-GO-LIVE.md, sección 3).
 // La tabla del documento está calculada a 80€/h; aquí se guarda como HORAS
 // por panel (precio_tabla / 80), así una sola matriz sirve para cualquier
 // tarifa_hora: precio = horas × tarifa_hora_del_usuario.

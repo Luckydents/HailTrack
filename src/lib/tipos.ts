@@ -126,7 +126,7 @@ export interface Reparacion {
 
   horas_invertidas: number | null
 
-  // Presupuesto "clásico": el de una empresa que no usa HailTrack. Se sube el
+  // Presupuesto "clásico": el de una empresa que no usa PDRTrack. Se sube el
   // PDF y se mete el precio a mano.
   num_presupuesto: string | null
   precio_desmontaje: number | null
@@ -308,8 +308,8 @@ export type EntidadFormulario = Omit<Entidad, 'id' | 'created_at' | 'usuario_id'
 // Origen de un presupuesto que se trabaja entre dos empresas:
 //   'propio'          creado aquí (lo normal).
 //   'importado_pdf'   Escenario 1: la Empresa 1 ya no participa.
-//   'subcontrata_pdf' Escenario 1.5: la Empresa 1 existe pero no usa HailTrack.
-//   'colaboracion'    Escenario 2: ambas empresas usan HailTrack.
+//   'subcontrata_pdf' Escenario 1.5: la Empresa 1 existe pero no usa PDRTrack.
+//   'colaboracion'    Escenario 2: ambas empresas usan PDRTrack.
 export type OrigenPresupuesto = 'propio' | 'importado_pdf' | 'subcontrata_pdf' | 'colaboracion'
 
 export type EstadoPresupuesto = 'esperando_aprobacion' | 'aprobado' | 'denegado'

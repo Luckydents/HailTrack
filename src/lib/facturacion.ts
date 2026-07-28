@@ -7,7 +7,7 @@
 //
 // Regla de negocio, en una frase: se le factura a QUIEN TE PASÓ EL TRABAJO.
 //   · Dueño del presupuesto  → a la empresa pagadora, o al cliente final.
-//   · Subcontrata en PDF     → a la Empresa 1 (que existe pero no usa HailTrack).
+//   · Subcontrata en PDF     → a la Empresa 1 (que existe pero no usa PDRTrack).
 //   · Empresa colaboradora   → a la empresa que le asignó el presupuesto.
 //   · Técnico colaborador    → a la empresa colaboradora si la hay; si no, al
 //                              creador del presupuesto.
@@ -69,7 +69,7 @@ export function decidirDestinatario(p: PresupuestoFacturable, miId: string | nul
 
   // Soy el dueño del presupuesto.
   if (p.creado_por === miId) {
-    // Escenario 1.5: la Empresa 1 sigue existiendo (sin HailTrack) y me
+    // Escenario 1.5: la Empresa 1 sigue existiendo (sin PDRTrack) y me
     // subcontrató. La factura va a ella, no al cliente final.
     if (p.origen_tipo === 'subcontrata_pdf' && p.empresa_origen_id) {
       return { tipo: 'empresa_origen', refId: p.empresa_origen_id }
@@ -78,7 +78,7 @@ export function decidirDestinatario(p: PresupuestoFacturable, miId: string | nul
   }
 
   // Escenario 2: soy la Empresa 2, el presupuesto me lo asignó otra empresa de
-  // HailTrack. Le facturo a ella.
+  // PDRTrack. Le facturo a ella.
   if (p.empresa_colaboradora_id && p.empresa_colaboradora_id === miId) {
     return { tipo: 'usuario', refId: p.creado_por }
   }

@@ -122,7 +122,7 @@ export function ListaReparaciones() {
     cargarNombresUsuarios(filas.map((f) => f.creado_por)).then(setNombresCreadores)
 
     // Una reparación puede tener un presupuesto "clásico" (precio_total en su
-    // propia fila, para empresas ajenas a HailTrack) o uno estructurado y
+    // propia fila, para empresas ajenas a PDRTrack) o uno estructurado y
     // enlazado. Manda el enlazado si lo hay.
     //
     // Antes se cogía "el presupuesto más reciente del coche" porque no existía

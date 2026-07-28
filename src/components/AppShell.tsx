@@ -3,7 +3,7 @@ import { Sidebar } from './Sidebar'
 import { MenuLateralMovil } from './MenuLateralMovil'
 
 // Sidebar fijo en escritorio (≥1024px); por debajo, el mismo contenido
-// (SidebarContenido) se abre como cajón deslizante al tocar "HailTrack"
+// (SidebarContenido) se abre como cajón deslizante al tocar "PDRTrack"
 // — los técnicos usan la app sobre todo desde el móvil en el taller.
 //
 // Rediseño "elegante neutro": se retira el revestimiento neón "Storm HUD"

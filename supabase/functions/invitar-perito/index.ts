@@ -8,8 +8,17 @@ import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
 import { createClient, type SupabaseClient } from 'jsr:@supabase/supabase-js@2'
 import { z } from 'npm:zod@3'
 
-const APP_URL = 'https://hailtrack.vercel.app'
-const ORIGENES_PERMITIDOS = new Set([APP_URL, 'http://localhost:5173'])
+const APP_URL = 'https://www.pdrtrack.com'
+// El apex y los dominios alternativos redirigen al canónico antes de cargar la
+// app, así que en la práctica el Origin siempre es APP_URL; se aceptan igual por
+// si alguien abre la app directamente en uno de ellos.
+const ORIGENES_PERMITIDOS = new Set([
+  APP_URL,
+  'https://pdrtrack.com',
+  'http://localhost:5173',
+  'http://localhost:5174',
+  'http://localhost:5175',
+])
 
 function corsHeaders(req: Request) {
   const origin = req.headers.get('Origin') ?? ''

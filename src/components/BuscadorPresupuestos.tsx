@@ -43,7 +43,7 @@ export function BuscadorPresupuestos({
     <>
       <p className="nota-campo">
         Busca el presupuesto de este vehículo. Al enlazarlo, la ficha se rellena con sus datos: coche,
-        fotos, cliente, empresa y campaña. Si la empresa no usa HailTrack, deja esto en blanco y mete
+        fotos, cliente, empresa y campaña. Si la empresa no usa PDRTrack, deja esto en blanco y mete
         el precio a mano más abajo.
       </p>
       <input

@@ -1,4 +1,4 @@
-// Exportación de un presupuesto a PDF (layout vertical, HAILTRACK-GO-LIVE.md sección 3).
+// Exportación de un presupuesto a PDF (layout vertical, PDRTRACK-GO-LIVE.md sección 3).
 // A diferencia del mockup ASCII (que solo lista S/M/L), la tabla incluye también
 // XL y el subtotal por panel: la matriz de precios sí distingue XL y omitirlo
 // dejaría el desglose incompleto para el lector.
@@ -531,7 +531,7 @@ async function construirPresupuestoPdf(
 
   doc.setFontSize(8)
   doc.setTextColor(...TEXTO_TENUE)
-  doc.text('HailTrack © 2026', margen, 287)
+  doc.text('PDRTrack © 2026', margen, 287)
 
   return doc
 }

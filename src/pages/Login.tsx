@@ -94,8 +94,8 @@ export function Login() {
         onSubmit={modo === 'login' ? handleLogin : modo === 'signup' ? handleSignup : handleReset}
       >
         <div className="login-marca">
-          <span className="login-logo">HailTrack</span>
-          <h1>Gestión de temporada</h1>
+          <img src="/favicon.svg" alt="" className="login-marca-icono" />
+          <h1 className="login-logo">PDRTrack</h1>
         </div>
 
         {mensajeExito && <p className="nota-campo">{mensajeExito}</p>}

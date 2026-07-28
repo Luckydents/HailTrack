@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { SidebarContenido } from './SidebarContenido'
 
-// Nav de móvil: tocar "HailTrack" abre un cajón deslizante desde la
+// Nav de móvil: tocar "PDRTrack" abre un cajón deslizante desde la
 // izquierda con el mismo contenido que el sidebar de escritorio (mismo
 // componente, SidebarContenido). Solo visible por debajo de 1024px.
 //
@@ -23,7 +23,9 @@ export function MenuLateralMovil() {
     let raf = 0
     const actualizar = () => {
       raf = 0
-      const sup = Math.min(Math.max(window.scrollY / 260, 0), 1)
+      // En 90px de scroll el cristal ya está al completo: con un recorrido más
+      // largo apenas se notaba que la cabecera estaba ahí.
+      const sup = Math.min(Math.max(window.scrollY / 90, 0), 1)
       el.style.setProperty('--sup', String(sup))
     }
     const onScroll = () => {
@@ -45,7 +47,7 @@ export function MenuLateralMovil() {
         onClick={() => setAbierto(true)}
         aria-label="Abrir menú"
       >
-        <span className="disparador-texto">HailTrack</span>
+        <span className="disparador-texto">PDRTrack</span>
       </button>
 
       {abierto &&
