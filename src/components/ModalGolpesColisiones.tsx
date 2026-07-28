@@ -14,6 +14,8 @@ import {
   porcentajeIntensidad,
   factorPtp,
   extrasVacios,
+  TAMANOS_GOLPE,
+  NIVEL_HORAS_EXTRA,
   type TamanoGolpe,
   type Nivel,
   type ExtrasGolpe,
@@ -65,20 +67,19 @@ interface GolpeEdit extends Golpe {
   nivelManual: boolean
 }
 
-const TAMANOS: { valor: TamanoGolpe; etiqueta: string }[] = [
-  { valor: 'pequeno', etiqueta: 'Pequeño — hasta 5 cm de diámetro o 12,5 cm de largo' },
-  { valor: 'mediano', etiqueta: 'Mediano — hasta 15 cm de diámetro o 25 cm de largo' },
-  { valor: 'grande', etiqueta: 'Grande — de 15 a 30 cm de diámetro o hasta 45 cm de largo' },
-  { valor: 'muy_grande', etiqueta: 'Muy grande — más de 30 cm de diámetro o más de 45 cm de largo' },
-]
+// Opciones del desplegable "Tamaño del golpe": etiqueta corta + descripción.
+const TAMANOS: { valor: TamanoGolpe; etiqueta: string }[] = TAMANOS_GOLPE.map((t) => ({
+  valor: t.valor,
+  etiqueta: `${t.corta} — ${t.descripcion}`,
+}))
 
 const DESMONTAJES: { valor: DesmontajeNivel; etiqueta: string }[] = [
-  { valor: 'ninguno', etiqueta: 'Sin desmontaje o prácticamente 0 (0 €)' },
-  { valor: 'simple', etiqueta: 'Simple — faros y luces de freno simples (40 €)' },
-  { valor: 'parcial', etiqueta: 'Parcial — panelado interior de puerta/maletero/capó, pasos de rueda (80 €)' },
-  { valor: 'plus', etiqueta: 'Plus — panelado interior + mecanismos y/o ventana (120 €)' },
-  { valor: 'completo', etiqueta: 'Completo — puerta entera, maletero, techo (160 €)' },
-  { valor: 'extraordinario', etiqueta: 'Extraordinario — completo + guardabarros y agravantes (250 €)' },
+  { valor: 'ninguno', etiqueta: 'Sin desmontaje (0 €)' },
+  { valor: 'simple', etiqueta: 'Simple — faros y luces (40 €)' },
+  { valor: 'parcial', etiqueta: 'Parcial — panelado interior (80 €)' },
+  { valor: 'plus', etiqueta: 'Plus — panelado + mecanismos (120 €)' },
+  { valor: 'completo', etiqueta: 'Completo — puerta/maletero/techo (160 €)' },
+  { valor: 'extraordinario', etiqueta: 'Extraordinario — completo + agravantes (250 €)' },
 ]
 
 // El precio de un golpe: precio base (manual si está puesto, si no el del nivel)
@@ -104,7 +105,7 @@ export function subtotalGolpe(g: {
 function golpeVacio(): GolpeEdit {
   return {
     id: uuid(),
-    tamano: 'pequeno',
+    tamano: 'xs',
     intensidad: 'normal',
     desmontaje: 'ninguno',
     nivel: 1,
@@ -137,6 +138,12 @@ function subtotalDe(g: GolpeEdit): number {
     precioManual: g.precioManual,
     extras: g.extras,
   })
+}
+
+// Precio del golpe SIN el desmontaje: el desmontaje es mano de obra aparte, se
+// muestra por separado para que no parezca que "sustituye" al precio del golpe.
+function precioSinDesmontaje(g: GolpeEdit): number {
+  return subtotalDe(g) - precioDesmontaje(g.desmontaje)
 }
 
 // Subida de un vídeo suelto (una toma por golpe). Guarda la ruta en el bucket.
@@ -358,7 +365,7 @@ export function ModalGolpesColisiones({
           return (
             <fieldset key={i}>
               <legend>
-                Golpe {i + 1} — {formatearEuros(subtotalDe(g))}
+                Golpe {i + 1} — {formatearEuros(precioSinDesmontaje(g))}
               </legend>
 
               <label>
@@ -391,6 +398,12 @@ export function ModalGolpesColisiones({
                   onCambiar={(v) => actualizar(i, 'desmontaje', v as DesmontajeNivel)}
                   opciones={DESMONTAJES}
                 />
+                {g.desmontaje !== 'ninguno' && (
+                  <span className="nota-campo">
+                    + {formatearEuros(precioDesmontaje(g.desmontaje))} de desmontaje (mano de obra,
+                    se suma a la pieza)
+                  </span>
+                )}
               </label>
 
               <label>
@@ -402,18 +415,20 @@ export function ModalGolpesColisiones({
                     actualizar(i, 'nivelManual', true)
                   }}
                   opciones={[
-                    { valor: '1', etiqueta: 'Nivel 1 — 150 €' },
-                    { valor: '2', etiqueta: 'Nivel 2 — 250 €' },
-                    { valor: '3', etiqueta: 'Nivel 3 — 350 €' },
-                    { valor: '4', etiqueta: 'Nivel 4 — desde 550 €' },
+                    { valor: '1', etiqueta: 'Nivel 1 — 60 €' },
+                    { valor: '2', etiqueta: 'Nivel 2 — 80 €' },
+                    { valor: '3', etiqueta: 'Nivel 3 — 180 €' },
+                    { valor: '4', etiqueta: 'Nivel 4 — 280 €' },
+                    { valor: '5', etiqueta: 'Nivel 5 — 380 €' },
+                    { valor: '6', etiqueta: 'Nivel 6 — desde 430 €' },
                   ]}
                 />
                 <span className="nota-campo">Cambia el nivel a mano si el tiempo lo pide.</span>
               </label>
 
-              {nivel === 4 && (
+              {nivel === NIVEL_HORAS_EXTRA && (
                 <label>
-                  Horas estimadas por encima de 3 h
+                  Horas estimadas por encima de 4,5 h
                   <input
                     type="number"
                     min={0}
@@ -600,7 +615,16 @@ export function ModalGolpesColisiones({
           >
             Guardar pieza
           </button>
-          <button type="button" className="boton-secundario" onClick={onCerrar}>
+          <button
+            type="button"
+            className="boton-secundario"
+            onClick={() => {
+              // En modo cambio de pieza, Cancelar vuelve a los golpes de la pieza
+              // (conservando lo introducido), no cierra el modal.
+              if (esCambioPieza) setEsCambioPieza(false)
+              else onCerrar()
+            }}
+          >
             Cancelar
           </button>
         </div>

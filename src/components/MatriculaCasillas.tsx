@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef } from 'react'
 // países sin formato definido usan un campo de texto normal.
 const FORMATOS: Record<string, string> = {
   España: 'NNNN LLL',
-  Andorra: 'L NNNNN',
+  Andorra: 'L NNNN',
   Francia: 'LL-NNN-LL',
   Portugal: 'LL-NN-LL',
   Alemania: 'LLL LL NNNN',

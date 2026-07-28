@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest'
 import {
   calcularNivelSugerido,
   precioNivel,
+  normalizarTamano,
+  etiquetaTamano,
   precioDesmontaje,
   porcentajeExtras,
   extrasVacios,
@@ -11,30 +13,62 @@ import {
 } from './precioGolpes'
 
 describe('calcularNivelSugerido', () => {
-  it('mapea el tamaño a su nivel base', () => {
-    expect(calcularNivelSugerido({ tamano: 'pequeno' })).toBe(1)
-    expect(calcularNivelSugerido({ tamano: 'mediano' })).toBe(2)
-    expect(calcularNivelSugerido({ tamano: 'grande' })).toBe(3)
-    expect(calcularNivelSugerido({ tamano: 'muy_grande' })).toBe(4)
+  it('mapea el tamaño a su nivel base (XS→N1 … XXL→N6)', () => {
+    expect(calcularNivelSugerido({ tamano: 'xs' })).toBe(1)
+    expect(calcularNivelSugerido({ tamano: 's' })).toBe(2)
+    expect(calcularNivelSugerido({ tamano: 'm' })).toBe(3)
+    expect(calcularNivelSugerido({ tamano: 'l' })).toBe(4)
+    expect(calcularNivelSugerido({ tamano: 'xl' })).toBe(5)
+    expect(calcularNivelSugerido({ tamano: 'xxl' })).toBe(6)
   })
 })
 
 describe('precioNivel', () => {
-  it('N1 = 150', () => {
-    expect(precioNivel({ nivel: 1, horasAdicionales: 0 })).toBe(150)
+  it('N1 = 60', () => {
+    expect(precioNivel({ nivel: 1, horasAdicionales: 0 })).toBe(60)
   })
 
-  it('N2 = 250', () => {
-    expect(precioNivel({ nivel: 2, horasAdicionales: 0 })).toBe(250)
+  it('N2 = 80', () => {
+    expect(precioNivel({ nivel: 2, horasAdicionales: 0 })).toBe(80)
   })
 
-  it('N3 = 350', () => {
-    expect(precioNivel({ nivel: 3, horasAdicionales: 0 })).toBe(350)
+  it('N3 = 180', () => {
+    expect(precioNivel({ nivel: 3, horasAdicionales: 0 })).toBe(180)
   })
 
-  it('N4 = 550 base, +100 por hora adicional', () => {
-    expect(precioNivel({ nivel: 4, horasAdicionales: 0 })).toBe(550)
-    expect(precioNivel({ nivel: 4, horasAdicionales: 2 })).toBe(750)
+  it('N4 = 280', () => {
+    expect(precioNivel({ nivel: 4, horasAdicionales: 0 })).toBe(280)
+  })
+
+  it('N5 = 380', () => {
+    expect(precioNivel({ nivel: 5, horasAdicionales: 0 })).toBe(380)
+  })
+
+  it('N6 = 430 base, +100 por hora por encima de 4,5 h', () => {
+    expect(precioNivel({ nivel: 6, horasAdicionales: 0 })).toBe(430)
+    expect(precioNivel({ nivel: 6, horasAdicionales: 2 })).toBe(630)
+  })
+})
+
+describe('normalizarTamano', () => {
+  it('mapea valores antiguos a los nuevos', () => {
+    expect(normalizarTamano('pequeno')).toBe('s')
+    expect(normalizarTamano('mediano')).toBe('m')
+    expect(normalizarTamano('grande')).toBe('l')
+    expect(normalizarTamano('muy_grande')).toBe('xl')
+  })
+  it('mantiene los nuevos y cae a xs si no reconoce', () => {
+    expect(normalizarTamano('xxl')).toBe('xxl')
+    expect(normalizarTamano(null)).toBe('xs')
+    expect(normalizarTamano('desconocido')).toBe('xs')
+  })
+})
+
+describe('etiquetaTamano', () => {
+  it('devuelve la etiqueta corta', () => {
+    expect(etiquetaTamano('xs')).toBe('XS')
+    expect(etiquetaTamano('xxl')).toBe('XXL')
+    expect(etiquetaTamano('pequeno')).toBe('S')
   })
 })
 

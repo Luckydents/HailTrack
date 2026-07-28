@@ -18,7 +18,7 @@ export function SelectorColaboradora({
   valor,
   onCambiar,
   rolFiltro,
-  etiqueta = 'Empresa colaboradora (opcional)',
+  etiqueta = 'Empresa colaboradora',
   vacio = 'Sin empresa colaboradora',
 }: Props) {
   const [colaboradoras, setColaboradoras] = useState<ColaboracionConContraparte[]>([])

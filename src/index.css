@@ -922,6 +922,17 @@ input[type='file'] {
   grid-column: span 2;
 }
 
+/* Títulos de los selectores de colaborador/técnico en una sola línea. */
+.campo-colaboradora {
+  white-space: nowrap;
+}
+
+/* "Precio por hora (€)" en una sola línea (necesita algo más de ancho). */
+.grid-cabecera > .campo-precio-hora {
+  grid-column: span 2;
+  white-space: nowrap;
+}
+
 @media (max-width: 480px) {
   .grid-campos {
     grid-template-columns: repeat(2, 1fr);
@@ -1623,6 +1634,49 @@ a.tarjeta-presupuesto:hover {
   background: var(--campo-bg-hover);
 }
 
+/* ------------------------------------------------ Vista coche / conmutador */
+
+/* Control segmentado para alternar vista coche / lista. */
+.conmutador-vista {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  margin-bottom: 18px;
+  border: 1px solid var(--border-suave);
+  border-radius: 999px;
+  background: var(--campo-bg);
+}
+.conmutador-vista button {
+  border: none;
+  border-radius: 999px;
+  padding: 7px 18px;
+  background: transparent;
+  color: var(--text-suave);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+.conmutador-vista button:hover {
+  color: var(--text);
+}
+.conmutador-vista button.activo {
+  background: var(--accent-bg);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent-border);
+}
+
+/* El esquema del coche (SVG) en el paso 2 reutiliza los estilos .esquema-coche.
+   Un poco de aire alrededor cuando se usa como selector de piezas. */
+.paso-esquema-coche {
+  display: flex;
+  justify-content: center;
+  margin: 4px 0 8px;
+}
+.paso-esquema-coche .esquema-coche {
+  cursor: default;
+}
+
 /* --------------------------------------------------------------- Fotos y PDF */
 
 .fotos-coche {
@@ -2187,6 +2241,11 @@ a.tarjeta-presupuesto:hover {
   max-width: 480px;
   box-shadow: var(--sombra-md), inset 0 1px 0 rgba(255, 255, 255, 0.5);
   animation: modal-entrada var(--dur) var(--ease);
+}
+
+/* Variante ancha: formularios con muchos campos o etiquetas largas (golpes). */
+.modal-caja--ancho {
+  max-width: 720px;
 }
 
 :root[data-tema='oscuro'] .modal-caja {
@@ -2941,6 +3000,14 @@ body.hud .boton-icono-usuario {
 .esquema-coche .pieza-indicador:hover {
   transform: scale(1.18);
 }
+/* Líneas conectoras: claras sobre el tema oscuro, grises sobre el claro (si no,
+   al ser blancas no se ven). */
+.esquema-linea {
+  stroke: rgba(255, 255, 255, 0.3);
+}
+:root[data-tema='claro'] .esquema-linea {
+  stroke: rgba(0, 0, 0, 0.32);
+}
 .esquema-leyenda {
   display: flex;
   flex-wrap: wrap;
@@ -3170,9 +3237,9 @@ body.hud .boton-icono-usuario {
   left: 0;
   width: 100%;
   min-width: max-content;
-  max-width: min(22rem, 90vw);
+  max-width: min(32rem, 92vw);
   max-height: 280px;
-  overflow-y: auto;
+  overflow: auto;
   margin: 0;
   padding: 4px;
   list-style: none;

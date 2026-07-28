@@ -8,7 +8,7 @@ import { GRUPOS_PANELES, PANELES_CON_ID } from '../lib/paneles'
 import { ModalDanosPanel, subtotalCambioPieza, type DanosPanel } from './ModalDanosPanel'
 import { ModalGolpesColisiones, subtotalGolpe, type Golpe, type PiezaGolpes } from './ModalGolpesColisiones'
 import { PanelServicios, subtotalServicio, type LineaServicio } from './PanelServicios'
-import { type ExtrasGolpe } from '../lib/precioGolpes'
+import { normalizarTamano, type ExtrasGolpe } from '../lib/precioGolpes'
 import { Modal } from './Modal'
 import {
   calcularSubtotalPanel,
@@ -47,7 +47,7 @@ function lineaADano(l: PresupuestoLinea): DanosPanel {
 function lineaAGolpe(l: PresupuestoLinea): Golpe {
   const golpe = {
     id: uuid(),
-    tamano: (l.tamano ?? 'pequeno') as Golpe['tamano'],
+    tamano: normalizarTamano(l.tamano),
     // Compatibilidad con líneas antiguas sin intensidad: se deriva del booleano clavado.
     intensidad: (l.intensidad ?? (l.clavado ? 'clavado' : 'normal')) as Golpe['intensidad'],
     desmontaje: (l.desmontaje ?? 'ninguno') as Golpe['desmontaje'],

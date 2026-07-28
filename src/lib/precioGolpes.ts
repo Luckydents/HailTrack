@@ -1,16 +1,56 @@
-// Motor de precios para presupuestos de "Golpes y colisiones" (niveles 1-4).
+// Motor de precios para presupuestos de "Golpes y colisiones" (niveles 1-6).
 // Reglas y precios: docs/superpowers/specs/2026-07-15-presupuesto-golpes-colisiones-design.md
 // y el documento "2. Tarifas.docx". Funciones puras, sin React ni base de datos.
 
-export type TamanoGolpe = 'pequeno' | 'mediano' | 'grande' | 'muy_grande'
+export type TamanoGolpe = 'xs' | 's' | 'm' | 'l' | 'xl' | 'xxl'
 export type Acceso = 'buen_acceso' | 'panelado_interior' | 'complejo'
-export type Nivel = 1 | 2 | 3 | 4
+export type Nivel = 1 | 2 | 3 | 4 | 5 | 6
 
 const NIVEL_BASE: Record<TamanoGolpe, Nivel> = {
-  pequeno: 1,
-  mediano: 2,
-  grande: 3,
-  muy_grande: 4,
+  xs: 1,
+  s: 2,
+  m: 3,
+  l: 4,
+  xl: 5,
+  xxl: 6,
+}
+
+// Catálogo de tamaños de golpe: etiqueta corta (XS…XXL) + descripción (medidas y
+// tiempo). Fuente única para el desplegable del modal y el PDF. El nivel al que
+// pertenece cada tamaño lo da NIVEL_BASE (XS→N1 … XXL→N6).
+export const TAMANOS_GOLPE: { valor: TamanoGolpe; corta: string; descripcion: string }[] = [
+  { valor: 'xs', corta: 'XS', descripcion: 'hasta 3 cm de diámetro / 5 cm lineales · hasta 45 min' },
+  { valor: 's', corta: 'S', descripcion: 'hasta 5 cm de diámetro / 10 cm lineales · hasta 1 h' },
+  { valor: 'm', corta: 'M', descripcion: 'hasta 15 cm de diámetro / 25 cm lineales · hasta 2 h' },
+  { valor: 'l', corta: 'L', descripcion: 'hasta 20 cm de diámetro / 45 cm lineales · hasta 3 h' },
+  { valor: 'xl', corta: 'XL', descripcion: 'hasta 30 cm de diámetro / 60 cm lineales · 4 h' },
+  {
+    valor: 'xxl',
+    corta: 'XXL',
+    descripcion: 'más de 30 cm de diámetro / 60 cm lineales · más de 4,5 h',
+  },
+]
+
+// Tamaños del modelo antiguo (4 niveles) mapeados a los nuevos, para que líneas
+// ya guardadas sigan resolviendo a un tamaño válido.
+const LEGACY_TAMANO: Record<string, TamanoGolpe> = {
+  pequeno: 's',
+  mediano: 'm',
+  grande: 'l',
+  muy_grande: 'xl',
+}
+
+// Normaliza el valor guardado (nuevo o antiguo) a un TamanoGolpe válido.
+export function normalizarTamano(t: string | null | undefined): TamanoGolpe {
+  if (!t) return 'xs'
+  if (LEGACY_TAMANO[t]) return LEGACY_TAMANO[t]
+  return TAMANOS_GOLPE.some((x) => x.valor === t) ? (t as TamanoGolpe) : 'xs'
+}
+
+// Etiqueta corta del tamaño (XS…XXL). Acepta valores antiguos.
+export function etiquetaTamano(t: string | null): string {
+  const n = normalizarTamano(t)
+  return TAMANOS_GOLPE.find((x) => x.valor === n)?.corta ?? ''
 }
 
 // Intensidad del golpe: reemplaza al antiguo "clavado" e integra la dificultad
@@ -48,15 +88,23 @@ export function calcularNivelSugerido(args: { tamano: TamanoGolpe }): Nivel {
 export function precioNivel(args: { nivel: Nivel; horasAdicionales: number }): number {
   switch (args.nivel) {
     case 1:
-      return 150
+      return 60
     case 2:
-      return 250
+      return 80
     case 3:
-      return 350
+      return 180
     case 4:
-      return 550 + 100 * Math.max(0, args.horasAdicionales)
+      return 280
+    case 5:
+      return 380
+    case 6:
+      // Único nivel con extra técnico "horas por encima de 4,5 h": +100 €/h.
+      return 430 + 100 * Math.max(0, args.horasAdicionales)
   }
 }
+
+// Nivel que activa el extra técnico de horas por encima de 4,5 h (solo XXL/N6).
+export const NIVEL_HORAS_EXTRA: Nivel = 6
 
 // ================================================================ Desmontajes
 // (documento "desmontajes.txt"). Importe por golpe según el esfuerzo real de

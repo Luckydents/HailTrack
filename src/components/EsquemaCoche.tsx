@@ -107,7 +107,14 @@ export function EsquemaCoche({ lineas, onSeleccionarPanel }: Props) {
             >
               <title>{editable ? `${titulo} · pulsa para editar` : titulo}</title>
               {p.ax != null && p.ay != null && (
-                <line x1={p.cx} y1={p.cy} x2={p.ax} y2={p.ay} stroke="rgba(255,255,255,0.30)" strokeWidth="1" />
+                <line
+                  className="esquema-linea"
+                  x1={p.cx}
+                  y1={p.cy}
+                  x2={p.ax}
+                  y2={p.ay}
+                  strokeWidth="1"
+                />
               )}
               <g className="pieza-indicador">
                 <circle

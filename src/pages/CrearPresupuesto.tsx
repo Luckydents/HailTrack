@@ -40,6 +40,7 @@ import {
   type FilaMatriz,
 } from '../lib/precioMatriz'
 import { GRUPOS_PANELES, PANELES_CON_ID } from '../lib/paneles'
+import { EsquemaCoche } from '../components/EsquemaCoche'
 import { etiquetaIntensidad, etiquetaDesmontaje } from '../lib/precioGolpes'
 import { snapshotDeEntidad, snapshotDeColaboradora, entidadDesdeSnapshot } from '../lib/snapshotPrueba'
 
@@ -109,6 +110,16 @@ export function CrearPresupuesto() {
   const [pdfUrl, setPdfUrl] = useState<string | null>(null)
   const [pdfArchivo, setPdfArchivo] = useState<File | null>(null)
   const [confirmandoCancelar, setConfirmandoCancelar] = useState(false)
+  // Vista del paso 2: 'coche' (esquema interactivo) o 'lista' (grupos clásicos).
+  // Se recuerda la última elección del usuario.
+  const [modoVista, setModoVista] = useState<'coche' | 'lista'>(() => {
+    const guardado = localStorage.getItem('crearPresupuesto:modoVista')
+    return guardado === 'lista' ? 'lista' : 'coche'
+  })
+  function cambiarModoVista(modo: 'coche' | 'lista') {
+    setModoVista(modo)
+    localStorage.setItem('crearPresupuesto:modoVista', modo)
+  }
 
   // Una vez guardado no hay nada que perder: se sale directo. Antes de guardar,
   // se avisa de que se perdería el presupuesto en curso.
@@ -294,6 +305,141 @@ export function CrearPresupuesto() {
       delete s[id]
       return s
     })
+  }
+
+  // Contenido interno del botón de un panel: nombre + resumen (golpes/importe).
+  // Igual en la vista de lista y en el esquema del coche.
+  function contenidoBoton(id: string, nombre: string) {
+    const d = danos[id]
+    const g = golpes[id]
+    return (
+      <>
+        <span>{nombre}</span>
+        {esGranizo && d && (
+          <span className="nota-campo">
+            {d.esCambioPieza ? (
+              <>
+                Cambio de pieza ·{' '}
+                {formatearEuros(subtotalCambioPieza(d.piezaCoste, d.piezaComisionPct))}
+              </>
+            ) : (
+              <>
+                {totalGolpes(d)} golpes ·{' '}
+                {formatearEuros(
+                  calcularSubtotalPanel(
+                    matriz,
+                    { s: d.golpesS, m: d.golpesM, l: d.golpesL, xl: d.golpesXl },
+                    { aluminum: d.aluminum, pushToPaint: d.pushToPaint, pegamento: d.pegamento },
+                    factoresValor,
+                    tarifaHora
+                  )
+                )}
+              </>
+            )}
+          </span>
+        )}
+        {!esGranizo && g && (
+          <span className="nota-campo">
+            {g.golpes.length} {g.golpes.length === 1 ? 'golpe' : 'golpes'} ·{' '}
+            {formatearEuros(g.subtotal)}
+          </span>
+        )}
+      </>
+    )
+  }
+
+  // Celda de un panel fijo del coche (frontal, laterales…).
+  function renderCeldaPanel(id: string, nombre: string) {
+    const activo = esGranizo ? !!danos[id] : !!golpes[id]
+    return (
+      <div key={id} className="panel-celda">
+        <button
+          type="button"
+          className={activo ? 'panel-boton activo' : 'panel-boton'}
+          onClick={() => setPanelAbierto(id)}
+        >
+          {contenidoBoton(id, nombre)}
+        </button>
+        {!esGranizo && golpes[id] && (
+          <button
+            type="button"
+            className="panel-quitar"
+            aria-label="Quitar pieza"
+            title="Quitar pieza"
+            onClick={() => quitarPieza(id)}
+          >
+            ×
+          </button>
+        )}
+      </div>
+    )
+  }
+
+  // Celda de un panel "Otro" (nombrado a mano); siempre se puede quitar.
+  function renderCeldaOtro(id: string) {
+    const activo = esGranizo ? !!danos[id] : !!golpes[id]
+    return (
+      <div key={id} className="panel-celda">
+        <button
+          type="button"
+          className={activo ? 'panel-boton activo' : 'panel-boton'}
+          onClick={() => setPanelAbierto(id)}
+        >
+          {contenidoBoton(id, nombreDelPanel(id) || 'Otro')}
+        </button>
+        <button
+          type="button"
+          className="panel-quitar"
+          aria-label="Quitar panel"
+          title="Quitar panel"
+          onClick={() => quitarOtroPanel(id)}
+        >
+          ×
+        </button>
+      </div>
+    )
+  }
+
+  // Convierte el estado del formulario (daños/golpes por panel) a "líneas" con lo
+  // justo que el esquema del coche necesita: panel, estado (ptp/rsv/cambio) e
+  // impactos. Así se reutiliza EsquemaCoche igual que en la ficha.
+  function lineasEsquema(): PresupuestoLinea[] {
+    const min = (extra: Partial<PresupuestoLinea>): PresupuestoLinea =>
+      ({ panel: '', golpes_s: 0, golpes_m: 0, golpes_l: 0, golpes_xl: 0, ...extra } as unknown as PresupuestoLinea)
+    const lineas: PresupuestoLinea[] = []
+    if (esGranizo) {
+      for (const [id, d] of Object.entries(danos)) {
+        lineas.push(
+          min({
+            panel: nombreDelPanel(id),
+            golpes_s: d.golpesS,
+            golpes_m: d.golpesM,
+            golpes_l: d.golpesL,
+            golpes_xl: d.golpesXl,
+            factor_push_to_paint: d.pushToPaint,
+            rsv: d.rsv,
+            es_cambio_pieza: d.esCambioPieza,
+          })
+        )
+      }
+    } else {
+      for (const [id, g] of Object.entries(golpes)) {
+        const panel = nombreDelPanel(id)
+        if (g.esCambioPieza) {
+          lineas.push(min({ panel, es_cambio_pieza: true }))
+          continue
+        }
+        for (const golpe of g.golpes) {
+          lineas.push(min({ panel, extra_ptp: golpe.extras.ptp, rsv: golpe.extras.rsv }))
+        }
+      }
+    }
+    return lineas
+  }
+
+  // Nombre de pieza del esquema del coche -> id interno (vista::nombre).
+  function idPorNombre(nombre: string): string | null {
+    return PANELES_CON_ID.find((p) => p.nombre === nombre)?.id ?? null
   }
 
   function guardarDano(datosDano: DanosPanel) {
@@ -553,7 +699,7 @@ export function CrearPresupuesto() {
     }
 
     setPresupuestoGuardado(presupuesto as Presupuesto)
-    setPaso(4)
+    navigate('/presupuestos')
   }
 
   async function handleExportarPdf() {
@@ -642,7 +788,7 @@ export function CrearPresupuesto() {
                   valor={tecnicoColaboradorId}
                   onCambiar={setTecnicoColaboradorId}
                   rolFiltro="tecnico"
-                  etiqueta="Técnico colaborador (opcional)"
+                  etiqueta="Técnico colaborador"
                   vacio="Sin técnico colaborador"
                 />
                 <SelectorColaboradora
@@ -652,7 +798,7 @@ export function CrearPresupuesto() {
                     if (!id) setSegundoTecnicoDesmontador(false)
                   }}
                   rolFiltro="tecnico"
-                  etiqueta="Segundo técnico colaborador (opcional)"
+                  etiqueta="Segundo técnico colaborador"
                   vacio="Sin segundo técnico"
                 />
                 {segundoTecnicoId && (
@@ -666,7 +812,7 @@ export function CrearPresupuesto() {
                   </label>
                 )}
                 {esGranizo && (
-                  <label>
+                  <label className="campo-precio-hora">
                     Precio por hora (€)
                     <input
                       type="number"
@@ -736,135 +882,63 @@ export function CrearPresupuesto() {
               onCambiarPrecioHoraExtra={setPrecioHoraExtra}
             />
           ) : (
-          <div className="grupos-paneles">
-            {GRUPOS_PANELES.map((grupo) => (
-              <div key={grupo.vista} className="grupo-paneles">
-                <h3>{grupo.vista}</h3>
-                <div className="grid-paneles">
-                  {grupo.paneles.map((nombre) => {
-                    const id = `${grupo.vista}::${nombre}`
-                    const d = danos[id]
-                    const g = golpes[id]
-                    const activo = esGranizo ? !!d : !!g
-                    return (
-                      <div key={id} className="panel-celda">
-                      <button
-                        type="button"
-                        className={activo ? 'panel-boton activo' : 'panel-boton'}
-                        onClick={() => setPanelAbierto(id)}
-                      >
-                        <span>{nombre}</span>
-                        {esGranizo && d && (
-                          <span className="nota-campo">
-                            {d.esCambioPieza ? (
-                              <>
-                                Cambio de pieza ·{' '}
-                                {formatearEuros(subtotalCambioPieza(d.piezaCoste, d.piezaComisionPct))}
-                              </>
-                            ) : (
-                              <>
-                                {totalGolpes(d)} golpes ·{' '}
-                                {formatearEuros(
-                                  calcularSubtotalPanel(
-                                    matriz,
-                                    { s: d.golpesS, m: d.golpesM, l: d.golpesL, xl: d.golpesXl },
-                                    { aluminum: d.aluminum, pushToPaint: d.pushToPaint, pegamento: d.pegamento },
-                                    factoresValor,
-                                    tarifaHora
-                                  )
-                                )}
-                              </>
-                            )}
-                          </span>
-                        )}
-                        {!esGranizo && g && (
-                          <span className="nota-campo">
-                            {g.golpes.length} {g.golpes.length === 1 ? 'golpe' : 'golpes'} ·{' '}
-                            {formatearEuros(g.subtotal)}
-                          </span>
-                        )}
-                      </button>
-                      {!esGranizo && g && (
-                        <button
-                          type="button"
-                          className="panel-quitar"
-                          aria-label="Quitar pieza"
-                          title="Quitar pieza"
-                          onClick={() => quitarPieza(id)}
-                        >
-                          ×
-                        </button>
-                      )}
-                      </div>
-                    )
-                  })}
-                </div>
-              </div>
-            ))}
+          <>
+            <div className="conmutador-vista" role="tablist" aria-label="Modo de vista">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={modoVista === 'coche'}
+                className={modoVista === 'coche' ? 'activo' : ''}
+                onClick={() => cambiarModoVista('coche')}
+              >
+                Vista coche
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={modoVista === 'lista'}
+                className={modoVista === 'lista' ? 'activo' : ''}
+                onClick={() => cambiarModoVista('lista')}
+              >
+                Lista
+              </button>
+            </div>
 
-            <div className="grupo-paneles">
+            {modoVista === 'coche' ? (
+              <div className="paso-esquema-coche">
+                <EsquemaCoche
+                  lineas={lineasEsquema()}
+                  onSeleccionarPanel={(nombre) => {
+                    const id = idPorNombre(nombre)
+                    if (id) setPanelAbierto(id)
+                  }}
+                />
+              </div>
+            ) : (
+              <div className="grupos-paneles">
+                {GRUPOS_PANELES.map((grupo) => (
+                  <div key={grupo.vista} className="grupo-paneles">
+                    <h3>{grupo.vista}</h3>
+                    <div className="grid-paneles">
+                      {grupo.paneles.map((nombre) =>
+                        renderCeldaPanel(`${grupo.vista}::${nombre}`, nombre)
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="grupo-paneles grupo-otros">
               <h3>Otros</h3>
               <div className="grid-paneles">
-                {otrosIds.map((id) => {
-                  const d = danos[id]
-                  const g = golpes[id]
-                  const activo = esGranizo ? !!d : !!g
-                  return (
-                    <div key={id} className="panel-celda">
-                      <button
-                        type="button"
-                        className={activo ? 'panel-boton activo' : 'panel-boton'}
-                        onClick={() => setPanelAbierto(id)}
-                      >
-                        <span>{nombreDelPanel(id) || 'Otro'}</span>
-                        {esGranizo && d && (
-                          <span className="nota-campo">
-                            {d.esCambioPieza ? (
-                              <>
-                                Cambio de pieza ·{' '}
-                                {formatearEuros(subtotalCambioPieza(d.piezaCoste, d.piezaComisionPct))}
-                              </>
-                            ) : (
-                              <>
-                                {totalGolpes(d)} golpes ·{' '}
-                                {formatearEuros(
-                                  calcularSubtotalPanel(
-                                    matriz,
-                                    { s: d.golpesS, m: d.golpesM, l: d.golpesL, xl: d.golpesXl },
-                                    { aluminum: d.aluminum, pushToPaint: d.pushToPaint, pegamento: d.pegamento },
-                                    factoresValor,
-                                    tarifaHora
-                                  )
-                                )}
-                              </>
-                            )}
-                          </span>
-                        )}
-                        {!esGranizo && g && (
-                          <span className="nota-campo">
-                            {g.golpes.length} {g.golpes.length === 1 ? 'golpe' : 'golpes'} ·{' '}
-                            {formatearEuros(g.subtotal)}
-                          </span>
-                        )}
-                      </button>
-                      <button
-                        type="button"
-                        className="panel-quitar"
-                        aria-label="Quitar panel"
-                        title="Quitar panel"
-                        onClick={() => quitarOtroPanel(id)}
-                      >
-                        ×
-                      </button>
-                    </div>
-                  )
-                })}
+                {otrosIds.map((id) => renderCeldaOtro(id))}
                 <button type="button" className="panel-boton" onClick={anadirOtroPanel}>
                   <span>+ Otro panel</span>
                 </button>
               </div>
             </div>
-          </div>
+          </>
           )}
 
           <p className="nota-campo">

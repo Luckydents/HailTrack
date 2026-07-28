@@ -6,7 +6,12 @@
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import { formatearEuros } from './calculo'
-import { etiquetaDesmontaje, precioDesmontaje, type DesmontajeNivel } from './precioGolpes'
+import {
+  etiquetaDesmontaje,
+  precioDesmontaje,
+  etiquetaTamano,
+  type DesmontajeNivel,
+} from './precioGolpes'
 import { dataUrlDeRuta, reducirADataUrl } from './imagenes'
 import { direccionDeEntidad, direccionDePerfil } from './direccion'
 import {
@@ -212,21 +217,6 @@ function dibujarEsquemaCoche(
 
   doc.setTextColor(TEXTO[0], TEXTO[1], TEXTO[2])
   return yLeg + 4.5 + 3
-}
-
-function etiquetaTamano(tamano: string | null): string {
-  switch (tamano) {
-    case 'pequeno':
-      return 'Pequeño'
-    case 'mediano':
-      return 'Mediano'
-    case 'grande':
-      return 'Grande'
-    case 'muy_grande':
-      return 'Muy grande'
-    default:
-      return ''
-  }
 }
 
 type DatosVehiculo = Pick<Vehiculo, 'marca' | 'modelo' | 'matricula' | 'color'>
