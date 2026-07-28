@@ -95,7 +95,9 @@ export function Login() {
       >
         <div className="login-marca">
           <img src="/favicon.svg" alt="" className="login-marca-icono" />
-          <h1 className="login-logo">PDRTrack</h1>
+          <h1 className="login-logo logo-marca">
+            <b>PDR</b>Track
+          </h1>
         </div>
 
         {mensajeExito && <p className="nota-campo">{mensajeExito}</p>}

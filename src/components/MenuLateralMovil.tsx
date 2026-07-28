@@ -47,7 +47,9 @@ export function MenuLateralMovil() {
         onClick={() => setAbierto(true)}
         aria-label="Abrir menú"
       >
-        <span className="disparador-texto">PDRTrack</span>
+        <span className="disparador-texto logo-marca">
+          <b>PDR</b>Track
+        </span>
       </button>
 
       {abierto &&
