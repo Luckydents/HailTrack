@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Desplegable } from './Desplegable'
 import { supabase } from '../lib/supabaseClient'
 import { uuid } from '../lib/uuid'
@@ -182,6 +182,7 @@ export function EditarPresupuestoModal({
   // presupuesto viejo debe seguir cuadrando con la tarifa a la que se hizo.
   const [tarifaHora, setTarifaHora] = useState(presupuesto.tarifa_hora)
   const [guardando, setGuardando] = useState(false)
+  const guardandoRef = useRef(false)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -319,8 +320,21 @@ export function EditarPresupuestoModal({
     setPanelAbierto(null)
   }
 
+  // Candado síncrono contra el doble clic: `guardando` es estado y no frena dos
+  // clics en el mismo tick.
   async function handleGuardar() {
+    if (guardandoRef.current) return
+    guardandoRef.current = true
     setGuardando(true)
+    try {
+      await guardarCambios()
+    } finally {
+      guardandoRef.current = false
+      setGuardando(false)
+    }
+  }
+
+  async function guardarCambios() {
     setError(null)
 
     const filas: Record<string, unknown>[] = esOtrosServicios
@@ -397,7 +411,6 @@ export function EditarPresupuestoModal({
     if (filas.length > 0) {
       const { error: errorInsert } = await supabase.from('presupuesto_lineas').insert(filas)
       if (errorInsert) {
-        setGuardando(false)
         setError('No se pudieron guardar los daños (no se ha borrado nada): ' + errorInsert.message)
         return
       }
@@ -427,8 +440,6 @@ export function EditarPresupuestoModal({
         pdf_path: null,
       })
       .eq('id', presupuesto.id)
-
-    setGuardando(false)
 
     if (errorUpdate) {
       setError('Los daños se guardaron, pero no se pudo actualizar el total: ' + errorUpdate.message)

@@ -5,11 +5,12 @@ import type { DatosFiscales, EntidadFormulario } from '../lib/tipos'
 interface Props {
   datos: EntidadFormulario
   actualizar: <K extends keyof EntidadFormulario>(campo: K, valor: EntidadFormulario[K]) => void
-  // En clientes se muestra el reparto de comisión (empresa/cliente/técnico).
-  mostrarRepartoComision?: boolean
+  // Qué parte del reparto es "la de esta ficha": se destaca para dejar claro qué
+  // porcentaje cobra el cliente en su ficha y la empresa en la suya.
+  parteDestacada?: 'cliente' | 'empresa'
 }
 
-export function CamposEntidad({ datos, actualizar, mostrarRepartoComision = false }: Props) {
+export function CamposEntidad({ datos, actualizar, parteDestacada = 'cliente' }: Props) {
   function actualizarDatoFiscal(campo: keyof DatosFiscales, valor: string) {
     actualizar('datos_fiscales', { ...datos.datos_fiscales, [campo]: valor })
   }
@@ -18,6 +19,10 @@ export function CamposEntidad({ datos, actualizar, mostrarRepartoComision = fals
     (datos.comision_empresa_pct ?? 0) +
     (datos.comision_cliente_pct ?? 0) +
     (datos.comision_tecnico_pct ?? 0)
+
+  // La clase marca el campo propio de la ficha en la que estamos.
+  const clasePropia = (parte: 'cliente' | 'empresa' | 'tecnico') =>
+    parte === parteDestacada ? 'campo-destacado' : undefined
 
   return (
     <>
@@ -30,66 +35,55 @@ export function CamposEntidad({ datos, actualizar, mostrarRepartoComision = fals
           autoFocus
         />
       </label>
-      <label>
-        Comisión (%)
-        <input
-          type="number"
-          step="1"
-          min={0}
-          value={datos.porcentaje}
-          onChange={(e) => actualizar('porcentaje', Number(e.target.value))}
-          onFocus={(e) => e.target.select()}
-          required
-        />
-      </label>
-      {mostrarRepartoComision && (
-        <fieldset className="reparto-comision">
-          <legend>Reparto de comisión (%)</legend>
-          <div className="grid-campos">
-            <label>
-              Empresa
-              <input
-                type="number"
-                step="1"
-                min={0}
-                max={100}
-                value={datos.comision_empresa_pct ?? 0}
-                onChange={(e) => actualizar('comision_empresa_pct', Number(e.target.value))}
-                onFocus={(e) => e.target.select()}
-              />
-            </label>
-            <label>
-              Cliente
-              <input
-                type="number"
-                step="1"
-                min={0}
-                max={100}
-                value={datos.comision_cliente_pct ?? 0}
-                onChange={(e) => actualizar('comision_cliente_pct', Number(e.target.value))}
-                onFocus={(e) => e.target.select()}
-              />
-            </label>
-            <label>
-              Técnico / colaboradora
-              <input
-                type="number"
-                step="1"
-                min={0}
-                max={100}
-                value={datos.comision_tecnico_pct ?? 0}
-                onChange={(e) => actualizar('comision_tecnico_pct', Number(e.target.value))}
-                onFocus={(e) => e.target.select()}
-              />
-            </label>
-          </div>
-          {sumaReparto !== 100 && (
-            <p className="mensaje-alerta">
-              Los tres porcentajes deben sumar 100 % (ahora suman {sumaReparto} %).
-            </p>
-          )}
-        </fieldset>
-      )}
+      {/* El reparto de comisión es el oficial: el campo suelto "Comisión (%)"
+          que había aquí se retiró. Estos porcentajes son los que se llevan al
+          presupuesto y a la ficha de reparación. */}
+      <fieldset className="reparto-comision">
+        <legend>Reparto de comisión (%)</legend>
+        <div className="grid-campos">
+          <label className={clasePropia('empresa')}>
+            Empresa
+            <input
+              type="number"
+              step="1"
+              min={0}
+              max={100}
+              value={datos.comision_empresa_pct ?? 0}
+              onChange={(e) => actualizar('comision_empresa_pct', Number(e.target.value))}
+              onFocus={(e) => e.target.select()}
+            />
+          </label>
+          <label className={clasePropia('cliente')}>
+            Cliente
+            <input
+              type="number"
+              step="1"
+              min={0}
+              max={100}
+              value={datos.comision_cliente_pct ?? 0}
+              onChange={(e) => actualizar('comision_cliente_pct', Number(e.target.value))}
+              onFocus={(e) => e.target.select()}
+            />
+          </label>
+          <label className={clasePropia('tecnico')}>
+            Técnico / colaboradora
+            <input
+              type="number"
+              step="1"
+              min={0}
+              max={100}
+              value={datos.comision_tecnico_pct ?? 0}
+              onChange={(e) => actualizar('comision_tecnico_pct', Number(e.target.value))}
+              onFocus={(e) => e.target.select()}
+            />
+          </label>
+        </div>
+        {sumaReparto !== 100 && (
+          <p className="mensaje-alerta">
+            Los tres porcentajes deben sumar 100 % (ahora suman {sumaReparto} %).
+          </p>
+        )}
+      </fieldset>
 
       <label>
         Nombre fiscal

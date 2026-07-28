@@ -69,14 +69,6 @@ export function CampoFotoLateral({ label, vehiculoId, presupuestoId, categoria, 
     }
   }
 
-  async function eliminar() {
-    if (!adjunto) return
-    await supabase.from('adjuntos').delete().eq('id', adjunto.id)
-    if (adjunto.archivo_url) await borrarArchivo(adjunto.archivo_url)
-    setAdjunto(null)
-    setUrl(null)
-  }
-
   return (
     <div className="campo-foto">
       <span className="etiqueta-campo-foto">{label}</span>
@@ -88,11 +80,8 @@ export function CampoFotoLateral({ label, vehiculoId, presupuestoId, categoria, 
         previewUrl={url}
       />
 
-      {!soloLectura && adjunto && (
-        <button type="button" className="boton-enlace" onClick={eliminar}>
-          Eliminar
-        </button>
-      )}
+      {/* Sin botón Eliminar a propósito: las fotos del coche son prueba del
+          trabajo. Se sustituyen subiendo otra encima, no se borran. */}
 
       {subiendo && <span className="nota-campo">Subiendo...</span>}
       {error && <p className="mensaje-error">{error}</p>}

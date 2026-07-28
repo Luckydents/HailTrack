@@ -104,23 +104,27 @@ async function construir(
   const logo = await dataUrlDeRuta(perfil?.logo_url ?? null, 400, 'image/png')
   if (logo) {
     try {
-      doc.addImage(logo, MARGEN, y - 6, 26, 26)
+      // 13 mm: la mitad del tamaño anterior.
+      doc.addImage(logo, MARGEN, y - 6, 13, 13)
     } catch {
       // Formato no soportado por jsPDF: se omite el logo, el resto sigue igual.
     }
-    y += 24
+    y += 12
   }
 
+  // Número y fecha, los dos alineados a la derecha.
   doc.setTextColor(ACENTO[0], ACENTO[1], ACENTO[2])
   doc.setFontSize(18)
   doc.setFont('helvetica', 'bold')
-  doc.text(`Factura ${factura.numero}`, MARGEN, y)
+  doc.text(`Factura ${factura.numero}`, 210 - MARGEN, y, { align: 'right' })
   doc.setFont('helvetica', 'normal')
 
   doc.setFontSize(10)
   doc.setTextColor(TEXTO[0], TEXTO[1], TEXTO[2])
-  doc.text(new Date(factura.fecha).toLocaleDateString('es-ES'), 210 - MARGEN, y, { align: 'right' })
-  y += 12
+  doc.text(new Date(factura.fecha).toLocaleDateString('es-ES'), 210 - MARGEN, y + 6, {
+    align: 'right',
+  })
+  y += 16
 
   // Dos bloques diferenciados: quién emite y quién recibe. Las facturas viejas
   // (sin snapshot) se reconstruyen del perfil y del nombre guardado.

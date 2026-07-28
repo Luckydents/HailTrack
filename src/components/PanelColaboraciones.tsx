@@ -187,6 +187,31 @@ export function PanelColaboraciones({
     await cargar()
   }
 
+  // Reparto de comisión pactado con este colaborador. Se guarda al salir del
+  // campo (no en cada tecla) para no lanzar una RPC por pulsación.
+  async function guardarReparto(reparto: {
+    tecnico: number
+    empresa: number
+    taller: number
+  }) {
+    if (!configurando) return
+    setProcesandoId(configurando.id)
+    await supabase.rpc('colaboracion_set_reparto_comision', {
+      p_colaboracion_id: configurando.id,
+      p_tecnico: reparto.tecnico,
+      p_empresa: reparto.empresa,
+      p_taller: reparto.taller,
+    })
+    setProcesandoId(null)
+    await cargar()
+  }
+
+  function cambiarReparto(campo: 'tecnico' | 'empresa' | 'taller', valor: number) {
+    setConfigurando((prev) =>
+      prev ? { ...prev, [`comision_${campo}_pct`]: valor } : prev
+    )
+  }
+
   async function toggleCliente(clienteId: string, asignar: boolean) {
     if (!configurando) return
     if (asignar) {
@@ -453,6 +478,88 @@ export function PanelColaboraciones({
               />
               Puede editar mis presupuestos asignados
             </label>
+          </fieldset>
+
+          <fieldset className="reparto-comision">
+            <legend>Reparto de comisión (%)</legend>
+            <p className="nota-campo">
+              Lo pactado con este colaborador. Se usa por defecto en sus presupuestos, salvo que el
+              cliente tenga su propio reparto.
+            </p>
+            <div className="grid-campos">
+              <label className={rolContraparte === 'tecnico' ? 'campo-destacado' : undefined}>
+                Técnico
+                <input
+                  type="number"
+                  step="1"
+                  min={0}
+                  max={100}
+                  disabled={procesandoId === configurando.id}
+                  value={configurando.comision_tecnico_pct ?? 0}
+                  onChange={(e) => cambiarReparto('tecnico', Number(e.target.value))}
+                  onFocus={(e) => e.target.select()}
+                  onBlur={() =>
+                    guardarReparto({
+                      tecnico: configurando.comision_tecnico_pct ?? 0,
+                      empresa: configurando.comision_empresa_pct ?? 0,
+                      taller: configurando.comision_taller_pct ?? 0,
+                    })
+                  }
+                />
+              </label>
+              <label className={rolContraparte === 'empresa' ? 'campo-destacado' : undefined}>
+                Empresa
+                <input
+                  type="number"
+                  step="1"
+                  min={0}
+                  max={100}
+                  disabled={procesandoId === configurando.id}
+                  value={configurando.comision_empresa_pct ?? 0}
+                  onChange={(e) => cambiarReparto('empresa', Number(e.target.value))}
+                  onFocus={(e) => e.target.select()}
+                  onBlur={() =>
+                    guardarReparto({
+                      tecnico: configurando.comision_tecnico_pct ?? 0,
+                      empresa: configurando.comision_empresa_pct ?? 0,
+                      taller: configurando.comision_taller_pct ?? 0,
+                    })
+                  }
+                />
+              </label>
+              <label>
+                Taller (cliente)
+                <input
+                  type="number"
+                  step="1"
+                  min={0}
+                  max={100}
+                  disabled={procesandoId === configurando.id}
+                  value={configurando.comision_taller_pct ?? 0}
+                  onChange={(e) => cambiarReparto('taller', Number(e.target.value))}
+                  onFocus={(e) => e.target.select()}
+                  onBlur={() =>
+                    guardarReparto({
+                      tecnico: configurando.comision_tecnico_pct ?? 0,
+                      empresa: configurando.comision_empresa_pct ?? 0,
+                      taller: configurando.comision_taller_pct ?? 0,
+                    })
+                  }
+                />
+              </label>
+            </div>
+            {(configurando.comision_tecnico_pct ?? 0) +
+              (configurando.comision_empresa_pct ?? 0) +
+              (configurando.comision_taller_pct ?? 0) !==
+              100 && (
+              <p className="mensaje-alerta">
+                Los tres porcentajes deben sumar 100 % (ahora suman{' '}
+                {(configurando.comision_tecnico_pct ?? 0) +
+                  (configurando.comision_empresa_pct ?? 0) +
+                  (configurando.comision_taller_pct ?? 0)}{' '}
+                %).
+              </p>
+            )}
           </fieldset>
 
           <fieldset>

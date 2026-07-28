@@ -107,16 +107,22 @@ export function SelectorEmpresaOColaboradora({
           valor={valorActual}
           onCambiar={manejarCambio}
           placeholder="Sin empresa"
-          opciones={[
-            { valor: '', etiqueta: 'Sin empresa' },
-            ...empresas.map((ent) => ({
-              valor: `${PREFIJO_CATALOGO}${ent.id}`,
-              etiqueta: ent.nombre_comercial,
-            })),
-            ...colaboradoras.map((c) => ({
-              valor: `${PREFIJO_COLABORADORA}${c.contraparte_id}`,
-              etiqueta: `${c.contraparte_nombre || c.contraparte_email} (colaboradora)`,
-            })),
+          grupos={[
+            { titulo: '', opciones: [{ valor: '', etiqueta: 'Sin empresa' }] },
+            {
+              titulo: 'Empresas colaboradoras',
+              opciones: colaboradoras.map((c) => ({
+                valor: `${PREFIJO_COLABORADORA}${c.contraparte_id}`,
+                etiqueta: c.contraparte_nombre || c.contraparte_email,
+              })),
+            },
+            {
+              titulo: 'Empresas del catálogo',
+              opciones: empresas.map((ent) => ({
+                valor: `${PREFIJO_CATALOGO}${ent.id}`,
+                etiqueta: ent.nombre_comercial,
+              })),
+            },
           ]}
         />
       </label>

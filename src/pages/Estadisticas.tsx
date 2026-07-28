@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
-import { formatearEuros } from '../lib/calculo'
+import { formatearEuros, parteDeRol } from '../lib/calculo'
 import {
   calcularEstadisticas,
   calcularEstadisticasPorEmpresa,
@@ -9,6 +9,7 @@ import {
 } from '../lib/estadisticas'
 import { aplanar } from '../lib/tipos'
 import type { ReparacionConVehiculo, Entidad, ColaboracionConContraparte } from '../lib/tipos'
+import { useAuth } from '../contexts/AuthContext'
 
 function formatearDias(valor: number | null): string {
   if (valor == null) return '—'
@@ -16,6 +17,9 @@ function formatearDias(valor: number | null): string {
 }
 
 export function Estadisticas() {
+  const { profile } = useAuth()
+  // Cada parte ve su facturación: la comisión que le toca del reparto.
+  const parteReparto = parteDeRol(profile?.rol)
   const [datos, setDatos] = useState<EstadisticasDatos | null>(null)
   const [porEmpresa, setPorEmpresa] = useState<EstadisticaEmpresa[]>([])
   const [cargando, setCargando] = useState(true)
@@ -66,11 +70,13 @@ export function Estadisticas() {
         return t ? { ...c, precio_total: t.total_facturar, precio_desmontaje: t.total_desmontaje } : c
       })
 
-      setDatos(calcularEstadisticas(cochesConPrecio))
-      setPorEmpresa(calcularEstadisticasPorEmpresa(cochesConPrecio, empresas, nombresColaboradoras))
+      setDatos(calcularEstadisticas(cochesConPrecio, parteReparto))
+      setPorEmpresa(
+        calcularEstadisticasPorEmpresa(cochesConPrecio, empresas, nombresColaboradoras, parteReparto)
+      )
       setCargando(false)
     })
-  }, [])
+  }, [parteReparto])
 
   return (
     <div className="pantalla">

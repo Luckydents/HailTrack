@@ -17,6 +17,7 @@ import { separarVehiculo } from '../lib/fichaReparacion'
 import { CamposDatosVehiculo } from '../components/CamposDatosVehiculo'
 import { CampoFotoLateral } from '../components/CampoFotoLateral'
 import { SelectorColaboradora } from '../components/SelectorColaboradora'
+import { SelectorEmpresaOColaboradora } from '../components/SelectorEmpresaOColaboradora'
 import { EditarPresupuestoModal } from '../components/EditarPresupuestoModal'
 import { PdfPreviewModal } from '../components/PdfPreviewModal'
 import { GaleriaAdjuntos } from '../components/GaleriaAdjuntos'
@@ -28,7 +29,7 @@ import { borrarPresupuesto } from '../lib/borrarPresupuesto'
 import { Modal } from '../components/Modal'
 import { reparacionVacia, type ReparacionFormulario, type Entidad, type Presupuesto, type PresupuestoLinea, type Vehiculo } from '../lib/tipos'
 import { EsquemaCoche } from '../components/EsquemaCoche'
-import { etiquetaIntensidad, etiquetaDesmontaje } from '../lib/precioGolpes'
+import { etiquetaIntensidad, etiquetaDesmontaje, etiquetaTamano } from '../lib/precioGolpes'
 
 export function FichaPresupuesto() {
   const { id } = useParams()
@@ -39,7 +40,6 @@ export function FichaPresupuesto() {
   const [lineas, setLineas] = useState<PresupuestoLinea[]>([])
   const [datos, setDatos] = useState<ReparacionFormulario>(reparacionVacia())
   const [clienteEntidad, setClienteEntidad] = useState<Entidad | null>(null)
-  const [porcentajeManual, setPorcentajeManual] = useState(false)
   const [observaciones, setObservaciones] = useState('')
   const [comisiones, setComisiones] = useState<Reparto>({ tecnico: 0, empresa: 0, taller: 0 })
 
@@ -405,8 +405,6 @@ export function FichaPresupuesto() {
           actualizar={actualizar}
           vehiculoId={presupuesto.vehiculo_id}
           soloLectura={!puedoEditar}
-          porcentajeManual={porcentajeManual}
-          setPorcentajeManual={setPorcentajeManual}
           contexto="presupuesto"
           tipoTrabajoBloqueado
           extraDatosGenerales={
@@ -415,9 +413,11 @@ export function FichaPresupuesto() {
                 Nº presupuesto
                 <input value={presupuesto.num_presupuesto} disabled />
               </label>
-              <SelectorColaboradora
-                valor={presupuesto.empresa_colaboradora_id}
-                onCambiar={(colabId) =>
+              <SelectorEmpresaOColaboradora
+                empresaId={datos.empresa_id}
+                empresaColaboradoraId={presupuesto.empresa_colaboradora_id}
+                onCambiarEmpresa={(id) => actualizar('empresa_id', id)}
+                onCambiarColaboradora={(colabId) =>
                   setPresupuesto((prev) => (prev ? { ...prev, empresa_colaboradora_id: colabId } : prev))
                 }
               />
@@ -427,7 +427,7 @@ export function FichaPresupuesto() {
                   setPresupuesto((prev) => (prev ? { ...prev, tecnico_colaborador_id: id } : prev))
                 }
                 rolFiltro="tecnico"
-                etiqueta="Técnico colaborador (opcional)"
+                etiqueta="Técnico colaborador"
                 vacio="Sin técnico colaborador"
               />
               <SelectorColaboradora
@@ -444,7 +444,7 @@ export function FichaPresupuesto() {
                   )
                 }
                 rolFiltro="tecnico"
-                etiqueta="Segundo técnico colaborador (opcional)"
+                etiqueta="Segundo técnico colaborador"
                 vacio="Sin segundo técnico"
               />
               {presupuesto.segundo_tecnico_id && (
@@ -570,7 +570,7 @@ export function FichaPresupuesto() {
                       <tr key={l.id}>
                         <td>{l.panel}</td>
                         <td>{l.nivel != null ? `N${l.nivel}` : ''}</td>
-                        <td>{l.tamano ?? ''}</td>
+                        <td>{etiquetaTamano(l.tamano)}</td>
                         <td>{etiquetaIntensidad(l.intensidad)}</td>
                         <td>{etiquetaDesmontaje(l.desmontaje)}</td>
                         <td>{formatearEuros(l.subtotal_panel)}</td>

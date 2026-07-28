@@ -63,8 +63,7 @@ export function GestionEntidades({
 
   function abrirNuevo() {
     setEditandoId(null)
-    // Comisión por defecto: 0% para clientes, 50% para empresas (técnicos).
-    setDatos({ ...entidadVacia(), porcentaje: tabla === 'clientes' ? 0 : 50 })
+    setDatos(entidadVacia())
     setFormularioAbierto(true)
   }
 
@@ -163,7 +162,7 @@ export function GestionEntidades({
             <CamposEntidad
               datos={datos}
               actualizar={actualizar}
-              mostrarRepartoComision={tabla === 'clientes'}
+              parteDestacada={tabla === 'clientes' ? 'cliente' : 'empresa'}
             />
           </fieldset>
 
@@ -202,7 +201,8 @@ export function GestionEntidades({
                 <div className="fila-entidad-info">
                   <strong>{entidad.nombre_comercial}</strong>
                   <span className="nota-campo">
-                    {entidad.porcentaje}%{entidad.cif_nif ? ` · ${entidad.cif_nif}` : ''}
+                    {tabla === 'clientes' ? entidad.comision_cliente_pct : entidad.comision_empresa_pct}
+                    %{entidad.cif_nif ? ` · ${entidad.cif_nif}` : ''}
                   </span>
                 </div>
                 <div className="fila-entidad-acciones">

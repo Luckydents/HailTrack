@@ -229,7 +229,7 @@ button {
 
 /* Los hijos de un flex no se encogen por debajo de su contenido salvo que se
    les diga; sin esto, el texto largo empuja al precio fuera de la fila. */
-.fila-coche-principal > *,
+.fila-coche-pie > *,
 .fila-entidad > *,
 .adjunto > *,
 .cabecera-presupuesto > * {
@@ -1333,23 +1333,84 @@ a.fila-coche:hover {
   transform: translateY(-1px);
 }
 
-.fila-coche-principal {
-  display: flex;
-  justify-content: space-between;
+/* Fila 1 de la tarjeta: Marca · Modelo · Color · Matrícula en columnas de
+   igual ancho, para que se lean también en vertical entre tarjetas. */
+.fila-coche-datos {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
-  align-items: baseline;
+  align-items: start;
 }
 
-.fila-coche-principal span {
-  color: var(--text-muted);
+.dato-coche {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.dato-coche strong {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dato-etiqueta {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-suave);
+}
+
+/* Fila 2: estados a la izquierda, precio anclado a la derecha. */
+.fila-coche-pie {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-suave);
+}
+
+.fila-coche-pie > .fila-coche-estados {
+  flex: 1 1 auto;
+  align-items: center;
+}
+
+/* La fecha del trabajo abre la fila 2, antes de los estados. */
+.fila-coche-fecha {
+  flex: none;
   font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  white-space: nowrap;
 }
 
 /* El precio nunca se parte ni se encoge: es el ancla derecha de la fila. */
 .fila-coche-precio {
   flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0;
   text-align: right;
   white-space: nowrap;
+}
+
+.fila-coche-precio .nota-campo {
+  font-size: 10px;
+}
+
+@media (max-width: 640px) {
+  .fila-coche-datos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .fila-coche-precio strong {
@@ -3147,21 +3208,24 @@ body.hud .boton-icono-usuario {
   opacity: 0.6;
   cursor: default;
 }
-.selector-pais-lista {
+.selector-pais-panel {
   position: absolute;
   z-index: 40;
   top: calc(100% + 4px);
   left: 0;
-  min-width: 12rem;
+  min-width: 14rem;
+  background: var(--campo-bg);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: var(--radio-sm);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+}
+.selector-pais-lista {
   max-height: 260px;
   overflow-y: auto;
   margin: 0;
   padding: 4px;
   list-style: none;
-  background: var(--campo-bg);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: var(--radio-sm);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
 }
 .selector-pais-lista li {
   margin: 0;
@@ -3185,6 +3249,46 @@ body.hud .boton-icono-usuario {
 }
 .selector-pais-codigo {
   color: var(--text-suave);
+}
+
+/* Reparto de comisión: se resalta el campo que corresponde a la ficha abierta
+   (Cliente en la de un cliente, Empresa en la de una empresa, Técnico en la
+   configuración de un técnico colaborador). */
+.campo-destacado {
+  position: relative;
+  color: var(--accent);
+  font-weight: 600;
+}
+.campo-destacado > input,
+.formulario-ficha .campo-destacado > input {
+  border: 1.5px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--campo-bg));
+  color: var(--text);
+  font-weight: 600;
+}
+.campo-destacado::after {
+  content: 'esta ficha';
+  position: absolute;
+  top: 1px;
+  right: 0;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--accent);
+  opacity: 0.75;
+}
+
+/* Las fotos del coche viven fuera del fieldset deshabilitado (para que se
+   puedan seguir viendo), así que replican su misma separación vertical. */
+.bloque-fotos {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.formulario-ficha .bloque-fotos {
+  gap: 12px;
 }
 
 /* Desplegable a medida (reemplaza a <select> en toda la app). */
@@ -3267,6 +3371,76 @@ body.hud .boton-icono-usuario {
 .desplegable-lista button:hover,
 .desplegable-lista button.activo {
   background: rgba(255, 255, 255, 0.1);
+}
+
+/* Popup con buscador y/o grupos: el panel hace de contenedor flotante y la
+   lista pasa a ser el bloque desplazable de dentro. */
+.desplegable-panel {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 4px);
+  left: 0;
+  width: 100%;
+  min-width: max-content;
+  max-width: min(32rem, 92vw);
+  background: var(--menu-bg);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: var(--radio-sm);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+}
+.desplegable-panel .desplegable-lista {
+  position: static;
+  width: auto;
+  min-width: 0;
+  max-width: none;
+  background: none;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  max-height: 260px;
+}
+.desplegable-buscador {
+  padding: 6px 6px 0;
+}
+.desplegable-buscador input {
+  width: 100%;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--campo-bg);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 6px;
+  padding: 7px 10px;
+}
+.desplegable-buscador input:focus {
+  outline: none;
+  border-color: var(--acento, rgba(255, 255, 255, 0.35));
+}
+.desplegable-grupo + .desplegable-grupo {
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
+  margin-top: 4px;
+  padding-top: 4px;
+}
+.desplegable-grupo-titulo {
+  margin: 2px 0 2px;
+  padding: 4px 11px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-suave);
+}
+.desplegable-lista ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.desplegable-vacio {
+  margin: 0;
+  padding: 10px 11px;
+  font-size: 13px;
+  color: var(--text-suave);
 }
 
 .lista-asignar-clientes {

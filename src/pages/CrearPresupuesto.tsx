@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Desplegable } from '../components/Desplegable'
 import { useNavigate, Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
@@ -9,6 +9,7 @@ import { CamposDatosVehiculo } from '../components/CamposDatosVehiculo'
 import { CampoFotoLateralPendiente } from '../components/CampoFotoLateralPendiente'
 import { CampoArchivo } from '../components/CampoArchivo'
 import { SelectorColaboradora } from '../components/SelectorColaboradora'
+import { SelectorEmpresaOColaboradora } from '../components/SelectorEmpresaOColaboradora'
 import { ModalDanosPanel, subtotalCambioPieza, type DanosPanel } from '../components/ModalDanosPanel'
 import { ModalGolpesColisiones, type PiezaGolpes } from '../components/ModalGolpesColisiones'
 import { PanelServicios, subtotalServicio, type LineaServicio } from '../components/PanelServicios'
@@ -41,8 +42,9 @@ import {
 } from '../lib/precioMatriz'
 import { GRUPOS_PANELES, PANELES_CON_ID } from '../lib/paneles'
 import { EsquemaCoche } from '../components/EsquemaCoche'
-import { etiquetaIntensidad, etiquetaDesmontaje } from '../lib/precioGolpes'
+import { etiquetaIntensidad, etiquetaDesmontaje, etiquetaTamano } from '../lib/precioGolpes'
 import { snapshotDeEntidad, snapshotDeColaboradora, entidadDesdeSnapshot } from '../lib/snapshotPrueba'
+import { repartoPorDefecto } from '../lib/repartoPorDefecto'
 
 type Paso = 1 | 2 | 3 | 4
 
@@ -66,7 +68,6 @@ export function CrearPresupuesto() {
   const [lineasServicio, setLineasServicio] = useState<LineaServicio[]>([])
   const [horasExtra, setHorasExtra] = useState(0)
   const [precioHoraExtra, setPrecioHoraExtra] = useState<number | null>(null)
-  const [porcentajeManual, setPorcentajeManual] = useState(false)
   const [clienteEntidad, setClienteEntidad] = useState<Entidad | null>(null)
   // La fila de "vehiculos" todavía no existe, así que no se puede insertar en
   // "adjuntos" (su FK apunta ahí). Los laterales se guardan en memoria y se
@@ -98,12 +99,12 @@ export function CrearPresupuesto() {
   const [tecnicoColaboradorId, setTecnicoColaboradorId] = useState<string | null>(null)
   const [segundoTecnicoId, setSegundoTecnicoId] = useState<string | null>(null)
   const [segundoTecnicoDesmontador, setSegundoTecnicoDesmontador] = useState(false)
-  // Comisión (%) de cada empresa colaboradora (contraparte_id → comisión), para
-  // autorrellenar la parte de la empresa en el reparto.
-  const [comisionColaboradoras, setComisionColaboradoras] = useState<Map<string, number>>(new Map())
+  // Colaboraciones confirmadas: de ahí sale el reparto pactado con cada
+  // colaborador cuando el cliente no trae el suyo.
   const [colaboradoras, setColaboradoras] = useState<ColaboracionConContraparte[]>([])
 
   const [guardando, setGuardando] = useState(false)
+  const guardandoRef = useRef(false)
   const [error, setError] = useState<string | null>(null)
   const [presupuestoGuardado, setPresupuestoGuardado] = useState<Presupuesto | null>(null)
   const [exportando, setExportando] = useState(false)
@@ -154,11 +155,6 @@ export function CrearPresupuesto() {
   useEffect(() => {
     supabase.rpc('listar_colaboraciones').then(({ data }) => {
       const lista = (data ?? []) as ColaboracionConContraparte[]
-      const mapa = new Map<string, number>()
-      for (const c of lista) {
-        mapa.set(c.contraparte_id, c.contraparte_comision_pct ?? 0)
-      }
-      setComisionColaboradoras(mapa)
       setColaboradoras(lista.filter((c) => c.estado === 'confirmada'))
     })
   }, [])
@@ -487,13 +483,27 @@ export function CrearPresupuesto() {
     }
   }
 
+  // Candado síncrono contra el doble clic: el estado `guardando` se aplica en el
+  // siguiente render, así que dos clics seguidos entraban dos veces y creaban dos
+  // presupuestos. El ref se marca antes de cualquier await.
   async function handleGuardar() {
+    if (guardandoRef.current) return
+    guardandoRef.current = true
+    setGuardando(true)
+    try {
+      await guardarPresupuesto()
+    } finally {
+      guardandoRef.current = false
+      setGuardando(false)
+    }
+  }
+
+  async function guardarPresupuesto() {
     if (!profile?.nombre_fiscal?.trim()) {
       setError('Debes completar tu nombre fiscal para crear presupuestos.')
       return
     }
 
-    setGuardando(true)
     setError(null)
 
     // upsert, no insert: si el guardado falló después de crear el vehículo (al
@@ -504,7 +514,6 @@ export function CrearPresupuesto() {
       .upsert({ id: vehiculoId, ...separarVehiculo(datos) })
 
     if (errorVehiculo) {
-      setGuardando(false)
       setError('No se pudo guardar el vehículo: ' + errorVehiculo.message)
       return
     }
@@ -514,15 +523,20 @@ export function CrearPresupuesto() {
     await subirFotoLateral(archivoLateralIzq, 'lateral_izquierdo')
     await subirFotoLateral(archivoLateralDer, 'lateral_derecho')
 
-    // Reparto de comisión autorrellenado. Si el creador es empresa, su comisión
-    // va a la parte "empresa" (el técnico se asigna luego en la reparación); si
-    // es técnico, a la parte "técnico" y la empresa colaboradora (si hay) aporta
-    // su comisión. El taller es el cliente.
-    const esCreadorEmpresa = profile?.rol === 'empresa'
-    const comisionColab = colaboradoraId ? comisionColaboradoras.get(colaboradoraId) ?? 0 : 0
-    const comisionTecnicoPct = esCreadorEmpresa ? 0 : profile?.comision_pct ?? 0
-    const comisionEmpresaPct = esCreadorEmpresa ? profile?.comision_pct ?? 0 : comisionColab
-    const comisionTallerPct = clienteEntidad?.porcentaje ?? 0
+    // Reparto de comisión autorrellenado: manda la ficha del cliente y, si no
+    // tiene nada configurado, lo pactado con el colaborador de este presupuesto
+    // (la empresa colaboradora o el técnico asignado). Ver lib/repartoPorDefecto.
+    const colaboracionDelPresupuesto =
+      colaboradoras.find((c) => c.contraparte_id === colaboradoraId) ??
+      colaboradoras.find((c) => c.contraparte_id === tecnicoColaboradorId) ??
+      null
+    const reparto = repartoPorDefecto({
+      cliente: clienteEntidad,
+      colaboracion: colaboracionDelPresupuesto,
+    })
+    const comisionTecnicoPct = reparto.tecnico
+    const comisionEmpresaPct = reparto.empresa
+    const comisionTallerPct = reparto.taller
 
     // Snapshot de la empresa colaboradora para la prueba. Si la lista aún no ha
     // cargado (carrera al guardar rápido), se recupera al vuelo para no perder la
@@ -575,7 +589,6 @@ export function CrearPresupuesto() {
       .single()
 
     if (errorPresupuesto || !presupuesto) {
-      setGuardando(false)
       setError('No se pudo guardar el presupuesto: ' + (errorPresupuesto?.message ?? ''))
       return
     }
@@ -665,8 +678,6 @@ export function CrearPresupuesto() {
         )
 
     const { error: errorLineas } = await supabase.from('presupuesto_lineas').insert(filas)
-
-    setGuardando(false)
 
     if (errorLineas) {
       setError('Presupuesto guardado pero hubo un error con las líneas: ' + errorLineas.message)
@@ -771,15 +782,18 @@ export function CrearPresupuesto() {
             datos={datos}
             actualizar={actualizar}
             vehiculoId={vehiculoId}
-            porcentajeManual={porcentajeManual}
-            setPorcentajeManual={setPorcentajeManual}
             contexto="presupuesto"
             colaboradoraId={colaboradoraId}
             extraDatosGenerales={
               <>
-                <SelectorColaboradora
-                  valor={colaboradoraId}
-                  onCambiar={(id) => {
+                <SelectorEmpresaOColaboradora
+                  empresaId={datos.empresa_id}
+                  empresaColaboradoraId={colaboradoraId}
+                  onCambiarEmpresa={(id) => {
+                    actualizar('empresa_id', id)
+                    actualizar('cliente_id', null)
+                  }}
+                  onCambiarColaboradora={(id) => {
                     setColaboradoraId(id)
                     actualizar('cliente_id', null)
                   }}
@@ -1109,7 +1123,7 @@ export function CrearPresupuesto() {
                               <tr key={`${p.panel}::${i}`}>
                                 <td>{p.panel}</td>
                                 <td>N{g.nivel}</td>
-                                <td>{g.tamano}</td>
+                                <td>{etiquetaTamano(g.tamano)}</td>
                                 <td>{etiquetaIntensidad(g.intensidad)}</td>
                                 <td>{etiquetaDesmontaje(g.desmontaje)}</td>
                                 <td>{formatearEuros(g.subtotal)}</td>

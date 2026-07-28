@@ -146,6 +146,9 @@ async function cocheDataUrl(): Promise<string | null> {
   }
 }
 
+// Escala del esquema del coche: viewBox del SVG -> mm de la página.
+const ESCALA_ESQUEMA = 0.09
+
 // Dibuja el esquema del coche (misma imagen y layout que el componente
 // EsquemaCoche): la foto cenital del coche + un indicador por pieza (color e
 // impactos si tiene daño, gris con 0 si no) con líneas a su zona. Devuelve la
@@ -161,7 +164,7 @@ function dibujarEsquemaCoche(
   if (agregados.length === 0) return y
 
   const dano = new Map(agregados.map((a) => [a.panel, a]))
-  const s = 0.18 // escala viewBox -> mm
+  const s = ESCALA_ESQUEMA
   const VB = ESQUEMA_VIEWBOX
   const mx = (vx: number) => x + (vx - VB.x) * s
   const my = (vy: number) => y + (vy - VB.y) * s
@@ -192,31 +195,32 @@ function dibujarEsquemaCoche(
     }
     doc.setFillColor(r, g, b)
     doc.setDrawColor(0, 0, 0)
-    doc.setLineWidth(0.2)
+    doc.setLineWidth(0.15)
     doc.circle(mx(p.cx), my(p.cy), rC, 'FD')
     if (ag) doc.setTextColor(20, 20, 25)
     else doc.setTextColor(235, 238, 243)
-    doc.setFontSize(6)
-    doc.text(String(ag ? ag.impactos : 0), mx(p.cx), my(p.cy) + 0.9, { align: 'center' })
+    // El número dentro del círculo escala con el esquema para seguir cabiendo.
+    doc.setFontSize(4.5)
+    doc.text(String(ag ? ag.impactos : 0), mx(p.cx), my(p.cy) + 0.6, { align: 'center' })
   }
 
   // Leyenda en 2x2 bajo el coche, para que quepa dentro de su ancho.
   const leyenda: EstadoPieza[] = ['salvar', 'rsv', 'ptp', 'cambio']
   const yLeg = y + VB.h * s + 3
   const colW = (VB.w * s) / 2
-  doc.setFontSize(6.5)
+  doc.setFontSize(5.5)
   leyenda.forEach((e, i) => {
     const lx = x + (i % 2) * colW
-    const ly = yLeg + Math.floor(i / 2) * 4.5
+    const ly = yLeg + Math.floor(i / 2) * 3.5
     const [r, g, b] = hexARgb(ESTADO_PIEZA_COLOR[e])
     doc.setFillColor(r, g, b)
-    doc.circle(lx + 1.2, ly - 1, 1.2, 'F')
+    doc.circle(lx + 0.9, ly - 0.8, 0.9, 'F')
     doc.setTextColor(TEXTO[0], TEXTO[1], TEXTO[2])
-    doc.text(ESTADO_PIEZA_ETIQUETA[e], lx + 3.4, ly)
+    doc.text(ESTADO_PIEZA_ETIQUETA[e], lx + 2.6, ly)
   })
 
   doc.setTextColor(TEXTO[0], TEXTO[1], TEXTO[2])
-  return yLeg + 4.5 + 3
+  return yLeg + 3.5 + 3
 }
 
 type DatosVehiculo = Pick<Vehiculo, 'marca' | 'modelo' | 'matricula' | 'color'>
@@ -237,25 +241,32 @@ async function construirPresupuestoPdf(
     ? await dataUrlDeRuta(perfilCreador?.logo_url ?? null, 400, 'image/png')
     : null
   const cocheImg = await cocheDataUrl()
+  const anchoPagina = doc.internal.pageSize.getWidth()
+  const xDerecha = anchoPagina - margen
+
+  // Cabecera: logo a la izquierda, número y fecha alineados a la derecha, a la
+  // misma altura. El logo mide 14 mm (la mitad del tamaño anterior).
+  const yCabecera = y
   if (logoDataUrl) {
     try {
-      doc.addImage(logoDataUrl, margen, y, 28, 28)
+      doc.addImage(logoDataUrl, margen, y, 14, 14)
     } catch {
       // Formato de imagen no soportado por jsPDF: se omite el logo, el resto del PDF sigue igual.
     }
-    y += 32
   }
 
   doc.setTextColor(...TEXTO)
   doc.setFontSize(18)
   doc.setFont('helvetica', 'bold')
-  doc.text(`Presupuesto ${presupuesto.num_presupuesto}`, margen, y)
-  y += 7
+  doc.text(`Presupuesto ${presupuesto.num_presupuesto}`, xDerecha, yCabecera + 6, { align: 'right' })
   doc.setFontSize(10)
   doc.setFont('helvetica', 'normal')
   doc.setTextColor(...TEXTO_SUAVE)
-  doc.text(new Date(presupuesto.created_at).toLocaleDateString('es-ES'), margen, y)
-  y += 8
+  doc.text(new Date(presupuesto.created_at).toLocaleDateString('es-ES'), xDerecha, yCabecera + 12, {
+    align: 'right',
+  })
+
+  y = yCabecera + (logoDataUrl ? 14 : 12) + 8
 
   function seccion(titulo: string, x = margen, yPos = y) {
     doc.setFontSize(10)
@@ -326,27 +337,26 @@ async function construirPresupuestoPdf(
   // (No aplica a "Otros servicios".)
   let cocheBottom = y
   if (!esOtrosServicios) {
-    const schemeW = ESQUEMA_VIEWBOX.w * 0.18
-    const xCoche = doc.internal.pageSize.getWidth() - margen - schemeW
+    const schemeW = ESQUEMA_VIEWBOX.w * ESCALA_ESQUEMA
+    const xCoche = anchoPagina - margen - schemeW
     cocheBottom = dibujarEsquemaCoche(doc, lineas, xCoche, y, cocheImg)
   }
 
+  // Los datos del vehículo caben en una sola línea: marca modelo · matrícula · color.
   y = seccion('Vehículo')
-  doc.text(`${coche.marca ?? ''} ${coche.modelo ?? ''}`.trim() || '—', margen, y)
-  y += 5
-  if (coche.matricula) {
-    doc.text(`Matrícula: ${coche.matricula}`, margen, y)
-    y += 5
-  }
-  if (coche.color) {
-    doc.text(`Color: ${coche.color}`, margen, y)
-    y += 5
-  }
-  y += 3
+  const datosCoche = [
+    `${coche.marca ?? ''} ${coche.modelo ?? ''}`.trim(),
+    coche.matricula ? `Matrícula: ${coche.matricula}` : '',
+    coche.color ? `Color: ${coche.color}` : '',
+  ].filter(Boolean)
+  doc.text(datosCoche.join('  ·  ') || '—', margen, y)
+  y += 8
 
+  // "DESGLOSE" va pegado a la tabla: primero se baja por debajo del esquema del
+  // coche (dibujado a la derecha) y solo entonces se escribe el encabezado.
+  y = Math.max(y, cocheBottom + 4)
   y = seccion('Desglose')
-  // La tabla del desglose empieza por debajo del coche (que va a la derecha).
-  y = Math.max(y, cocheBottom) + 2
+  y += 1
 
   const modoComision = presupuesto.comision_pieza_modo
 
@@ -470,7 +480,7 @@ async function construirPresupuestoPdf(
   doc.setFontSize(12)
   doc.setFont('helvetica', 'bold')
   doc.setTextColor(...TEXTO)
-  doc.text('TOTAL A FACTURAR', margen, y)
+  doc.text('TOTAL', margen, y)
   doc.setFontSize(18)
   doc.setTextColor(...ACENTO)
   doc.text(formatearEuros(totalConImpuestos), margen, y + 8)

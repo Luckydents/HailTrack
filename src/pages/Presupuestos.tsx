@@ -4,10 +4,8 @@ import { supabase } from '../lib/supabaseClient'
 import { uuid } from '../lib/uuid'
 import { formatearEuros } from '../lib/calculo'
 import {
-  exportarPresupuestoPdf,
   previsualizarPresupuestoPdf,
   archivoPresupuestoPdf,
-  compartirArchivoPdf,
 } from '../lib/exportarPresupuestoPdf'
 import { PdfPreviewModal } from '../components/PdfPreviewModal'
 import { ParametrosPresupuestoModal } from '../components/ParametrosPresupuestoModal'
@@ -17,7 +15,8 @@ import { EtiquetaCreadoPor } from '../components/EtiquetaCreadoPor'
 import { cargarNombresUsuarios } from '../lib/nombresUsuarios'
 import { borrarPresupuesto } from '../lib/borrarPresupuesto'
 import { useAuth } from '../contexts/AuthContext'
-import type { EstadoPresupuesto, EstadoTrabajo, Presupuesto, Profile } from '../lib/tipos'
+import type { Entidad, EstadoPresupuesto, EstadoTrabajo, Presupuesto, Profile } from '../lib/tipos'
+import { entidadDesdeSnapshot } from '../lib/snapshotPrueba'
 
 // El presupuesto llega con su vehículo unido y con las reparaciones que ese
 // vehículo tenga (si hay alguna, ya no se ofrece "crear ficha de reparación").
@@ -205,16 +204,16 @@ export function Presupuestos() {
       supabase.from('profiles').select('*').eq('id', p.creado_por).maybeSingle(),
     ])
     const coche = p.vehiculos ?? { marca: null, modelo: null, matricula: null, color: null }
-    return { lineas: lineas ?? [], perfilCreador: (perfilCreador as Profile) ?? null, coche }
-  }
 
-  async function descargarPdf(e: MouseEvent, p: PresupuestoConReparacion) {
-    e.preventDefault()
-    e.stopPropagation()
-    setExportandoId(p.id)
-    const { lineas, perfilCreador, coche } = await datosPdf(p)
-    await exportarPresupuestoPdf(p, lineas, coche, null, perfilCreador, false)
-    setExportandoId(null)
+    // El bloque "Cliente" del PDF: manda el snapshot congelado al crear el
+    // presupuesto (es la prueba); si no lo hay, la ficha viva del cliente.
+    let cliente = entidadDesdeSnapshot(p.cliente_snapshot)
+    if (!cliente && p.cliente_id) {
+      const { data } = await supabase.from('clientes').select('*').eq('id', p.cliente_id).maybeSingle()
+      cliente = (data as Entidad) ?? null
+    }
+
+    return { lineas: lineas ?? [], perfilCreador: (perfilCreador as Profile) ?? null, coche, cliente }
   }
 
   // Genera el PDF, lo previsualiza y deja listo el archivo para compartir.
@@ -222,10 +221,10 @@ export function Presupuestos() {
     e.preventDefault()
     e.stopPropagation()
     setExportandoId(p.id)
-    const { lineas, perfilCreador, coche } = await datosPdf(p)
+    const { lineas, perfilCreador, coche, cliente } = await datosPdf(p)
     const [url, archivo] = await Promise.all([
-      previsualizarPresupuestoPdf(p, lineas, coche, null, perfilCreador, false),
-      archivoPresupuestoPdf(p, lineas, coche, null, perfilCreador, false),
+      previsualizarPresupuestoPdf(p, lineas, coche, cliente, perfilCreador, false),
+      archivoPresupuestoPdf(p, lineas, coche, cliente, perfilCreador, false),
     ])
     setExportandoId(null)
     setVista({ p, url, archivo })
@@ -238,17 +237,6 @@ export function Presupuestos() {
     a.download = archivo.name
     a.click()
     URL.revokeObjectURL(url)
-  }
-
-  async function compartirPdf(e: MouseEvent, p: PresupuestoConReparacion) {
-    e.preventDefault()
-    e.stopPropagation()
-    setExportandoId(p.id)
-    const { lineas, perfilCreador, coche } = await datosPdf(p)
-    const archivo = await archivoPresupuestoPdf(p, lineas, coche, null, perfilCreador, false)
-    setExportandoId(null)
-    const compartido = await compartirArchivoPdf(archivo, `Presupuesto ${p.num_presupuesto}`)
-    if (!compartido) descargarArchivo(archivo)
   }
 
   function cerrarVista() {
@@ -495,23 +483,7 @@ export function Presupuestos() {
                   disabled={exportandoId === p.id}
                   onClick={(e) => verPdf(e, p)}
                 >
-                  {exportandoId === p.id ? 'Generando...' : 'Ver presupuesto'}
-                </button>
-                <button
-                  type="button"
-                  className="boton-secundario boton-pequeno"
-                  disabled={exportandoId === p.id}
-                  onClick={(e) => descargarPdf(e, p)}
-                >
-                  {exportandoId === p.id ? 'Generando...' : 'Descargar PDF'}
-                </button>
-                <button
-                  type="button"
-                  className="boton-secundario boton-pequeno"
-                  disabled={exportandoId === p.id}
-                  onClick={(e) => compartirPdf(e, p)}
-                >
-                  Compartir
+                  {exportandoId === p.id ? 'Generando...' : 'PDF'}
                 </button>
                 <button
                   type="button"

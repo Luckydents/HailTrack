@@ -19,9 +19,11 @@ interface Props {
   datos: ReparacionFormulario
   actualizar: <K extends keyof ReparacionFormulario>(campo: K, valor: ReparacionFormulario[K]) => void
   vehiculoId: string
+  // Sin permiso de edición: bloquea absolutamente todo, incluidas las horas.
   soloLectura?: boolean
-  porcentajeManual: boolean
-  setPorcentajeManual: (v: boolean) => void
+  // Los datos vienen de un presupuesto enlazado: bloquea los campos que manda el
+  // presupuesto, pero NO las horas invertidas ni la visualización de las fotos.
+  datosBloqueados?: boolean
   // "presupuesto": paso 1 del asistente de crear presupuesto — oculta campos
   // que solo tienen sentido una vez la reparación está en marcha (tipo de
   // trabajo, porcentaje de reparto, horas invertidas). La ficha de
@@ -46,8 +48,7 @@ export function CamposDatosVehiculo({
   actualizar,
   vehiculoId,
   soloLectura = false,
-  porcentajeManual,
-  setPorcentajeManual,
+  datosBloqueados = false,
   contexto = 'reparacion',
   tipoTrabajoBloqueado = false,
   extraDatosGenerales,
@@ -55,6 +56,7 @@ export function CamposDatosVehiculo({
   colaboradoraId = null,
 }: Props) {
   const esPresupuesto = contexto === 'presupuesto'
+  const camposBloqueados = soloLectura || datosBloqueados
 
   const [clienteEntidad, setClienteEntidad] = useState<Entidad | null>(null)
   const [empresaEntidad, setEmpresaEntidad] = useState<Entidad | null>(null)
@@ -100,7 +102,7 @@ export function CamposDatosVehiculo({
   // defecto de cliente y empresa. No pisa lo tecleado (lo garantiza el helper) y
   // no actúa en solo lectura.
   useEffect(() => {
-    if (soloLectura) return
+    if (camposBloqueados) return
     const { sugerida } = sugerirCampana({
       clienteCampana: clienteEntidad?.campana ?? null,
       empresaCampana: empresaEntidad?.campana ?? null,
@@ -114,7 +116,43 @@ export function CamposDatosVehiculo({
 
   return (
     <>
-      <fieldset disabled={soloLectura}>
+      {/* La fecha del trabajo y las horas son propias de la reparación: no
+          vienen del presupuesto, así que se editan aunque el resto esté
+          bloqueado por uno enlazado. Solo las frena la falta de permisos. */}
+      {!esPresupuesto && (
+        <fieldset disabled={soloLectura}>
+          <legend>Datos de la reparación</legend>
+
+          <div className="grid-campos">
+            <label>
+              Fecha de reparación *
+              <input
+                name="fecha_reparacion"
+                type="date"
+                required
+                value={datos.fecha_reparacion ?? ''}
+                onChange={(e) => actualizar('fecha_reparacion', e.target.value)}
+              />
+            </label>
+            <label>
+              Horas invertidas
+              <input
+                name="horas_invertidas"
+                type="number"
+                min={0}
+                step="0.5"
+                placeholder="Ej: 4.5"
+                value={datos.horas_invertidas ?? ''}
+                onChange={(e) =>
+                  actualizar('horas_invertidas', e.target.value === '' ? null : Number(e.target.value))
+                }
+              />
+            </label>
+          </div>
+        </fieldset>
+      )}
+
+      <fieldset disabled={camposBloqueados}>
         <legend>Datos generales</legend>
 
         <div className="grid-campos grid-cabecera">
@@ -136,10 +174,7 @@ export function CamposDatosVehiculo({
             <SelectorEmpresaOColaboradora
               empresaId={datos.empresa_id}
               empresaColaboradoraId={datos.empresa_colaboradora_id}
-              onCambiarEmpresa={(id, entidad) => {
-                actualizar('empresa_id', id)
-                if (!porcentajeManual && entidad) actualizar('porcentaje', entidad.porcentaje)
-              }}
+              onCambiarEmpresa={(id) => actualizar('empresa_id', id)}
               onCambiarColaboradora={(id) => actualizar('empresa_colaboradora_id', id)}
             />
           )}
@@ -149,32 +184,13 @@ export function CamposDatosVehiculo({
             etiqueta="Cliente"
             valor={datos.cliente_id}
             creadoPorFiltro={colaboradoraId}
-            onCambiar={(id, entidad) => {
-              actualizar('cliente_id', id)
-              if (!porcentajeManual && entidad) actualizar('porcentaje', entidad.porcentaje)
-            }}
+            onCambiar={(id) => actualizar('cliente_id', id)}
             requerido
           />
 
-          {!esPresupuesto && (
-            <label>
-              Porcentaje (%)
-              <input
-                name="porcentaje"
-                type="number"
-                step="1"
-                value={datos.porcentaje}
-                onChange={(e) => {
-                  setPorcentajeManual(true)
-                  actualizar('porcentaje', Number(e.target.value))
-                }}
-              />
-            </label>
-          )}
-
           {extraDatosGenerales}
 
-          {!soloLectura && (
+          {!camposBloqueados && (
             <AvisoCampana
               campanaElegida={datos.campana}
               cliente={clienteEntidad}
@@ -185,7 +201,7 @@ export function CamposDatosVehiculo({
         </div>
       </fieldset>
 
-      <fieldset disabled={soloLectura}>
+      <fieldset disabled={camposBloqueados}>
         <legend>Datos del vehículo</legend>
 
         <div className="grid-campos">
@@ -195,7 +211,7 @@ export function CamposDatosVehiculo({
               name="marca"
               valor={datos.marca ?? ''}
               opciones={MARCAS}
-              disabled={soloLectura}
+              disabled={camposBloqueados}
               onCambiar={(v) => actualizar('marca', v)}
             />
           </label>
@@ -205,7 +221,7 @@ export function CamposDatosVehiculo({
               name="modelo"
               valor={datos.modelo ?? ''}
               opciones={modelosDeMarca(datos.marca)}
-              disabled={soloLectura}
+              disabled={camposBloqueados}
               onCambiar={(v) => actualizar('modelo', v)}
             />
           </label>
@@ -215,7 +231,7 @@ export function CamposDatosVehiculo({
               name="color"
               valor={datos.color ?? ''}
               opciones={COLORES}
-              disabled={soloLectura}
+              disabled={camposBloqueados}
               onCambiar={(v) => actualizar('color', v)}
             />
           </label>
@@ -229,7 +245,7 @@ export function CamposDatosVehiculo({
             <SelectorPais
               valor={datos.pais}
               onCambiar={(v) => actualizar('pais', v)}
-              disabled={soloLectura}
+              disabled={camposBloqueados}
             />
           </label>
           <label className="campo-matricula">
@@ -238,7 +254,7 @@ export function CamposDatosVehiculo({
               pais={datos.pais}
               value={datos.matricula ?? ''}
               onChange={(v) => actualizar('matricula', v)}
-              disabled={soloLectura}
+              disabled={camposBloqueados}
             />
           </label>
           <label className="campo-bastidor">
@@ -251,32 +267,19 @@ export function CamposDatosVehiculo({
           </label>
         </div>
 
-        {!esPresupuesto && (
-          <div className="grid-campos">
-            <label>
-              Horas invertidas
-              <input
-                name="horas_invertidas"
-                type="number"
-                min={0}
-                step="0.5"
-                placeholder="Ej: 4.5"
-                value={datos.horas_invertidas ?? ''}
-                onChange={(e) =>
-                  actualizar('horas_invertidas', e.target.value === '' ? null : Number(e.target.value))
-                }
-              />
-            </label>
-          </div>
-        )}
+      </fieldset>
 
+      {/* Las fotos van FUERA del fieldset deshabilitado: un fieldset disabled
+          anula también el botón de la miniatura y dejaba las fotos sin poder
+          verse. Cada CampoFoto bloquea por su cuenta la subida. */}
+      <div className="bloque-fotos">
         <div className="fotos-coche">
           <CampoFoto
             label="Foto frontal"
             ruta={datos.foto_frontal_url}
             carpetaId={vehiculoId}
             nombreArchivo="frontal"
-            soloLectura={soloLectura}
+            soloLectura={camposBloqueados}
             onSubido={(ruta) => actualizar('foto_frontal_url', ruta)}
           />
           <CampoFoto
@@ -284,7 +287,7 @@ export function CamposDatosVehiculo({
             ruta={datos.foto_trasera_url}
             carpetaId={vehiculoId}
             nombreArchivo="trasera"
-            soloLectura={soloLectura}
+            soloLectura={camposBloqueados}
             onSubido={(ruta) => actualizar('foto_trasera_url', ruta)}
           />
           <CampoFoto
@@ -292,13 +295,13 @@ export function CamposDatosVehiculo({
             ruta={datos.foto_bastidor_url}
             carpetaId={vehiculoId}
             nombreArchivo="bastidor"
-            soloLectura={soloLectura}
+            soloLectura={camposBloqueados}
             onSubido={(ruta) => actualizar('foto_bastidor_url', ruta)}
           />
         </div>
 
         {extraFotos}
-      </fieldset>
+      </div>
     </>
   )
 }

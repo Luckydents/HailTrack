@@ -140,12 +140,6 @@ function subtotalDe(g: GolpeEdit): number {
   })
 }
 
-// Precio del golpe SIN el desmontaje: el desmontaje es mano de obra aparte, se
-// muestra por separado para que no parezca que "sustituye" al precio del golpe.
-function precioSinDesmontaje(g: GolpeEdit): number {
-  return subtotalDe(g) - precioDesmontaje(g.desmontaje)
-}
-
 // Subida de un vídeo suelto (una toma por golpe). Guarda la ruta en el bucket.
 function CampoVideoGolpe({
   ruta,
@@ -365,7 +359,7 @@ export function ModalGolpesColisiones({
           return (
             <fieldset key={i}>
               <legend>
-                Golpe {i + 1} — {formatearEuros(precioSinDesmontaje(g))}
+                Golpe {i + 1} — {formatearEuros(subtotalDe(g))}
               </legend>
 
               <label>
@@ -400,8 +394,8 @@ export function ModalGolpesColisiones({
                 />
                 {g.desmontaje !== 'ninguno' && (
                   <span className="nota-campo">
-                    + {formatearEuros(precioDesmontaje(g.desmontaje))} de desmontaje (mano de obra,
-                    se suma a la pieza)
+                    Incluye {formatearEuros(precioDesmontaje(g.desmontaje))} de desmontaje (mano de
+                    obra) dentro del precio del golpe
                   </span>
                 )}
               </label>
@@ -553,7 +547,11 @@ export function ModalGolpesColisiones({
                     ]}
                   />
                 </label>
-                <p className="nota-campo">Extras: +{porcentajeExtras(g.extras)}%</p>
+                <p className="nota-campo">
+                  Extras: +{porcentajeExtras(g.extras) + porcentajeIntensidad(g.intensidad)}%
+                  {porcentajeIntensidad(g.intensidad) > 0 &&
+                    ` (incluye +${porcentajeIntensidad(g.intensidad)}% de intensidad)`}
+                </p>
               </fieldset>
 
               <fieldset>

@@ -2,7 +2,13 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useLocation, useNavigate, useParams, Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { uuid } from '../lib/uuid'
-import { precioAFacturarDe, formatearEuros } from '../lib/calculo'
+import {
+  precioAFacturarDe,
+  formatearEuros,
+  parteDeRol,
+  comisionDeParte,
+  conImpuestos,
+} from '../lib/calculo'
 import { cargarFicha, crearFicha, guardarFicha } from '../lib/fichaReparacion'
 import { subirArchivo, extensionDe } from '../lib/storage'
 import { borrarReparacion } from '../lib/borrarReparacion'
@@ -52,7 +58,6 @@ export function FichaReparacion() {
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [adjuntosPendientes, setAdjuntosPendientes] = useState<AdjuntoPendiente[]>([])
-  const [porcentajeManual, setPorcentajeManual] = useState(false)
   const [eliminando, setEliminando] = useState(false)
   const [facturando, setFacturando] = useState(false)
   const [confirmandoEliminar, setConfirmandoEliminar] = useState(false)
@@ -234,7 +239,14 @@ export function FichaReparacion() {
   // y las comisiones vienen del presupuesto: no se editan desde la ficha de
   // reparación (se cambian en la ficha del presupuesto y se propagan aquí).
   const datosBloqueados = presupuestoVinculado != null
-  const precioAFacturar = precioAFacturarDe(datos, presupuestoVinculado)
+  // El precio a facturar es lo que le toca cobrar a QUIEN MIRA la ficha: su
+  // parte del reparto de comisión, con los impuestos (IGI) del perfil encima.
+  const parteReparto = parteDeRol(profile?.rol)
+  const comisionPropiaPct = comisionDeParte(datos, parteReparto)
+  const precioAFacturar = precioAFacturarDe(datos, presupuestoVinculado, parteReparto)
+  const impuestosPct = profile?.impuestos_pct ?? 0
+  const importeImpuestos = (precioAFacturar ?? 0) * (impuestosPct / 100)
+  const precioAFacturarConImpuestos = conImpuestos(precioAFacturar, impuestosPct)
 
   // Propagación: al abrir una reparación con presupuesto enlazado, sus datos
   // generales, colaboradora y comisiones se sincronizan desde el presupuesto,
@@ -551,9 +563,20 @@ export function FichaReparacion() {
           </p>
         )}
 
+        {impuestosPct > 0 && precioAFacturar != null && (
+          <>
+            <p className="nota-campo">
+              Base ({comisionPropiaPct}% de comisión): {formatearEuros(precioAFacturar)}
+            </p>
+            <p className="nota-campo">
+              Impuestos ({impuestosPct}%): +{formatearEuros(importeImpuestos)}
+            </p>
+          </>
+        )}
+
         <div className="precio-destacado">
-          <span>Precio a facturar</span>
-          <strong>{formatearEuros(precioAFacturar)}</strong>
+          <span>{impuestosPct > 0 ? 'Precio a facturar (con impuestos)' : 'Precio a facturar'}</span>
+          <strong>{formatearEuros(precioAFacturarConImpuestos)}</strong>
           {!tienePresupuesto && <span className="etiqueta-pendiente">Sin presupuesto</span>}
         </div>
 
@@ -568,9 +591,8 @@ export function FichaReparacion() {
           datos={datos}
           actualizar={actualizar}
           vehiculoId={vehiculoId ?? cocheId}
-          soloLectura={soloLectura || datosBloqueados}
-          porcentajeManual={porcentajeManual}
-          setPorcentajeManual={setPorcentajeManual}
+          soloLectura={soloLectura}
+          datosBloqueados={datosBloqueados}
           contexto={esReparacionActiva ? 'reparacion' : 'presupuesto'}
           extraFotos={
             <div className="fotos-coche">

@@ -2,6 +2,7 @@
 
 import type { TamanoGolpe, Acceso, DescuentoTipo } from './precioGolpes'
 import type { EmpresaColaboradoraSnapshot } from './snapshotPrueba'
+import { hoyInputDate } from './fechas'
 
 export type TipoTrabajo = 'Granizo' | 'Golpes y colisiones' | 'Otros servicios'
 
@@ -83,6 +84,9 @@ export type VehiculoCampos = Omit<Vehiculo, 'id' | 'created_at'>
 export interface Reparacion {
   id: string
   created_at: string
+  // La fecha real del trabajo (obligatoria en la ficha). Es la que ve el usuario:
+  // ordena la lista y agrupa las estadísticas. created_at queda para uso interno.
+  fecha_reparacion: string
   // Quién la creó (default auth.uid() en la DB). Decide quién puede editarla:
   // el creador (aunque sea rol empresa) sí; una empresa que solo figura como
   // pagadora/colaboradora, no.
@@ -253,6 +257,11 @@ export interface ColaboracionConContraparte {
   // Cómo se asignan los presupuestos: 'manual' (la empresa asigna) o 'libre'
   // (el colaborador se autoasigna).
   modo_asignacion: 'manual' | 'libre'
+  // Reparto de comisión pactado con ESTE colaborador. Es el que se usa por
+  // defecto al crear un presupuesto suyo, salvo que el cliente traiga el suyo.
+  comision_tecnico_pct: number
+  comision_empresa_pct: number
+  comision_taller_pct: number
 }
 
 export type CategoriaAdjunto = 'lateral_izquierdo' | 'lateral_derecho'
@@ -433,6 +442,8 @@ export function entidadVacia(): EntidadFormulario {
 
 export function reparacionVacia(): ReparacionFormulario {
   return {
+    // Ficha nueva: hoy, que es el caso normal (se apunta al terminar el coche).
+    fecha_reparacion: hoyInputDate(),
     campana: '',
     empresa_id: null,
     empresa_colaboradora_id: null,

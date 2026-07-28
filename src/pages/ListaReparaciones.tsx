@@ -1,11 +1,13 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type MouseEvent } from 'react'
 import { Desplegable } from '../components/Desplegable'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import {
   calcularTotales,
   formatearEuros,
   precioAFacturarDe,
+  parteDeRol,
+  conImpuestos,
   type TotalesPresupuesto,
 } from '../lib/calculo'
 import { exportarExcel } from '../lib/exportarExcel'
@@ -21,11 +23,19 @@ import { GenerarFacturaModal } from '../components/GenerarFacturaModal'
 import { aplanar } from '../lib/tipos'
 import type { ReparacionPlana, ReparacionConVehiculo, Entidad } from '../lib/tipos'
 
-type AccionLote = 'facturado' | 'enviado' | 'pagado' | 'factura' | 'porcentaje' | null
+type AccionLote = 'facturado' | 'enviado' | 'pagado' | 'factura' | null
 type OrdenColumna = 'fecha' | 'matricula' | 'coche' | 'total'
 
+// `fecha_reparacion` es una columna `date` ("2026-07-28"): se formatea partiendo
+// el texto, no con new Date(), que la interpreta en UTC y puede restar un día.
+function formatearFechaCorta(iso: string | null): string {
+  if (!iso) return '—'
+  const [a, m, d] = iso.slice(0, 10).split('-')
+  return `${d}/${m}/${a}`
+}
+
 const ETIQUETA_ORDEN: Record<OrdenColumna, string> = {
-  fecha: 'Fecha de creación',
+  fecha: 'Fecha de reparación',
   matricula: 'Matrícula',
   coche: 'Coche',
   total: 'Total',
@@ -45,11 +55,11 @@ const ETIQUETA_ACCION: Record<Exclude<AccionLote, null>, string> = {
   enviado: 'marcar como enviado',
   pagado: 'marcar como pagado',
   factura: 'asignar nº de factura a',
-  porcentaje: 'cambiar el porcentaje de',
 }
 
 export function ListaReparaciones() {
   const { profile } = useAuth()
+  const navigate = useNavigate()
   const esEmpresa = profile?.rol === 'empresa'
 
   const [coches, setCoches] = useState<ReparacionPlana[]>([])
@@ -75,10 +85,11 @@ export function ListaReparaciones() {
   const [seleccionados, setSeleccionados] = useState<Set<string>>(new Set())
   const [accionPendiente, setAccionPendiente] = useState<AccionLote>(null)
   const [valorNumFactura, setValorNumFactura] = useState('')
-  const [valorPorcentajeLote, setValorPorcentajeLote] = useState('50')
   const [errorLote, setErrorLote] = useState<string | null>(null)
   // Presupuestos de las reparaciones seleccionadas, al abrir "Generar factura".
   const [presupuestosAFacturar, setPresupuestosAFacturar] = useState<string[] | null>(null)
+  // Reparación cuyo PDF se está generando desde su tarjeta.
+  const [pdfId, setPdfId] = useState<string | null>(null)
   const [procesandoLote, setProcesandoLote] = useState(false)
   const [confirmandoEliminarLote, setConfirmandoEliminarLote] = useState(false)
   const [eliminandoLote, setEliminandoLote] = useState(false)
@@ -96,7 +107,7 @@ export function ListaReparaciones() {
     const { data, error } = await supabase
       .from('reparaciones')
       .select('*, vehiculos(*)')
-      .order('created_at', { ascending: false })
+      .order('fecha_reparacion', { ascending: false })
 
     if (error) {
       setError('No se pudieron cargar las reparaciones.')
@@ -150,9 +161,13 @@ export function ListaReparaciones() {
     setClientes(respClientes.data ?? [])
   }
 
+  // Cada parte ve su propia comisión, igual que en la ficha de reparación.
+  const parteReparto = parteDeRol(profile?.rol)
+  const impuestosPct = profile?.impuestos_pct ?? 0
+
   function precioEfectivo(c: ReparacionPlana): number | null {
     const enlazado = c.presupuesto_id ? (presupuestosPorCoche[c.presupuesto_id] ?? null) : null
-    return precioAFacturarDe(c, enlazado)
+    return precioAFacturarDe(c, enlazado, parteReparto)
   }
 
   const campanas = useMemo(
@@ -218,7 +233,7 @@ export function ListaReparaciones() {
     const factor = ordenAsc ? 1 : -1
     return [...cochesVisibles].sort((a, b) => {
       if (ordenColumna === 'fecha') {
-        return a.created_at.localeCompare(b.created_at) * factor
+        return a.fecha_reparacion.localeCompare(b.fecha_reparacion) * factor
       }
       if (ordenColumna === 'matricula') {
         return (a.matricula ?? '').localeCompare(b.matricula ?? '') * factor
@@ -268,17 +283,15 @@ export function ListaReparaciones() {
   function iniciarAccion(accion: Exclude<AccionLote, null>) {
     setErrorLote(null)
 
-    if (accion !== 'porcentaje') {
-      const sinPresupuesto = coches.filter(
-        (c) => seleccionados.has(c.id) && precioEfectivo(c) == null
+    const sinPresupuesto = coches.filter(
+      (c) => seleccionados.has(c.id) && precioEfectivo(c) == null
+    )
+    if (sinPresupuesto.length > 0) {
+      const lista = sinPresupuesto.map((c) => c.matricula || 'sin matrícula').join(', ')
+      setErrorLote(
+        `No puedes ${ETIQUETA_ACCION[accion]} reparaciones sin presupuesto. Elimina estos de la selección: ${lista}`
       )
-      if (sinPresupuesto.length > 0) {
-        const lista = sinPresupuesto.map((c) => c.matricula || 'sin matrícula').join(', ')
-        setErrorLote(
-          `No puedes ${ETIQUETA_ACCION[accion]} reparaciones sin presupuesto. Elimina estos de la selección: ${lista}`
-        )
-        return
-      }
+      return
     }
 
     if (accion === 'enviado' || accion === 'pagado') {
@@ -329,6 +342,28 @@ export function ListaReparaciones() {
     setPresupuestosAFacturar(ids)
   }
 
+  // El PDF de UNA reparación: es el de su presupuesto enlazado. Se comparte si
+  // el navegador lo soporta y, si no, se descarga (igual que en lote).
+  async function compartirPdfDeReparacion(
+    e: MouseEvent<HTMLButtonElement>,
+    coche: ReparacionPlana
+  ) {
+    e.preventDefault()
+    e.stopPropagation()
+    setPdfId(coche.id)
+    try {
+      const archivos = await generarPdfsDeReparaciones([coche], clientes, profile)
+      if (archivos.length === 0) {
+        setErrorLote('Esta reparación no tiene presupuesto enlazado, así que no hay PDF que compartir.')
+        return
+      }
+      const compartido = await compartirArchivosPdf(archivos, 'Reparación')
+      if (!compartido) descargarArchivos(archivos)
+    } finally {
+      setPdfId(null)
+    }
+  }
+
   function cancelarAccion() {
     setAccionPendiente(null)
     setValorNumFactura('')
@@ -356,16 +391,6 @@ export function ListaReparaciones() {
     await supabase
       .from('reparaciones')
       .update({ num_factura: valorNumFactura.trim() })
-      .in('id', Array.from(seleccionados))
-    await finalizarLote()
-  }
-
-  async function confirmarPorcentajeLote() {
-    if (valorPorcentajeLote === '') return
-    setProcesandoLote(true)
-    await supabase
-      .from('reparaciones')
-      .update({ porcentaje: Number(valorPorcentajeLote) })
       .in('id', Array.from(seleccionados))
     await finalizarLote()
   }
@@ -683,13 +708,6 @@ export function ListaReparaciones() {
                 >
                   Asignar nº factura
                 </button>
-                <button
-                  type="button"
-                  className="boton-pequeno"
-                  onClick={() => iniciarAccion('porcentaje')}
-                >
-                  Cambiar % a facturar
-                </button>
               </>
             )}
           </div>
@@ -741,28 +759,6 @@ export function ListaReparaciones() {
             </div>
           )}
 
-          {accionPendiente === 'porcentaje' && (
-            <div className="confirmacion-lote">
-              <input
-                type="number"
-                step="1"
-                value={valorPorcentajeLote}
-                onChange={(e) => setValorPorcentajeLote(e.target.value)}
-                autoFocus
-              />
-              <button
-                type="button"
-                className="boton-pequeno"
-                disabled={procesandoLote}
-                onClick={confirmarPorcentajeLote}
-              >
-                {procesandoLote ? 'Aplicando...' : `Aplicar a ${seleccionados.size}`}
-              </button>
-              <button type="button" className="boton-secundario boton-pequeno" onClick={cancelarAccion}>
-                Cancelar
-              </button>
-            </div>
-          )}
         </div>
       )}
 
@@ -784,28 +780,95 @@ export function ListaReparaciones() {
                 onChange={() => alternarUno(coche.id)}
               />
               <Link to={`/reparaciones/${coche.id}`} className="tarjeta fila-coche">
-                <div className="fila-coche-principal">
-                  <strong>{coche.matricula || 'Sin matrícula'}</strong>
-                  <span>
-                    {coche.marca} {coche.modelo}
+                {/* Fila 1: los datos del coche en columnas fijas, para poder
+                    leerlos en vertical de una tarjeta a otra. */}
+                <div className="fila-coche-datos">
+                  <span className="dato-coche">
+                    <span className="dato-etiqueta">Marca</span>
+                    <strong>{coche.marca || '—'}</strong>
+                  </span>
+                  <span className="dato-coche">
+                    <span className="dato-etiqueta">Modelo</span>
+                    <strong>{coche.modelo || '—'}</strong>
+                  </span>
+                  <span className="dato-coche">
+                    <span className="dato-etiqueta">Color</span>
+                    <strong>{coche.color || '—'}</strong>
+                  </span>
+                  <span className="dato-coche">
+                    <span className="dato-etiqueta">Matrícula</span>
+                    <strong>{coche.matricula || 'Sin matrícula'}</strong>
                   </span>
                 </div>
-                <div className="fila-coche-precio">
-                  {precio == null ? (
-                    <span className="etiqueta-pendiente">Sin presupuesto</span>
-                  ) : (
-                    <strong>{formatearEuros(precio)}</strong>
-                  )}
+
+                {/* Fila 2: estados a la izquierda, precio a facturar (con
+                    impuestos) anclado a la derecha. */}
+                <div className="fila-coche-pie">
+                  <span className="fila-coche-fecha">
+                    {formatearFechaCorta(coche.fecha_reparacion)}
+                  </span>
+                  <div className="fila-coche-estados">
+                    <EtiquetaCreadoPor
+                      creadoPor={coche.creado_por}
+                      miId={profile?.id ?? null}
+                      nombres={nombresCreadores}
+                    />
+                    <span className={coche.facturado ? 'estado-on' : 'estado-off'}>Facturado</span>
+                    <span className={coche.enviado ? 'estado-on' : 'estado-off'}>Enviado</span>
+                    <span className={coche.pagado ? 'estado-on' : 'estado-off'}>Pagado</span>
+                  </div>
+                  <div className="fila-coche-precio">
+                    {precio == null ? (
+                      <span className="etiqueta-pendiente">Sin presupuesto</span>
+                    ) : (
+                      <>
+                        <strong>{formatearEuros(conImpuestos(precio, impuestosPct))}</strong>
+                        {impuestosPct > 0 && (
+                          <span className="nota-campo">IGI {impuestosPct}% incluido</span>
+                        )}
+                      </>
+                    )}
+                  </div>
                 </div>
-                <div className="fila-coche-estados">
-                  <EtiquetaCreadoPor
-                    creadoPor={coche.creado_por}
-                    miId={profile?.id ?? null}
-                    nombres={nombresCreadores}
-                  />
-                  <span className={coche.facturado ? 'estado-on' : 'estado-off'}>Facturado</span>
-                  <span className={coche.enviado ? 'estado-on' : 'estado-off'}>Enviado</span>
-                  <span className={coche.pagado ? 'estado-on' : 'estado-off'}>Pagado</span>
+
+                {/* Fila 3: acciones de la ficha, igual que en las tarjetas de
+                    presupuesto. Van dentro del Link, así que cada botón corta
+                    la navegación. */}
+                <div className="acciones-lista">
+                  <button
+                    type="button"
+                    className="boton-secundario boton-pequeno"
+                    disabled={pdfId === coche.id}
+                    onClick={(e) => compartirPdfDeReparacion(e, coche)}
+                  >
+                    {pdfId === coche.id ? 'Generando...' : 'PDF'}
+                  </button>
+                  {coche.presupuesto_id && (
+                    <>
+                      <button
+                        type="button"
+                        className="boton-secundario boton-pequeno"
+                        onClick={(e) => {
+                          e.preventDefault()
+                          e.stopPropagation()
+                          setPresupuestosAFacturar([coche.presupuesto_id as string])
+                        }}
+                      >
+                        Generar factura
+                      </button>
+                      <button
+                        type="button"
+                        className="boton-secundario boton-pequeno"
+                        onClick={(e) => {
+                          e.preventDefault()
+                          e.stopPropagation()
+                          navigate(`/presupuestos/${coche.presupuesto_id}`)
+                        }}
+                      >
+                        Ver presupuesto
+                      </button>
+                    </>
+                  )}
                 </div>
               </Link>
             </li>

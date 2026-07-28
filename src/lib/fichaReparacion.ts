@@ -61,6 +61,7 @@ export function unir(reparacion: Reparacion, vehiculo: Vehiculo | null): Reparac
     foto_bastidor_url: vehiculo?.foto_bastidor_url ?? null,
 
     presupuesto_id: reparacion.presupuesto_id,
+    fecha_reparacion: reparacion.fecha_reparacion,
     campana: reparacion.campana,
     tipo_trabajo: reparacion.tipo_trabajo,
     empresa_id: reparacion.empresa_id,
