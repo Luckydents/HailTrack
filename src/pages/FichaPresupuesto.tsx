@@ -585,10 +585,19 @@ export function FichaPresupuesto() {
           {descuentoPctTotal > 0 && (
             <p className="nota-campo">Descuento: {descuentoPctTotal}%</p>
           )}
-          {impuestosPct > 0 && <p className="nota-campo">Impuestos: {impuestosPct}%</p>}
+          {impuestosPct > 0 && (
+            <>
+              <p className="nota-campo">
+                Total a facturar (base): {formatearEuros(presupuesto.total_facturar)}
+              </p>
+              <p className="nota-campo">
+                Impuestos ({impuestosPct}%): +{formatearEuros(importeImpuestos)}
+              </p>
+            </>
+          )}
 
           <div className="precio-destacado">
-            <span>Total a facturar</span>
+            <span>{impuestosPct > 0 ? 'Total con impuestos' : 'Total a facturar'}</span>
             <strong>{formatearEuros(totalConImpuestos)}</strong>
           </div>
 

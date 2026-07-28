@@ -454,7 +454,7 @@ export function EditarPresupuestoModal({
     <Modal titulo="Editar presupuesto" onCerrar={onCerrar}>
       <div className="formulario-ficha">
         <div className="precio-destacado">
-          <span>Total a facturar</span>
+          <span>Total sin impuestos</span>
           <strong>{formatearEuros(totalFacturar)}</strong>
         </div>
 
