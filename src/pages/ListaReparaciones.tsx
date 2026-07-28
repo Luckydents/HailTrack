@@ -165,9 +165,11 @@ export function ListaReparaciones() {
   const parteReparto = parteDeRol(profile?.rol)
   const impuestosPct = profile?.impuestos_pct ?? 0
 
+  // Precio CON impuestos: es la cifra que se cobra, y la que suman los totales,
+  // las tarjetas y las exportaciones. Así no conviven dos cifras distintas.
   function precioEfectivo(c: ReparacionPlana): number | null {
     const enlazado = c.presupuesto_id ? (presupuestosPorCoche[c.presupuesto_id] ?? null) : null
-    return precioAFacturarDe(c, enlazado, parteReparto)
+    return conImpuestos(precioAFacturarDe(c, enlazado, parteReparto), impuestosPct)
   }
 
   const campanas = useMemo(
@@ -473,6 +475,10 @@ export function ListaReparaciones() {
           <strong>{formatearEuros(totales.noFacturado)}</strong>
         </button>
       </div>
+
+      {impuestosPct > 0 && (
+        <p className="nota-campo nota-impuestos">Importes con IGI ({impuestosPct}%) incluido.</p>
+      )}
 
       {filtroCategoria && (
         <button
@@ -822,7 +828,7 @@ export function ListaReparaciones() {
                       <span className="etiqueta-pendiente">Sin presupuesto</span>
                     ) : (
                       <>
-                        <strong>{formatearEuros(conImpuestos(precio, impuestosPct))}</strong>
+                        <strong>{formatearEuros(precio)}</strong>
                         {impuestosPct > 0 && (
                           <span className="nota-campo">IGI {impuestosPct}% incluido</span>
                         )}

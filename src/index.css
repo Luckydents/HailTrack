@@ -3251,6 +3251,12 @@ body.hud .boton-icono-usuario {
   color: var(--text-suave);
 }
 
+/* Aviso bajo las cajas de totales: recuerda que las cifras llevan el IGI. */
+.nota-impuestos {
+  margin: -4px 0 4px;
+  text-align: right;
+}
+
 /* Reparto de comisión: se resalta el campo que corresponde a la ficha abierta
    (Cliente en la de un cliente, Empresa en la de una empresa, Técnico en la
    configuración de un técnico colaborador). */

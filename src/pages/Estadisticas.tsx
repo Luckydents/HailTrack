@@ -18,8 +18,10 @@ function formatearDias(valor: number | null): string {
 
 export function Estadisticas() {
   const { profile } = useAuth()
-  // Cada parte ve su facturación: la comisión que le toca del reparto.
+  // Cada parte ve su facturación: la comisión que le toca del reparto, con los
+  // impuestos incluidos (es la cifra que se factura de verdad).
   const parteReparto = parteDeRol(profile?.rol)
+  const impuestosPct = profile?.impuestos_pct ?? 0
   const [datos, setDatos] = useState<EstadisticasDatos | null>(null)
   const [porEmpresa, setPorEmpresa] = useState<EstadisticaEmpresa[]>([])
   const [cargando, setCargando] = useState(true)
@@ -70,13 +72,19 @@ export function Estadisticas() {
         return t ? { ...c, precio_total: t.total_facturar, precio_desmontaje: t.total_desmontaje } : c
       })
 
-      setDatos(calcularEstadisticas(cochesConPrecio, parteReparto))
+      setDatos(calcularEstadisticas(cochesConPrecio, parteReparto, impuestosPct))
       setPorEmpresa(
-        calcularEstadisticasPorEmpresa(cochesConPrecio, empresas, nombresColaboradoras, parteReparto)
+        calcularEstadisticasPorEmpresa(
+          cochesConPrecio,
+          empresas,
+          nombresColaboradoras,
+          parteReparto,
+          impuestosPct
+        )
       )
       setCargando(false)
     })
-  }, [parteReparto])
+  }, [parteReparto, impuestosPct])
 
   return (
     <div className="pantalla">
@@ -114,6 +122,10 @@ export function Estadisticas() {
             <strong>{formatearEuros(datos.facturacionMediaPorMes)}</strong>
           </div>
         </div>
+      )}
+
+      {!cargando && datos && datos.totalCoches > 0 && impuestosPct > 0 && (
+        <p className="nota-campo nota-impuestos">Importes con IGI ({impuestosPct}%) incluido.</p>
       )}
 
       {!cargando && datos && datos.facturacionMediaPorHora == null && datos.totalCoches > 0 && (

@@ -4,9 +4,10 @@
 //   igual que en los totales de la lista).
 // - Por hora: solo coches con horas_invertidas > 0 (numerador y denominador coherentes).
 // - Por día/semana/mes: se agrupa por fecha_reparacion (la fecha real del trabajo).
-// - El precio de cada coche es la parte del reparto que le toca a quien mira.
+// - El precio de cada coche es la parte del reparto que le toca a quien mira,
+//   CON los impuestos (IGI) incluidos: es lo que se cobra de verdad.
 
-import { calcularPrecioAFacturar, type ParteReparto } from './calculo'
+import { calcularPrecioAFacturar, conImpuestos, type ParteReparto } from './calculo'
 import type { Reparacion, Entidad } from './tipos'
 
 export interface Estadisticas {
@@ -58,10 +59,14 @@ function contarPeriodos(conPrecio: { coche: Reparacion }[]): {
 
 export function calcularEstadisticas(
   coches: Reparacion[],
-  parte: ParteReparto = 'todo'
+  parte: ParteReparto = 'todo',
+  impuestosPct = 0
 ): Estadisticas {
   const conPrecio = coches
-    .map((coche) => ({ coche, precio: calcularPrecioAFacturar(coche, parte) }))
+    .map((coche) => ({
+      coche,
+      precio: conImpuestos(calcularPrecioAFacturar(coche, parte), impuestosPct),
+    }))
     .filter((x): x is { coche: Reparacion; precio: number } => x.precio != null)
 
   const sumaTotal = conPrecio.reduce((acc, x) => acc + x.precio, 0)
@@ -107,7 +112,8 @@ export function calcularEstadisticasPorEmpresa(
   // Nombres de las empresas colaboradoras (contraparte_id → nombre), que no están
   // en el catálogo "empresas" sino que vienen de listar_colaboraciones.
   nombresColaboradoras: Map<string, string> = new Map(),
-  parte: ParteReparto = 'todo'
+  parte: ParteReparto = 'todo',
+  impuestosPct = 0
 ): EstadisticaEmpresa[] {
   const nombreDe = new Map(empresas.map((e) => [e.id, e.nombre_comercial]))
   for (const [id, nombre] of nombresColaboradoras) nombreDe.set(id, nombre)
@@ -131,7 +137,10 @@ export function calcularEstadisticasPorEmpresa(
 
   for (const [empresaId, cochesEmpresa] of porEmpresa) {
     const conPrecio = cochesEmpresa
-      .map((coche) => ({ coche, precio: calcularPrecioAFacturar(coche, parte) }))
+      .map((coche) => ({
+        coche,
+        precio: conImpuestos(calcularPrecioAFacturar(coche, parte), impuestosPct),
+      }))
       .filter((x): x is { coche: Reparacion; precio: number } => x.precio != null)
 
     let totalGenerado = 0
