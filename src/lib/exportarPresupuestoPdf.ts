@@ -42,13 +42,36 @@ import type {
 // los datos fiscales que se muestran son los del perfil que crea el
 // presupuesto (perfilCreador.datos_fiscales), no los de la empresa cliente.
 
-// Los mismos tokens que la app (src/index.css, tema claro): el PDF es la cara
-// que ve el cliente y no puede ir con la paleta vieja.
-const ACENTO: [number, number, number] = [15, 123, 138] // --accent  #0f7b8a
+// Los mismos tokens que la app (src/index.css, tema claro; ver DESIGN.md): el
+// PDF es la cara que ve el cliente y va con la misma tinta y el mismo oro.
+const ACENTO: [number, number, number] = [138, 101, 18] // --accent  #8a6512
 const TEXTO: [number, number, number] = [22, 23, 26] // --text    #16171a
-const TEXTO_SUAVE: [number, number, number] = [95, 97, 105] // --text-suave
-const TEXTO_TENUE: [number, number, number] = [154, 157, 165] // --text-muted
-const BORDE: [number, number, number] = [230, 230, 233] // --border
+const TEXTO_SUAVE: [number, number, number] = [85, 87, 92] // --text-suave  #55575c
+const TEXTO_TENUE: [number, number, number] = [107, 109, 115] // --text-muted #6b6d73
+const BORDE: [number, number, number] = [226, 226, 224] // --border   #e2e2e0
+const BORDE_FUERTE: [number, number, number] = [201, 201, 198] // --border-fuerte
+const PAPEL: [number, number, number] = [247, 247, 246] // --bg       #f7f7f6
+
+// Cabecera de tabla: sin relleno de color. Mayúsculas pequeñas sobre papel y
+// una línea fina debajo — la misma idea que los títulos de sección de la app.
+const ESTILO_TABLA = {
+  styles: {
+    fontSize: 8,
+    textColor: TEXTO,
+    lineColor: BORDE,
+    lineWidth: 0.1,
+    cellPadding: 2.2,
+  },
+  headStyles: {
+    fillColor: PAPEL,
+    textColor: TEXTO,
+    fontStyle: 'bold' as const,
+    lineColor: BORDE_FUERTE,
+    lineWidth: { bottom: 0.3 } as unknown as number,
+  },
+  bodyStyles: { fillColor: [255, 255, 255] as [number, number, number] },
+  alternateRowStyles: { fillColor: [252, 252, 251] as [number, number, number] },
+}
 
 const ETIQUETAS_ESTADO: Record<string, string> = {
   esperando_aprobacion: 'Esperando aprobación',
@@ -269,10 +292,10 @@ async function construirPresupuestoPdf(
   y = yCabecera + (logoDataUrl ? 14 : 12) + 8
 
   function seccion(titulo: string, x = margen, yPos = y) {
-    doc.setFontSize(10)
+    doc.setFontSize(8.5)
     doc.setFont('helvetica', 'bold')
-    doc.setTextColor(...ACENTO)
-    doc.text(titulo.toUpperCase(), x, yPos)
+    doc.setTextColor(...TEXTO_SUAVE)
+    doc.text(titulo.toUpperCase(), x, yPos, { charSpace: 0.4 })
     yPos += 5
     doc.setFont('helvetica', 'normal')
     doc.setTextColor(...TEXTO)
@@ -384,8 +407,7 @@ async function construirPresupuestoPdf(
             ]]
           : []),
       ],
-      styles: { fontSize: 8, textColor: TEXTO, lineColor: BORDE },
-      headStyles: { fillColor: ACENTO, textColor: [255, 255, 255] },
+      ...ESTILO_TABLA,
     })
   } else if (esGranizo) {
     autoTable(doc, {
@@ -408,8 +430,7 @@ async function construirPresupuestoPdf(
               ],
             ]
       ),
-      styles: { fontSize: 8, textColor: TEXTO, lineColor: BORDE },
-      headStyles: { fillColor: ACENTO, textColor: [255, 255, 255] },
+      ...ESTILO_TABLA,
     })
   } else {
     autoTable(doc, {
@@ -431,8 +452,7 @@ async function construirPresupuestoPdf(
               ],
             ]
       ),
-      styles: { fontSize: 8, textColor: TEXTO, lineColor: BORDE },
-      headStyles: { fillColor: ACENTO, textColor: [255, 255, 255] },
+      ...ESTILO_TABLA,
     })
   }
 
@@ -478,14 +498,15 @@ async function construirPresupuestoPdf(
   doc.line(margen, y, 210 - margen, y)
   y += 8
 
-  doc.setFontSize(12)
+  doc.setFontSize(9)
   doc.setFont('helvetica', 'bold')
+  doc.setTextColor(...TEXTO_SUAVE)
+  doc.text('TOTAL', margen, y, { charSpace: 0.4 })
+  doc.setFontSize(20)
   doc.setTextColor(...TEXTO)
-  doc.text('TOTAL', margen, y)
-  doc.setFontSize(18)
-  doc.setTextColor(...ACENTO)
-  doc.text(formatearEuros(totalConImpuestos), margen, y + 8)
-  y += 18
+  doc.text(formatearEuros(totalConImpuestos), 210 - margen, y + 1, { align: 'right' })
+  doc.setFont('helvetica', 'normal')
+  y += 12
 
   // "Creado por" no va en el PDF: al destinatario no le dice nada. Vive en la
   // ficha de presupuesto, dentro de la app, que es donde importa.
@@ -531,7 +552,10 @@ async function construirPresupuestoPdf(
 
   doc.setFontSize(8)
   doc.setTextColor(...TEXTO_TENUE)
-  doc.text('PDRTrack © 2026', margen, 287)
+  doc.setTextColor(...ACENTO)
+  doc.text('PDRTrack', margen, 287)
+  doc.setTextColor(...TEXTO_TENUE)
+  doc.text('© 2026', margen + 17, 287)
 
   return doc
 }

@@ -31,13 +31,14 @@
   --border-suave: #ececea;
   --border-fuerte: #c9c9c6;
 
-  /* ---- Acento: oro viejo, sin brillo ----
-     Solo para estado activo, selección, foco y enlaces. Nunca de relleno. */
-  --accent: #8a6512;
-  --accent-hover: #6f5010;
+  /* ---- Acento: azul acero desaturado ----
+     Solo para estado activo, selección, foco y enlaces. Nunca de relleno.
+     5.4:1 sobre el papel, así que vale también como texto normal. */
+  --accent: #2a5c7a;
+  --accent-hover: #1f4760;
   --accent-texto: #ffffff;
-  --accent-bg: #f6f0e2;
-  --accent-border: #d9c79b;
+  --accent-bg: #eaf1f6;
+  --accent-border: #b9d0de;
 
   /* ---- Acción primaria: tinta ---- */
   --accion: #1b1c1f;
@@ -45,7 +46,10 @@
   --accion-texto: #ffffff;
 
   --exito: #1f7a4c;
-  --alerta: #8a6512;
+  /* Cifra destacada (Total generado / Facturación media por reparación): verde
+     más luminoso que --exito, 3.8:1 sobre el papel — de sobra para 34px bold. */
+  --stat-destacado: #1f8f59;
+  --alerta: #8a6512; /* ámbar: es un ESTADO, no el acento de la interfaz */
   --error: #b3261e;
   --info: #1f5fb0;
   --exito-bg: #e8f3ec;
@@ -118,22 +122,25 @@
   --border-suave: #232427;
   --border-fuerte: #3d3e43;
 
-  --accent: #d8b061;
-  --accent-hover: #e6c37d;
+  --accent: #7fb6d9;
+  --accent-hover: #9bc9e6;
   --accent-texto: #16171a;
-  --accent-bg: #262117;
-  --accent-border: #4a4028;
+  --accent-bg: #17232b;
+  --accent-border: #2f4b5c;
 
   --accion: #f2f2f1;
   --accion-hover: #ffffff;
   --accion-texto: #16171a;
 
   --exito: #4cc98a;
-  --alerta: #d8b061;
+  --alerta: #d8b061; /* ámbar: es un ESTADO, no el acento de la interfaz */
   --error: #f0796f;
   --info: #79a9ef;
   --exito-bg: #16241d;
   --error-bg: #2a1917;
+  /* En oscuro la cifra destacada va en blanco: sobre grafito manda más que
+     cualquier color. */
+  --stat-destacado: var(--text);
 
   --superficie: var(--tarjeta-bg);
   --campo-bg: #202124;
@@ -164,22 +171,23 @@
     --border-suave: #232427;
     --border-fuerte: #3d3e43;
 
-    --accent: #d8b061;
-    --accent-hover: #e6c37d;
+    --accent: #7fb6d9;
+    --accent-hover: #9bc9e6;
     --accent-texto: #16171a;
-    --accent-bg: #262117;
-    --accent-border: #4a4028;
+    --accent-bg: #17232b;
+    --accent-border: #2f4b5c;
 
     --accion: #f2f2f1;
     --accion-hover: #ffffff;
     --accion-texto: #16171a;
 
     --exito: #4cc98a;
-    --alerta: #d8b061;
+    --alerta: #d8b061; /* ámbar: es un ESTADO, no el acento de la interfaz */
     --error: #f0796f;
     --info: #79a9ef;
     --exito-bg: #16241d;
     --error-bg: #2a1917;
+    --stat-destacado: var(--text);
 
     --superficie: var(--tarjeta-bg);
     --campo-bg: #202124;
@@ -390,20 +398,31 @@ button,
   letter-spacing: -0.005em;
 }
 
-/* Primario: tinta sólida. El oro es la marca, no el relleno de cada botón. */
-button,
-.boton {
+/* Primario: tinta sólida. El oro es la marca, no el relleno de cada botón.
+   OJO con el selector: la app usa <button> también para superficies clicables
+   (tarjetas de vehículo, filas, cajas de total, desplegables). Si el estilo
+   primario se aplicara a `button` a secas, ganaría por especificidad a la
+   clase de esas superficies y las pintaría de negro al pasar el ratón — que es
+   justo el fallo que tapaba el texto. Por eso el primario se limita a los
+   botones SIN clase y a los que se marcan explícitamente. */
+button:not([class]),
+.boton,
+.boton-cta,
+button.boton-pequeno:not(.boton-secundario):not(.boton-peligro):not(.boton-enlace):not(.orden-boton) {
   background: var(--accion);
   color: var(--accion-texto);
+}
+
+button,
+.boton {
   transition: background var(--dur) var(--ease-suave), border-color var(--dur) var(--ease-suave),
     color var(--dur) var(--ease-suave), opacity var(--dur) var(--ease-suave);
 }
 
-/* El hover de tinta es SOLO para el botón primario. Los controles que se
-   disfrazan de botón (desplegables, chips de orden, cajas de total) traen su
-   propio hover y no deben teñirse de negro al pasar por encima. */
-button:hover:not(:disabled):not(.boton-secundario):not(.boton-peligro):not(.boton-enlace):not(.boton-icono-usuario):not(.desplegable-boton):not(.orden-boton):not(.selector-pais-boton):not(.stat):not(.matricula-casilla):not(.desplegable-lista button),
-.boton:hover {
+button:not([class]):hover:not(:disabled),
+.boton:hover,
+.boton-cta:hover:not(:disabled),
+button.boton-pequeno:not(.boton-secundario):not(.boton-peligro):not(.boton-enlace):not(.orden-boton):hover:not(:disabled) {
   background: var(--accion-hover);
 }
 
@@ -1062,15 +1081,9 @@ input[type='file'] {
   gap: 4px;
   text-align: center;
   padding: 24px 18px;
-  border: 1px solid var(--accent-border);
-  border-radius: var(--radio-lg);
-  background: radial-gradient(
-      120% 140% at 50% 0%,
-      color-mix(in srgb, var(--accent) 16%, transparent) 0%,
-      transparent 70%
-    ),
-    var(--superficie);
-  box-shadow: var(--sombra-sm), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  border: 1px solid var(--border);
+  border-radius: var(--radio);
+  background: var(--tarjeta-bg);
 }
 
 .precio-destacado span:first-child {
@@ -1169,17 +1182,22 @@ input[type='file'] {
   font-size: 34px;
   font-weight: 550;
   letter-spacing: -0.03em;
+}
+
+/* Un color por métrica. La ETIQUETA se queda siempre en --text-muted: a 11px
+   estos tonos no darían contraste suficiente. */
+.barra-totales .stat-generado,
+.barra-totales .stat-destacado {
+  color: var(--stat-destacado);
+}
+
+/* "Facturado" no es un aviso: va en tinta. */
+.barra-totales .stat-facturado {
   color: var(--text);
 }
 
 .barra-totales .stat-cobrado {
   color: var(--exito);
-}
-
-/* "Facturado" no es un aviso: va en tinta. El color queda para cobrado (verde)
-   y por cobrar (rojo), que sí son estados. */
-.barra-totales .stat-facturado {
-  color: var(--text);
 }
 
 .barra-totales .stat-por-cobrar {
@@ -1190,9 +1208,33 @@ input[type='file'] {
   color: var(--text-suave);
 }
 
+/* Estadísticas usa el MISMO vocabulario de color que Reparaciones, pero sin
+   rojo: aquí ninguna cifra es una deuda, así que el hueco del rojo lo ocupa el
+   azul informativo. */
+.barra-totales .stat-hora {
+  color: var(--exito);
+}
+
+.barra-totales .stat-dia {
+  color: var(--info);
+}
+
+.barra-totales .stat-semana {
+  color: var(--alerta);
+}
+
+.barra-totales .stat-mes {
+  color: var(--text-suave);
+}
+
+.barra-totales .stat-generado strong,
+.barra-totales .stat-destacado strong,
 .barra-totales .stat-cobrado strong,
-.barra-totales .stat-facturado strong,
-.barra-totales .stat-por-cobrar strong {
+.barra-totales .stat-por-cobrar strong,
+.barra-totales .stat-hora strong,
+.barra-totales .stat-dia strong,
+.barra-totales .stat-semana strong,
+.barra-totales .stat-mes strong {
   color: currentColor;
 }
 
@@ -1332,17 +1374,9 @@ input[type='file'] {
   padding: 14px 16px;
   color: inherit;
   text-decoration: none;
-  background: var(--superficie);
-  border: 1px solid var(--border-suave);
+  background: var(--tarjeta-bg);
+  border: 1px solid var(--border);
   border-radius: var(--radio);
-  box-shadow: var(--sombra-sm);
-  transition: box-shadow 0.16s ease, transform 0.16s ease, border-color 0.16s ease;
-}
-
-a.fila-coche:hover {
-  border-color: var(--accent-border);
-  box-shadow: var(--sombra-md), 0 0 0 4px var(--accent-bg);
-  transform: translateY(-1px);
 }
 
 /* Fila 1 de la tarjeta: Marca · Modelo · Color · Matrícula en columnas de
@@ -1545,26 +1579,18 @@ a.fila-coche:hover {
 /* -------------------------------------------------------------- Presupuestos */
 
 .tarjeta-presupuesto {
-  background: var(--superficie);
-  border: 1px solid var(--border-suave);
+  background: var(--tarjeta-bg);
+  border: 1px solid var(--border);
   border-radius: var(--radio);
   padding: 16px;
   display: flex;
   flex-direction: column;
   gap: 12px;
-  box-shadow: var(--sombra-sm);
 }
 
 a.tarjeta-presupuesto {
   color: inherit;
   text-decoration: none;
-  transition: box-shadow 0.16s ease, transform 0.16s ease, border-color 0.16s ease;
-}
-
-a.tarjeta-presupuesto:hover {
-  border-color: var(--accent-border);
-  box-shadow: var(--sombra-md), 0 0 0 4px var(--accent-bg);
-  transform: translateY(-1px);
 }
 
 .cabecera-presupuesto {
@@ -1582,14 +1608,9 @@ a.tarjeta-presupuesto:hover {
   justify-content: space-between;
   gap: 12px;
   padding: 12px 14px;
-  border: 1px solid var(--accent-border);
+  border: 1px solid var(--border);
   border-radius: var(--radio-sm);
-  background: radial-gradient(
-      140% 180% at 100% 0%,
-      color-mix(in srgb, var(--accent) 12%, transparent) 0%,
-      transparent 70%
-    ),
-    var(--superficie);
+  background: var(--tarjeta-bg);
 }
 
 .total-presupuesto span {
@@ -1627,14 +1648,15 @@ a.tarjeta-presupuesto:hover {
   }
 }
 
+/* Encabezado de grupo del paso 2 del creador: mismo tratamiento que un legend
+   (tinta + línea de 1px). Se había quedado en acento. */
 .grupo-paneles h3 {
   font-size: 13px;
   font-weight: 600;
-  color: var(--accent);
+  color: var(--text);
   margin: 0 0 10px;
   padding-bottom: 8px;
-  border-bottom: 1px solid transparent;
-  border-image: var(--linea-accent) 1;
+  border-bottom: 1px solid var(--border);
 }
 
 .grupo-paneles .grid-paneles {
@@ -1662,10 +1684,18 @@ a.tarjeta-presupuesto:hover {
   color: var(--text);
 }
 
+/* Pieza con daños ya presupuestados. Va en verde, no en el acento: el acento
+   marca lo que está SELECCIONADO ahora mismo, y esto es trabajo ya registrado.
+   Ambos temas usan sus propios tokens (4.7:1 en claro, 7.7:1 en oscuro). */
 .panel-boton.activo {
-  background: var(--accent-bg);
-  border-color: var(--accent-border);
-  color: var(--accent);
+  background: var(--exito-bg);
+  border-color: color-mix(in srgb, var(--exito) 32%, transparent);
+  color: var(--exito);
+}
+
+.panel-boton.activo:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--exito) 14%, var(--exito-bg));
+  color: var(--exito);
 }
 
 .panel-celda {
@@ -2265,10 +2295,9 @@ a.tarjeta-presupuesto:hover {
   gap: 10px;
   flex-wrap: wrap;
   padding: 12px 14px;
-  background: var(--superficie);
-  border: 1px solid var(--border-suave);
+  background: var(--tarjeta-bg);
+  border: 1px solid var(--border);
   border-radius: var(--radio);
-  box-shadow: var(--sombra-sm);
 }
 
 .fila-entidad-info {
@@ -2465,21 +2494,17 @@ a.tarjeta-presupuesto:hover {
   font-size: 13px;
 }
 
+/* Barra de selección múltiple: se distingue por el fondo terciario, no por un
+   degradado de color. */
 .barra-acciones-lote {
-  background: linear-gradient(
-      135deg,
-      color-mix(in srgb, var(--accent) 14%, transparent) 0%,
-      color-mix(in srgb, var(--accent) 4%, transparent) 100%
-    ),
-    var(--superficie);
-  border: 1px solid var(--accent-border);
+  background: var(--bg-terciario);
+  border: 1px solid var(--border);
   border-radius: var(--radio);
   padding: 12px 14px;
   margin-bottom: 14px;
   display: flex;
   flex-direction: column;
   gap: 10px;
-  box-shadow: var(--sombra-sm);
 }
 
 .acciones-lote-botones {
@@ -2819,7 +2844,7 @@ a.tarjeta-presupuesto:hover {
 .campo-destacado > input,
 .formulario-ficha .campo-destacado > input {
   border: 1.5px solid var(--accent);
-  background: color-mix(in srgb, var(--accent) 14%, var(--campo-bg));
+  background: var(--accent-bg);
   color: var(--text);
   font-weight: 600;
 }

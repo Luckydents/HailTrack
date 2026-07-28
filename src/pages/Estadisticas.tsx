@@ -105,19 +105,19 @@ export function Estadisticas() {
             <span>Facturación media por reparación</span>
             <strong>{formatearEuros(datos.facturacionMediaPorCoche)}</strong>
           </div>
-          <div className="stat">
+          <div className="stat stat-hora">
             <span>Facturación media por hora</span>
             <strong>{formatearEuros(datos.facturacionMediaPorHora)}</strong>
           </div>
-          <div className="stat">
+          <div className="stat stat-dia">
             <span>Facturación media por día</span>
             <strong>{formatearEuros(datos.facturacionMediaPorDia)}</strong>
           </div>
-          <div className="stat">
+          <div className="stat stat-semana">
             <span>Facturación media por semana</span>
             <strong>{formatearEuros(datos.facturacionMediaPorSemana)}</strong>
           </div>
-          <div className="stat">
+          <div className="stat stat-mes">
             <span>Facturación media por mes</span>
             <strong>{formatearEuros(datos.facturacionMediaPorMes)}</strong>
           </div>

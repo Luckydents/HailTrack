@@ -28,9 +28,14 @@ export interface FacturaPdf {
   destinatario_snapshot?: ParteFactura | null
 }
 
-const ACENTO: [number, number, number] = [37, 99, 118]
-const TEXTO: [number, number, number] = [30, 30, 40]
-const SUAVE: [number, number, number] = [110, 118, 130]
+// Mismos tokens que la app y que el PDF de presupuesto (ver DESIGN.md).
+const ACENTO: [number, number, number] = [138, 101, 18] // --accent  #8a6512
+const TEXTO: [number, number, number] = [22, 23, 26] // --text    #16171a
+const SUAVE: [number, number, number] = [85, 87, 92] // --text-suave #55575c
+const TENUE: [number, number, number] = [107, 109, 115] // --text-muted #6b6d73
+const BORDE: [number, number, number] = [226, 226, 224] // --border  #e2e2e0
+const BORDE_FUERTE: [number, number, number] = [201, 201, 198]
+const PAPEL: [number, number, number] = [247, 247, 246] // --bg      #f7f7f6
 
 const MARGEN = 14
 // Dos columnas iguales con un canal de 10 mm: A4 útil = 210 - 2×14 = 182.
@@ -54,8 +59,10 @@ function parteDeSnapshot(s: unknown): ParteFactura | null {
 // Pinta un bloque (título + datos) en x, devuelve la Y donde termina.
 function bloqueParte(doc: jsPDF, titulo: string, parte: ParteFactura | null, x: number, y: number): number {
   doc.setFontSize(8)
-  doc.setTextColor(ACENTO[0], ACENTO[1], ACENTO[2])
-  doc.text(titulo, x, y)
+  doc.setFont('helvetica', 'bold')
+  doc.setTextColor(SUAVE[0], SUAVE[1], SUAVE[2])
+  doc.text(titulo, x, y, { charSpace: 0.4 })
+  doc.setFont('helvetica', 'normal')
   y += 5
 
   doc.setTextColor(TEXTO[0], TEXTO[1], TEXTO[2])
@@ -113,8 +120,8 @@ async function construir(
   }
 
   // Número y fecha, los dos alineados a la derecha.
-  doc.setTextColor(ACENTO[0], ACENTO[1], ACENTO[2])
-  doc.setFontSize(18)
+  doc.setTextColor(TEXTO[0], TEXTO[1], TEXTO[2])
+  doc.setFontSize(11)
   doc.setFont('helvetica', 'bold')
   doc.text(`Factura ${factura.numero}`, 210 - MARGEN, y, { align: 'right' })
   doc.setFont('helvetica', 'normal')
@@ -147,7 +154,7 @@ async function construir(
   y = Math.max(finEmisor, finDestinatario) + 6
 
   // Línea separadora: deja claro dónde acaban las partes y empieza el detalle.
-  doc.setDrawColor(220, 224, 230)
+  doc.setDrawColor(BORDE[0], BORDE[1], BORDE[2])
   doc.line(MARGEN, y, 210 - MARGEN, y)
   y += 6
 
@@ -161,8 +168,22 @@ async function construir(
       formatearEuros(l.precio_unitario),
       formatearEuros(l.subtotal),
     ]),
-    styles: { fontSize: 9, textColor: TEXTO, cellPadding: 2.5 },
-    headStyles: { fillColor: ACENTO, textColor: [255, 255, 255] },
+    styles: {
+      fontSize: 9,
+      textColor: TEXTO,
+      cellPadding: 2.5,
+      lineColor: BORDE,
+      lineWidth: 0.1,
+    },
+    headStyles: {
+      fillColor: PAPEL,
+      textColor: TEXTO,
+      fontStyle: 'bold',
+      lineColor: BORDE_FUERTE,
+      lineWidth: { bottom: 0.3 } as unknown as number,
+    },
+    bodyStyles: { fillColor: [255, 255, 255] },
+    alternateRowStyles: { fillColor: [252, 252, 251] },
     columnStyles: {
       0: { cellWidth: 'auto' },
       1: { cellWidth: 22, halign: 'right' },
@@ -185,10 +206,13 @@ async function construir(
     { align: 'right' }
   )
   y += 8
-  doc.setFontSize(13)
+  doc.setFontSize(9)
   doc.setFont('helvetica', 'bold')
-  doc.setTextColor(ACENTO[0], ACENTO[1], ACENTO[2])
-  doc.text(`TOTAL: ${formatearEuros(factura.total)}`, xTotales, y, { align: 'right' })
+  doc.setTextColor(SUAVE[0], SUAVE[1], SUAVE[2])
+  doc.text('TOTAL', MARGEN, y, { charSpace: 0.4 })
+  doc.setFontSize(18)
+  doc.setTextColor(TEXTO[0], TEXTO[1], TEXTO[2])
+  doc.text(formatearEuros(factura.total), xTotales, y + 1, { align: 'right' })
   doc.setFont('helvetica', 'normal')
   doc.setTextColor(TEXTO[0], TEXTO[1], TEXTO[2])
   y += 12
@@ -204,6 +228,15 @@ async function construir(
       y += 5
     }
   }
+
+  // Pie de marca, igual que en el PDF de presupuesto: el oro solo aquí.
+  doc.setFontSize(8)
+  doc.setFont('helvetica', 'bold')
+  doc.setTextColor(ACENTO[0], ACENTO[1], ACENTO[2])
+  doc.text('PDRTrack', MARGEN, 287)
+  doc.setFont('helvetica', 'normal')
+  doc.setTextColor(TENUE[0], TENUE[1], TENUE[2])
+  doc.text('© 2026', MARGEN + 17, 287)
 
   return doc
 }
