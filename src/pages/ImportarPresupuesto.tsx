@@ -158,6 +158,10 @@ export function ImportarPresupuesto() {
       .single()
 
     if (errorPresupuesto || !presupuesto) {
+      // El vehículo se escribió justo antes y no hay transacción desde el
+      // cliente: sin esto quedaría un coche sin presupuesto ni reparación
+      // ensuciando la pantalla de Vehículos.
+      await supabase.from('vehiculos').delete().eq('id', vehiculoId)
       setGuardando(false)
       setError('No se pudo guardar el presupuesto: ' + (errorPresupuesto?.message ?? ''))
       return

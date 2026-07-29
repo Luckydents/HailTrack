@@ -132,25 +132,45 @@ export interface ResultadoGuardado {
 // Con vehiculoId, se actualiza el que ya hay. Si ese vehículo viene de un
 // presupuesto enlazado, actualizarlo también corrige el coche del presupuesto —
 // y es lo correcto: es el mismo coche.
+// `creado` distingue el vehículo que acaba de nacer en esta llamada del que ya
+// existía. Solo el primero se puede deshacer si luego falla la reparación.
 async function asegurarVehiculo(
   vehiculoId: string | null,
   datos: ReparacionFormulario
-): Promise<{ id: string | null; error: string | null }> {
+): Promise<{ id: string | null; error: string | null; creado: boolean }> {
   const campos = separarVehiculo(datos)
 
   if (vehiculoId) {
     const { error } = await supabase.from('vehiculos').update(campos).eq('id', vehiculoId)
-    return { id: vehiculoId, error: error ? 'No se pudo guardar el vehículo: ' + error.message : null }
+    return {
+      id: vehiculoId,
+      error: error ? 'No se pudo guardar el vehículo: ' + error.message : null,
+      creado: false,
+    }
   }
 
   const nuevoId = uuid()
   const { error } = await supabase.from('vehiculos').insert({ id: nuevoId, ...campos })
-  return { id: error ? null : nuevoId, error: error ? 'No se pudo crear el vehículo: ' + error.message : null }
+  return {
+    id: error ? null : nuevoId,
+    error: error ? 'No se pudo crear el vehículo: ' + error.message : null,
+    creado: !error,
+  }
 }
 
-// Guardar toca las dos tablas. Si falla la segunda, la primera ya está escrita:
-// no hay transacción desde el cliente. Se acepta porque ambas son idempotentes
-// y reintentar el guardado deja todo consistente.
+// El vehículo y su reparación se escriben en dos pasos, y desde el cliente no
+// hay transacción: si el segundo falla, el primero ya está escrito y queda un
+// coche sin trabajo asociado, que es basura que ensucia la pantalla de
+// Vehículos. Se deshace a mano. Solo se borra el que se acaba de crear aquí;
+// uno que ya existía no se toca nunca.
+async function deshacerVehiculo(id: string | null, creado: boolean) {
+  if (!creado || !id) return
+  await supabase.from('vehiculos').delete().eq('id', id)
+}
+
+// Guardar toca las dos tablas, y ambas son idempotentes: reintentar deja todo
+// consistente. Si la reparación falla después de haber creado el vehículo, ese
+// vehículo se deshace para no dejarlo huérfano.
 export async function guardarFicha(
   reparacionId: string,
   vehiculoId: string | null,
@@ -164,7 +184,13 @@ export async function guardarFicha(
     .update({ ...separarReparacion(datos), vehiculo_id: vehiculo.id })
     .eq('id', reparacionId)
 
-  if (error) return { error: 'No se pudo guardar la reparación: ' + error.message, vehiculoId: vehiculo.id }
+  if (error) {
+    await deshacerVehiculo(vehiculo.id, vehiculo.creado)
+    return {
+      error: 'No se pudo guardar la reparación: ' + error.message,
+      vehiculoId: vehiculo.creado ? null : vehiculo.id,
+    }
+  }
 
   return { error: null, vehiculoId: vehiculo.id }
 }
@@ -183,7 +209,13 @@ export async function crearFicha(
     .from('reparaciones')
     .upsert({ id: reparacionId, vehiculo_id: vehiculo.id, ...separarReparacion(datos) })
 
-  if (error) return { error: 'No se pudo crear la reparación: ' + error.message, vehiculoId: vehiculo.id }
+  if (error) {
+    await deshacerVehiculo(vehiculo.id, vehiculo.creado)
+    return {
+      error: 'No se pudo crear la reparación: ' + error.message,
+      vehiculoId: vehiculo.creado ? null : vehiculo.id,
+    }
+  }
 
   return { error: null, vehiculoId: vehiculo.id }
 }

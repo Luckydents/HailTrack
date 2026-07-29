@@ -590,6 +590,11 @@ export function CrearPresupuesto() {
       .single()
 
     if (errorPresupuesto || !presupuesto) {
+      // El vehículo se escribió justo antes y no hay transacción desde el
+      // cliente: sin esto quedaría un coche sin presupuesto ni reparación
+      // ensuciando la pantalla de Vehículos. Se borra con sus adjuntos (la clave
+      // foránea va en cascada).
+      await supabase.from('vehiculos').delete().eq('id', vehiculoId)
       setError('No se pudo guardar el presupuesto: ' + (errorPresupuesto?.message ?? ''))
       return
     }
