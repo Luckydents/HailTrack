@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { CamposEntidad } from './CamposEntidad'
 import { Modal } from './Modal'
 import { entidadVacia, type Entidad, type EntidadFormulario } from '../lib/tipos'
+import { EnlaceVolver } from './EnlaceVolver'
 
 interface Props {
   tabla: 'empresas' | 'clientes'
@@ -131,9 +131,7 @@ export function GestionEntidades({
   return (
     <div className="pantalla">
       <header className="cabecera-pagina">
-        <Link to="/" className="enlace-volver">
-          ← Volver
-        </Link>
+        <EnlaceVolver a="/" />
         <h1>Gestión de {etiquetaPlural.toLowerCase()}</h1>
       </header>
 

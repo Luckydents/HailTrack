@@ -1,9 +1,11 @@
 // Edge Function: invitar a un usuario Cliente.
 // - Verifica que quien llama es técnico o empresa.
 // - Si el email ya es de un usuario Cliente: lo añade como colaborador.
-// - Si no existe: le crea la cuenta (rol cliente), copia los datos del cliente de
-//   catálogo si se indica, enlaza clientes.usuario_id y le envía un email de
-//   invitación para que fije su contraseña. Añadido directo (sin aceptación).
+// - Si no existe: le crea la cuenta (rol cliente) con CONTRASEÑA TEMPORAL
+//   aleatoria, copia los datos del cliente de catálogo si se indica, enlaza
+//   clientes.usuario_id, intenta enviar el email de invitación (best effort) y
+//   DEVUELVE la contraseña temporal para mostrarla en pantalla. Añadido directo
+//   (sin aceptación).
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
 import { createClient, type SupabaseClient } from 'jsr:@supabase/supabase-js@2'
 import { z } from 'npm:zod@3'
@@ -56,12 +58,18 @@ async function consumirRateLimit(
   }
 }
 
+function contrasenaTemporal(): string {
+  // 12 chars alfanuméricos + símbolo, suficiente para una temporal.
+  const base = crypto.randomUUID().replace(/-/g, '').slice(0, 10)
+  return `Cl-${base}`
+}
+
 Deno.serve(async (req) => {
   const cors = corsHeaders(req)
-  const json = (body: unknown, status = 200) =>
+  const json = (body: unknown, status = 200, extra: Record<string, string> = {}) =>
     new Response(JSON.stringify(body), {
       status,
-      headers: { ...cors, 'Content-Type': 'application/json' },
+      headers: { ...cors, 'Content-Type': 'application/json', ...extra },
     })
 
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
@@ -155,20 +163,38 @@ Deno.serve(async (req) => {
     return json({ estado: 'colaborando' })
   }
 
-  // No existe: crear cuenta cliente + email de invitación.
-  const { data: invitado, error: errorInvite } = await admin.auth.admin.inviteUserByEmail(email, {
-    data: { rol: 'cliente' },
-    redirectTo: `${APP_URL}/restablecer`,
+  // No existe: se crea la cuenta con CONTRASEÑA TEMPORAL, igual que en
+  // invitar-perito. Antes esto dependía de inviteUserByEmail, es decir del
+  // correo: sin SMTP propio, Auth solo deja 2 envíos por hora y el alta moría
+  // con "429 email rate limit exceeded". Ahora el alta no depende del email; el
+  // correo de invitación se intenta después y da igual si no sale.
+  const password = contrasenaTemporal()
+  const { data: creado, error: errorCrear } = await admin.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+    user_metadata: { rol: 'cliente', must_change_password: true },
   })
-  if (errorInvite || !invitado?.user) {
-    return json({ error: 'No se pudo enviar la invitación: ' + (errorInvite?.message ?? '') }, 500)
+  if (errorCrear || !creado?.user) {
+    return json({ error: 'No se pudo crear el cliente: ' + (errorCrear?.message ?? '') }, 500)
   }
 
-  const nuevoId = invitado.user.id
+  const nuevoId = creado.user.id
   // El trigger crea el perfil; se fija el rol cliente.
   await admin.from('profiles').update({ rol: 'cliente' }).eq('id', nuevoId)
   await copiarCatalogoAlPerfil(nuevoId)
   await crearColaboracion(nuevoId)
 
-  return json({ estado: 'creado' })
+  // Email best-effort: si Auth no puede enviarlo, el alta ya está hecha y las
+  // credenciales se muestran en pantalla.
+  try {
+    await admin.auth.admin.inviteUserByEmail(email, { redirectTo: `${APP_URL}/cambiar-contrasena` })
+  } catch (_) {
+    /* ignorado */
+  }
+
+  // La contraseña temporal viaja en el cuerpo: no cachear esta respuesta.
+  return json({ estado: 'creado', email, password_temporal: password }, 200, {
+    'Cache-Control': 'no-store',
+  })
 })

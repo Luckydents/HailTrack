@@ -1,9 +1,10 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, type ReactNode } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useParams } from 'react-router-dom'
-import { AuthProvider } from './contexts/AuthContext'
+import { AuthProvider, useAuth } from './contexts/AuthContext'
 import { RutaProtegida } from './components/RutaProtegida'
 import { Login } from './pages/Login'
 import { RestablecerPassword } from './pages/RestablecerPassword'
+import { puedeVerFacturacion } from './lib/permisos'
 
 // Páginas cargadas bajo demanda: cada una (y sus dependencias pesadas: jspdf,
 // xlsx, etc.) sale del bundle inicial a su propio chunk, que se descarga solo al
@@ -28,6 +29,7 @@ const GestionCampanas = lazy(() => import('./pages/GestionCampanas').then((m) =>
 const GestionDescuentos = lazy(() => import('./pages/GestionDescuentos').then((m) => ({ default: m.GestionDescuentos })))
 const GestionServicios = lazy(() => import('./pages/GestionServicios').then((m) => ({ default: m.GestionServicios })))
 const Tecnicos = lazy(() => import('./pages/Tecnicos').then((m) => ({ default: m.Tecnicos })))
+const Peritos = lazy(() => import('./pages/Peritos').then((m) => ({ default: m.Peritos })))
 const FichaPresupuesto = lazy(() => import('./pages/FichaPresupuesto').then((m) => ({ default: m.FichaPresupuesto })))
 
 // FichaReparacion congela su cocheId al montar. Sin una key por vehículo, React
@@ -35,6 +37,14 @@ const FichaPresupuesto = lazy(() => import('./pages/FichaPresupuesto').then((m) 
 // posición en el árbol) y la ficha se queda apuntando al coche anterior: pasa al
 // vincular un presupuesto existente desde /reparaciones/nueva. La key la obliga a
 // remontar con el vehículo nuevo.
+// Puerta de la facturación. Va dentro de RutaProtegida, así que aquí ya hay
+// sesión; si la cuenta no es de las que la prueban, la ruta no existe para ella.
+function SoloConFacturacion({ children }: { children: ReactNode }) {
+  const { session } = useAuth()
+  if (!puedeVerFacturacion(session?.user.email)) return <Navigate to="/" replace />
+  return <>{children}</>
+}
+
 function FichaReparacionPorId() {
   const { id } = useParams()
   return <FichaReparacion key={id} />
@@ -91,11 +101,15 @@ function App() {
                 </RutaProtegida>
               }
             />
+            {/* Facturación desactivada salvo para las cuentas que la prueban:
+                entrar a mano en /facturas devuelve a Reparaciones. */}
             <Route
               path="/facturas"
               element={
                 <RutaProtegida>
-                  <Facturas />
+                  <SoloConFacturacion>
+                    <Facturas />
+                  </SoloConFacturacion>
                 </RutaProtegida>
               }
             />
@@ -176,6 +190,14 @@ function App() {
               element={
                 <RutaProtegida>
                   <Tecnicos />
+                </RutaProtegida>
+              }
+            />
+            <Route
+              path="/peritos"
+              element={
+                <RutaProtegida>
+                  <Peritos />
                 </RutaProtegida>
               }
             />

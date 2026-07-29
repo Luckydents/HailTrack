@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { urlFirmada } from '../lib/storage'
 import { useAuth } from '../contexts/AuthContext'
 import { Modal } from '../components/Modal'
 import type { ColaboracionConContraparte, EstadoColaboracion } from '../lib/tipos'
+import { EnlaceVolver } from '../components/EnlaceVolver'
 
 const ETIQUETAS_ESTADO: Record<EstadoColaboracion, string> = {
   pendiente: 'Pendiente',
@@ -109,9 +109,7 @@ export function Colaboradores() {
   return (
     <div className="pantalla">
       <header className="cabecera-pagina">
-        <Link to="/" className="enlace-volver">
-          ← Volver
-        </Link>
+        <EnlaceVolver a="/" />
         <h1>Colaboraciones</h1>
       </header>
 

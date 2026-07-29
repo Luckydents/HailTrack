@@ -1,5 +1,5 @@
-import { Link } from 'react-router-dom'
 import { PanelColaboraciones } from '../components/PanelColaboraciones'
+import { EnlaceVolver } from '../components/EnlaceVolver'
 
 // Colaboradores con rol Técnico. Las colaboraciones con empresas viven en la
 // pantalla de Empresas (sección "Empresas colaboradoras").
@@ -7,9 +7,7 @@ export function Tecnicos() {
   return (
     <div className="pantalla">
       <header className="cabecera-pagina">
-        <Link to="/" className="enlace-volver">
-          ← Volver
-        </Link>
+        <EnlaceVolver a="/" />
         <h1>Técnicos</h1>
       </header>
 

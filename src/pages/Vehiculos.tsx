@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { formatearEuros } from '../lib/calculo'
+import { EnlaceVolver } from '../components/EnlaceVolver'
 
 interface PresupuestoDeVehiculo {
   id: string
@@ -80,9 +81,7 @@ export function Vehiculos() {
   return (
     <div className="pantalla">
       <header className="cabecera-pagina">
-        <Link to="/" className="enlace-volver">
-          ← Volver
-        </Link>
+        <EnlaceVolver a="/" />
         <h1>Vehículos</h1>
       </header>
 

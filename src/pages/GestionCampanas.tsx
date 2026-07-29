@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { Modal } from '../components/Modal'
 import type { Campana } from '../lib/tipos'
+import { EnlaceVolver } from '../components/EnlaceVolver'
 
 export function GestionCampanas() {
   const [campanas, setCampanas] = useState<Campana[]>([])
@@ -84,9 +84,7 @@ export function GestionCampanas() {
   return (
     <div className="pantalla">
       <header className="cabecera-pagina">
-        <Link to="/" className="enlace-volver">
-          ← Volver
-        </Link>
+        <EnlaceVolver a="/" />
         <h1>Gestión de campañas</h1>
       </header>
 

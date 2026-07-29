@@ -20,6 +20,7 @@ let logoCache: { key: string | null; url: string | null } = { key: null, url: nu
 export function MenuUsuario({ onAccion }: { onAccion?: () => void } = {}) {
   const [abierto, setAbierto] = useState(false)
   const [ajustesAbiertos, setAjustesAbiertos] = useState(false)
+  const [confirmarSalida, setConfirmarSalida] = useState(false)
   const [logoVista, setLogoVista] = useState<string | null>(logoCache.url)
   const [tema, setTema] = useState<Tema>(() => temaGuardado() ?? 'claro')
   const contenedorRef = useRef<HTMLDivElement>(null)
@@ -94,8 +95,15 @@ export function MenuUsuario({ onAccion }: { onAccion?: () => void } = {}) {
     setAjustesAbiertos(true)
   }
 
-  async function cerrarSesion() {
+  function pedirConfirmacionSalida() {
+    // Mismo motivo que en abrirAjustes: no se llama a onAccion() aquí, porque en
+    // móvil cerraría el cajón y desmontaría este componente con su estado.
     setAbierto(false)
+    setConfirmarSalida(true)
+  }
+
+  async function cerrarSesion() {
+    setConfirmarSalida(false)
     onAccion?.()
     await supabase.auth.signOut()
   }
@@ -133,17 +141,46 @@ export function MenuUsuario({ onAccion }: { onAccion?: () => void } = {}) {
               </button>
             </div>
           </div>
-          <button type="button" role="menuitem" onClick={abrirAjustes}>
+          {/* La clase es obligatoria, no decorativa: un <button> sin clase cae en
+              el selector global `button:not([class])`, que en :hover gana por
+              especificidad y pinta el fondo de tinta dejando el texto oscuro
+              sobre oscuro — el texto se volvía ilegible al pasar el ratón. */}
+          <button type="button" role="menuitem" className="menu-usuario-item" onClick={abrirAjustes}>
             <svg className="icono-inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="3" />
               <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
             </svg>
             Ajustes
           </button>
-          <button type="button" role="menuitem" onClick={cerrarSesion}>
+          <button
+            type="button"
+            role="menuitem"
+            className="menu-usuario-item"
+            onClick={pedirConfirmacionSalida}
+          >
             Cerrar sesión
           </button>
         </div>
+      )}
+
+      {confirmarSalida && (
+        <Modal titulo="Cerrar sesión" onCerrar={() => setConfirmarSalida(false)}>
+          <div className="formulario-ficha">
+            <p>¿Seguro que quieres cerrar la sesión?</p>
+            <div className="acciones-lista">
+              <button type="button" onClick={cerrarSesion}>
+                Cerrar sesión
+              </button>
+              <button
+                type="button"
+                className="boton-secundario"
+                onClick={() => setConfirmarSalida(false)}
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
+        </Modal>
       )}
 
       {ajustesAbiertos && (

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { useLocation, useNavigate, useParams, Link } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { uuid } from '../lib/uuid'
 import {
@@ -27,6 +27,7 @@ import {
 } from '../lib/tipos'
 import { snapshotDeEntidad, snapshotDeColaboradora, entidadDesdeSnapshot } from '../lib/snapshotPrueba'
 import { useAuth } from '../contexts/AuthContext'
+import { puedeVerFacturacion } from '../lib/permisos'
 import { CampoFoto } from '../components/CampoFoto'
 import { CampoFotoLateral } from '../components/CampoFotoLateral'
 import { CampoFotoLateralPendiente } from '../components/CampoFotoLateralPendiente'
@@ -40,6 +41,7 @@ import { BuscadorPresupuestos, type PresupuestoConVehiculo } from '../components
 import { ListaPresupuestos } from '../components/ListaPresupuestos'
 import { GenerarFacturaModal } from '../components/GenerarFacturaModal'
 import { Modal } from '../components/Modal'
+import { EnlaceVolver } from '../components/EnlaceVolver'
 
 export function FichaReparacion() {
   const { id } = useParams()
@@ -47,7 +49,8 @@ export function FichaReparacion() {
   const navigate = useNavigate()
   const location = useLocation()
   const seccionPresupuesto = useRef<HTMLFieldSetElement>(null)
-  const { profile } = useAuth()
+  const { profile, session } = useAuth()
+  const conFacturacion = puedeVerFacturacion(session?.user.email)
 
   const [cocheId] = useState(() => id ?? uuid())
   // El vehículo vive en su propia tabla. En una ficha nueva todavía no existe,
@@ -487,9 +490,7 @@ export function FichaReparacion() {
   return (
     <div className="pantalla">
       <header className="cabecera-pagina cabecera-ficha">
-        <Link to="/" className="enlace-volver">
-          ← Volver
-        </Link>
+        <EnlaceVolver a="/" />
         <h1>{esNuevo ? 'Nueva ficha de reparación' : 'Ficha de reparación'}</h1>
         <EtiquetaCreadoPor
           creadoPor={creadoPor}
@@ -499,7 +500,7 @@ export function FichaReparacion() {
 
         {!esNuevo && !soloLectura && (
           <div className="acciones-lista">
-            {presupuestoVinculado && (
+            {presupuestoVinculado && conFacturacion && (
               <button type="button" className="boton-cta" onClick={() => setFacturando(true)}>
                 Generar factura
               </button>
@@ -516,7 +517,7 @@ export function FichaReparacion() {
         )}
       </header>
 
-      {facturando && presupuestoVinculado && (
+      {facturando && presupuestoVinculado && conFacturacion && (
         <GenerarFacturaModal
           presupuestoIds={[presupuestoVinculado.id]}
           onCerrar={() => setFacturando(false)}
@@ -850,8 +851,14 @@ export function FichaReparacion() {
               </label>
             </div>
 
+            {/* Sin facturación visible la frase no puede hablar de facturar; el
+                motivo real de que los estados estén bloqueados es el mismo. */}
             {!tienePresupuesto && (
-              <p className="nota-campo">No se puede facturar una reparación sin presupuesto.</p>
+              <p className="nota-campo">
+                {conFacturacion
+                  ? 'No se puede facturar una reparación sin presupuesto.'
+                  : 'Sin presupuesto no se pueden marcar estos estados.'}
+              </p>
             )}
 
             <div className="grid-campos">

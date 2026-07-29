@@ -45,6 +45,7 @@ import { EsquemaCoche } from '../components/EsquemaCoche'
 import { etiquetaIntensidad, etiquetaDesmontaje, etiquetaTamano } from '../lib/precioGolpes'
 import { snapshotDeEntidad, snapshotDeColaboradora, entidadDesdeSnapshot } from '../lib/snapshotPrueba'
 import { repartoPorDefecto } from '../lib/repartoPorDefecto'
+import { EnlaceVolver } from '../components/EnlaceVolver'
 
 type Paso = 1 | 2 | 3 | 4
 
@@ -753,9 +754,7 @@ export function CrearPresupuesto() {
     return (
       <div className="pantalla">
         <header className="cabecera-pagina">
-          <Link to="/presupuestos" className="enlace-volver">
-            ← Volver
-          </Link>
+          <EnlaceVolver a="/presupuestos" />
           <h1>Nuevo presupuesto</h1>
         </header>
         <p className="mensaje-error">Debes completar tu nombre fiscal para crear presupuestos.</p>

@@ -1,13 +1,11 @@
-import { Link } from 'react-router-dom'
 import { PerfilFormulario } from '../components/PerfilFormulario'
+import { EnlaceVolver } from '../components/EnlaceVolver'
 
 export function Perfil() {
   return (
     <div className="pantalla">
       <header className="cabecera-pagina">
-        <Link to="/" className="enlace-volver">
-          ← Volver
-        </Link>
+        <EnlaceVolver a="/" />
         <h1>Mi perfil</h1>
       </header>
 

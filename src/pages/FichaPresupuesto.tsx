@@ -3,6 +3,7 @@ import { useNavigate, useParams, Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { uuid } from '../lib/uuid'
 import { useAuth } from '../contexts/AuthContext'
+import { puedeVerFacturacion } from '../lib/permisos'
 import { SeccionComisiones } from '../components/SeccionComisiones'
 import type { Reparto } from '../lib/comisionReparto'
 import { formatearEuros } from '../lib/calculo'
@@ -30,11 +31,13 @@ import { Modal } from '../components/Modal'
 import { reparacionVacia, type ReparacionFormulario, type Entidad, type Presupuesto, type PresupuestoLinea, type Vehiculo } from '../lib/tipos'
 import { EsquemaCoche } from '../components/EsquemaCoche'
 import { etiquetaIntensidad, etiquetaDesmontaje, etiquetaTamano } from '../lib/precioGolpes'
+import { EnlaceVolver } from '../components/EnlaceVolver'
 
 export function FichaPresupuesto() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { profile } = useAuth()
+  const { profile, session } = useAuth()
+  const conFacturacion = puedeVerFacturacion(session?.user.email)
 
   const [presupuesto, setPresupuesto] = useState<Presupuesto | null>(null)
   const [lineas, setLineas] = useState<PresupuestoLinea[]>([])
@@ -310,9 +313,7 @@ export function FichaPresupuesto() {
     return (
       <div className="pantalla">
         <header className="cabecera-pagina cabecera-ficha">
-          <Link to="/presupuestos" className="enlace-volver">
-            ← Volver
-          </Link>
+          <EnlaceVolver a="/presupuestos" />
           <h1>Ficha de presupuesto</h1>
         </header>
         <p className="mensaje-error">{error ?? 'No se encontró el presupuesto.'}</p>
@@ -329,9 +330,7 @@ export function FichaPresupuesto() {
   return (
     <div className="pantalla">
       <header className="cabecera-pagina cabecera-ficha">
-        <Link to="/presupuestos" className="enlace-volver">
-          ← Volver
-        </Link>
+        <EnlaceVolver a="/presupuestos" />
         <h1>Ficha de presupuesto</h1>
         <EtiquetaCreadoPor
           creadoPor={presupuesto.creado_por}
@@ -339,9 +338,11 @@ export function FichaPresupuesto() {
           nombres={nombresCreadores}
         />
         <div className="acciones-lista">
-          <button type="button" className="boton-cta" onClick={() => setFacturando(true)}>
-            Generar factura
-          </button>
+          {conFacturacion && (
+            <button type="button" className="boton-cta" onClick={() => setFacturando(true)}>
+              Generar factura
+            </button>
+          )}
           {reparacionId != null ? (
             <Link to={`/reparaciones/${presupuesto.vehiculo_id}`} className="boton-secundario">
               Ver ficha de reparación →
@@ -366,7 +367,7 @@ export function FichaPresupuesto() {
         </div>
       </header>
 
-      {facturando && (
+      {facturando && conFacturacion && (
         <GenerarFacturaModal
           presupuestoIds={[presupuesto.id]}
           onCerrar={() => setFacturando(false)}

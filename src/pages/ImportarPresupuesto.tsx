@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { uuid } from '../lib/uuid'
 import { useAuth } from '../contexts/AuthContext'
@@ -11,6 +11,7 @@ import { SelectorEntidad } from '../components/SelectorEntidad'
 import { SelectorColaboradora } from '../components/SelectorColaboradora'
 import { Desplegable } from '../components/Desplegable'
 import type { Entidad, OrigenPresupuesto } from '../lib/tipos'
+import { EnlaceVolver } from '../components/EnlaceVolver'
 
 // Los dos escenarios de presupuesto ajeno que se importan por PDF. El tercero
 // (ambas empresas en PDRTrack) no pasa por aquí: ahí no hay PDF que importar,
@@ -183,9 +184,7 @@ export function ImportarPresupuesto() {
   return (
     <div className="pantalla">
       <header className="cabecera-pagina">
-        <Link to="/presupuestos" className="enlace-volver">
-          ← Volver
-        </Link>
+        <EnlaceVolver a="/presupuestos" />
         <h1>Presupuesto externo</h1>
       </header>
 

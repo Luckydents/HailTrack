@@ -2208,6 +2208,15 @@ a.tarjeta-presupuesto {
   background: var(--campo-bg);
 }
 
+/* Ajustes y Cerrar sesión llevan clase a propósito: un <button> sin clase cae
+   en `button:not([class])`, cuyo :hover gana por especificidad a la regla de
+   arriba y pinta el fondo de tinta dejando el texto oscuro encima — ilegible.
+   Con la clase quedan fuera de ese selector y el hover es el de aquí. */
+.menu-usuario-item:hover:not(:disabled) {
+  background: var(--campo-bg);
+  color: var(--text);
+}
+
 .menu-usuario-tema {
   display: flex;
   align-items: center;

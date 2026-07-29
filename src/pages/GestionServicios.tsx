@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { Modal } from '../components/Modal'
 import { formatearEuros } from '../lib/calculo'
 import { servicioVacio, type Servicio, type ServicioFormulario } from '../lib/tipos'
+import { EnlaceVolver } from '../components/EnlaceVolver'
 
 export function GestionServicios() {
   const [servicios, setServicios] = useState<Servicio[]>([])
@@ -85,9 +85,7 @@ export function GestionServicios() {
   return (
     <div className="pantalla">
       <header className="cabecera-pagina">
-        <Link to="/" className="enlace-volver">
-          ← Volver
-        </Link>
+        <EnlaceVolver a="/" />
         <h1>Servicios</h1>
       </header>
 

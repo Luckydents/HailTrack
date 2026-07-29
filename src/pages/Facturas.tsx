@@ -27,6 +27,7 @@ import {
   type PresupuestoFacturable,
 } from '../lib/facturacion'
 import type { Entidad, Profile } from '../lib/tipos'
+import { EnlaceVolver } from '../components/EnlaceVolver'
 
 type EstadoFactura = 'sin_enviar' | 'enviada' | 'por_cobrar' | 'cobrada'
 
@@ -171,9 +172,7 @@ export function Facturas() {
   return (
     <div className="pantalla">
       <header className="cabecera-pagina">
-        <Link to="/" className="enlace-volver">
-          ← Volver
-        </Link>
+        <EnlaceVolver a="/" />
         <h1>Facturas</h1>
         <div className="acciones-lista">
           <button

@@ -1,5 +1,7 @@
 import { NavLink } from 'react-router-dom'
 import { MenuUsuario } from './MenuUsuario'
+import { useAuth } from '../contexts/AuthContext'
+import { puedeVerFacturacion } from '../lib/permisos'
 
 interface ItemNav {
   ruta: string
@@ -7,41 +9,57 @@ interface ItemNav {
   fin?: boolean
 }
 
+// Tres bloques: lo que se hace cada día, lo que se administra del negocio y los
+// catálogos que alimentan a los dos anteriores.
 const SECCION_OPERACIONES: ItemNav[] = [
   { ruta: '/', etiqueta: 'Reparaciones', fin: true },
   { ruta: '/presupuestos', etiqueta: 'Presupuestos' },
   { ruta: '/vehiculos', etiqueta: 'Vehículos' },
-  { ruta: '/facturas', etiqueta: 'Facturas' },
 ]
 
 const SECCION_NEGOCIO: ItemNav[] = [
   { ruta: '/estadisticas', etiqueta: 'Estadísticas' },
   { ruta: '/empresas', etiqueta: 'Empresas' },
   { ruta: '/clientes', etiqueta: 'Clientes' },
-  { ruta: '/campanas', etiqueta: 'Campañas' },
-  { ruta: '/descuentos', etiqueta: 'Descuentos' },
-  { ruta: '/servicios', etiqueta: 'Servicios' },
   // Las empresas colaboradoras viven dentro de "Empresas"; los técnicos
-  // colaboradores tienen su propia pantalla.
+  // colaboradores y los peritos tienen su propia pantalla.
   { ruta: '/tecnicos', etiqueta: 'Técnicos' },
+  { ruta: '/peritos', etiqueta: 'Peritos' },
 ]
 
-const SECCIONES = [
-  { titulo: 'Operaciones', items: SECCION_OPERACIONES },
-  { titulo: 'Negocio', items: SECCION_NEGOCIO },
+const SECCION_RECURSOS: ItemNav[] = [
+  { ruta: '/campanas', etiqueta: 'Campañas' },
+  { ruta: '/servicios', etiqueta: 'Servicios' },
+  { ruta: '/descuentos', etiqueta: 'Descuentos' },
 ]
+
+// Facturas está desactivada para todo el mundo salvo las cuentas que la prueban
+// (ver lib/permisos). Cuando vuelva, entra en Operaciones.
+const ITEM_FACTURAS: ItemNav = { ruta: '/facturas', etiqueta: 'Facturas' }
 
 // Contenido compartido entre el sidebar fijo de escritorio y el cajón
 // deslizante de móvil — mismo marcado, mismas clases, para que ambos se
 // vean y se comporten exactamente igual.
 export function SidebarContenido({ onNavegar }: { onNavegar?: () => void }) {
+  const { session } = useAuth()
+  const conFacturacion = puedeVerFacturacion(session?.user.email)
+
+  const secciones = [
+    {
+      titulo: 'Operaciones',
+      items: conFacturacion ? [...SECCION_OPERACIONES, ITEM_FACTURAS] : SECCION_OPERACIONES,
+    },
+    { titulo: 'Negocio', items: SECCION_NEGOCIO },
+    { titulo: 'Recursos', items: SECCION_RECURSOS },
+  ]
+
   return (
     <>
       <div className="sidebar-logo logo-marca">
         <b>PDR</b>Track
       </div>
 
-      {SECCIONES.map((seccion) => (
+      {secciones.map((seccion) => (
         <div key={seccion.titulo} className="sidebar-seccion">
           <div className="sidebar-etiqueta-seccion">{seccion.titulo}</div>
           {seccion.items.map((item) => (

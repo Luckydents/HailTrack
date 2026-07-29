@@ -27,6 +27,9 @@ export function ClientesConUsuario() {
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [exito, setExito] = useState<string | null>(null)
+  // Alta nueva: la función devuelve una contraseña temporal que hay que pasarle
+  // al cliente a mano, porque el email de invitación es best effort.
+  const [credenciales, setCredenciales] = useState<{ email: string; password: string } | null>(null)
 
   const cargar = useCallback(async () => {
     const { data } = await supabase.rpc('listar_clientes_usuario')
@@ -42,6 +45,7 @@ export function ClientesConUsuario() {
     setCatalogoClienteId('')
     setError(null)
     setExito(null)
+    setCredenciales(null)
     setModalAbierto(true)
     supabase
       .from('clientes')
@@ -61,19 +65,24 @@ export function ClientesConUsuario() {
     })
     setEnviando(false)
 
-    const respuesta = data as { estado?: string; error?: string } | null
+    const respuesta = data as {
+      estado?: string
+      email?: string
+      password_temporal?: string
+      error?: string
+    } | null
     if (errorFn || respuesta?.error) {
       setError(respuesta?.error ?? 'No se pudo invitar. Inténtalo de nuevo.')
       return
     }
-    setExito(
-      respuesta?.estado === 'creado'
-        ? 'Cuenta creada y email de acceso enviado.'
-        : 'Cliente añadido; ya tenía cuenta.'
-    )
+    await cargar()
+    if (respuesta?.estado === 'creado' && respuesta.password_temporal) {
+      setCredenciales({ email: respuesta.email ?? email.trim(), password: respuesta.password_temporal })
+      return
+    }
+    setExito('Cliente añadido; ya tenía cuenta.')
     setEmail('')
     setCatalogoClienteId('')
-    await cargar()
   }
 
   if (!puedeInvitar) return null
@@ -108,6 +117,25 @@ export function ClientesConUsuario() {
 
       {modalAbierto && (
         <Modal titulo="Invitar a cliente (usuario)" onCerrar={() => setModalAbierto(false)}>
+          {credenciales ? (
+            <div className="formulario-ficha">
+              <p className="mensaje-info">
+                Cuenta creada. Pásale estas credenciales; deberá cambiar la contraseña en su primer
+                acceso.
+              </p>
+              <p>
+                <strong>Email:</strong> {credenciales.email}
+              </p>
+              <p>
+                <strong>Contraseña temporal:</strong> {credenciales.password}
+              </p>
+              <div className="acciones-lista">
+                <button type="button" onClick={() => setModalAbierto(false)}>
+                  Hecho
+                </button>
+              </div>
+            </div>
+          ) : (
           <form className="formulario-ficha" onSubmit={invitar}>
             <label>
               Email del cliente
@@ -132,8 +160,8 @@ export function ClientesConUsuario() {
               />
             </label>
             <p className="nota-campo">
-              Si ya tiene cuenta, se añade como colaborador. Si no, se le crea la cuenta y se le envía
-              un email para entrar.
+              Si ya tiene cuenta, se añade como colaborador. Si no, se le crea la cuenta y verás aquí
+              una contraseña temporal para pasársela.
             </p>
 
             {error && <p className="mensaje-error">{error}</p>}
@@ -148,6 +176,7 @@ export function ClientesConUsuario() {
               </button>
             </div>
           </form>
+          )}
         </Modal>
       )}
     </section>

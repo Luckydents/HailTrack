@@ -11,6 +11,7 @@ import {
 } from '../lib/precioMatriz'
 import { GRUPOS_PANELES, PANELES } from '../lib/paneles'
 import { SelectorColaboradora } from '../components/SelectorColaboradora'
+import { EnlaceVolver } from '../components/EnlaceVolver'
 
 interface LineaPanel {
   panel: string
@@ -185,9 +186,7 @@ export function PresupuestoForm() {
     return (
       <div className="pantalla">
         <header className="cabecera-pagina">
-          <Link to={`/reparaciones/${reparacionId}`} className="enlace-volver">
-            ← Volver
-          </Link>
+          <EnlaceVolver a={`/reparaciones/${reparacionId}`} />
           <h1>Nuevo presupuesto</h1>
         </header>
         <p className="mensaje-error">Debes completar tu nombre fiscal para crear presupuestos.</p>
@@ -201,9 +200,7 @@ export function PresupuestoForm() {
   return (
     <div className="pantalla">
       <header className="cabecera-pagina">
-        <Link to={`/reparaciones/${reparacionId}`} className="enlace-volver">
-          ← Volver
-        </Link>
+        <EnlaceVolver a={`/reparaciones/${reparacionId}`} />
         <h1>Nuevo presupuesto</h1>
       </header>
 

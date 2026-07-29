@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { Modal } from '../components/Modal'
 import type { Descuento } from '../lib/tipos'
+import { EnlaceVolver } from '../components/EnlaceVolver'
 
 export function GestionDescuentos() {
   const [descuentos, setDescuentos] = useState<Descuento[]>([])
@@ -88,9 +88,7 @@ export function GestionDescuentos() {
   return (
     <div className="pantalla">
       <header className="cabecera-pagina">
-        <Link to="/" className="enlace-volver">
-          ← Volver
-        </Link>
+        <EnlaceVolver a="/" />
         <h1>Descuentos</h1>
       </header>
 
