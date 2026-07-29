@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
+import { errorDePassword, REGLAS_PASSWORD } from '../lib/password'
 
 // Página a la que lleva el enlace del email de "He olvidado mi contraseña".
 // Supabase, al abrir el enlace, establece una sesión de recuperación (detecta
@@ -22,8 +23,9 @@ export function RestablecerPassword() {
       setError('Las contraseñas no coinciden')
       return
     }
-    if (password.length < 6) {
-      setError('La contraseña debe tener al menos 6 caracteres')
+    const motivo = errorDePassword(password)
+    if (motivo) {
+      setError(motivo)
       return
     }
 
@@ -64,6 +66,7 @@ export function RestablecerPassword() {
                 required
                 autoFocus
               />
+              <span className="nota-campo">{REGLAS_PASSWORD}</span>
             </label>
             <label>
               Confirmar contraseña

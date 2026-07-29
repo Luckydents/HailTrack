@@ -3,6 +3,7 @@ import { Navigate } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../contexts/AuthContext'
 import { capitalizarPalabras } from '../lib/texto'
+import { errorDePassword, REGLAS_PASSWORD } from '../lib/password'
 
 export function Login() {
   const { session } = useAuth()
@@ -64,8 +65,9 @@ export function Login() {
       setError('Las contraseñas no coinciden')
       return
     }
-    if (password.length < 6) {
-      setError('La contraseña debe tener al menos 6 caracteres')
+    const motivo = errorDePassword(password)
+    if (motivo) {
+      setError(motivo)
       return
     }
 
@@ -133,6 +135,8 @@ export function Login() {
             />
           </label>
         )}
+
+        {modo === 'signup' && <p className="nota-campo">{REGLAS_PASSWORD}</p>}
 
         {modo === 'signup' && (
           <label>

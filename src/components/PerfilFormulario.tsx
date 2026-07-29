@@ -7,6 +7,7 @@ import { capitalizarPalabras } from '../lib/texto'
 import { CampoFoto } from './CampoFoto'
 import type { DatosFiscales, ComisionModo } from '../lib/tipos'
 import { MONEDAS } from '../lib/moneda'
+import { errorDePassword, REGLAS_PASSWORD } from '../lib/password'
 
 type Pestana = 'cuenta' | 'seguridad'
 
@@ -34,6 +35,9 @@ export function PerfilFormulario() {
   const [nombreComercial, setNombreComercial] = useState('')
   const [mostrarNombreComercial, setMostrarNombreComercial] = useState(false)
   const [password, setPassword] = useState('')
+  // Auth pide la contraseña actual para aceptar una nueva; solo se usa si se
+  // está cambiando de verdad.
+  const [passwordActual, setPasswordActual] = useState('')
   const [confirmarPassword, setConfirmarPassword] = useState('')
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -95,9 +99,16 @@ export function PerfilFormulario() {
       setError('Las contraseñas no coinciden')
       return
     }
-    if (password && password.length < 6) {
-      setError('La contraseña debe tener al menos 6 caracteres')
-      return
+    if (password) {
+      const motivo = errorDePassword(password)
+      if (motivo) {
+        setError(motivo)
+        return
+      }
+      if (!passwordActual) {
+        setError('Escribe tu contraseña actual para poder cambiarla.')
+        return
+      }
     }
 
     await guardarCambios()
@@ -142,11 +153,19 @@ export function PerfilFormulario() {
       }
     }
 
-    const cambios: { email?: string; password?: string; data: { nombre: string } } = {
+    const cambios: {
+      email?: string
+      password?: string
+      current_password?: string
+      data: { nombre: string }
+    } = {
       data: { nombre },
     }
     if (email !== session?.user.email) cambios.email = email
-    if (password) cambios.password = password
+    if (password) {
+      cambios.password = password
+      cambios.current_password = passwordActual
+    }
 
     const { error: errorAuth } = await supabase.auth.updateUser(cambios)
 
@@ -161,6 +180,7 @@ export function PerfilFormulario() {
     setGuardando(false)
     setPassword('')
     setConfirmarPassword('')
+    setPasswordActual('')
     setNombreFiscalOriginal(nombreFiscal)
     setExito(
       cambios.email
@@ -399,7 +419,9 @@ export function PerfilFormulario() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Dejar en blanco para no cambiarla"
+                autoComplete="new-password"
               />
+              <span className="nota-campo">{REGLAS_PASSWORD}</span>
             </label>
 
             <label>
@@ -408,8 +430,25 @@ export function PerfilFormulario() {
                 type="password"
                 value={confirmarPassword}
                 onChange={(e) => setConfirmarPassword(e.target.value)}
+                autoComplete="new-password"
               />
             </label>
+
+            {/* Auth exige la contraseña actual para cambiarla
+                (security_update_password_require_current_password). Solo se pide
+                cuando de verdad se está cambiando. */}
+            {password !== '' && (
+              <label>
+                Contraseña actual
+                <input
+                  type="password"
+                  value={passwordActual}
+                  onChange={(e) => setPasswordActual(e.target.value)}
+                  autoComplete="current-password"
+                  required
+                />
+              </label>
+            )}
           </>
         )}
 
