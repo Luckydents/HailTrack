@@ -1,35 +1,50 @@
 import { Desplegable } from './Desplegable'
-import { useSuplantacion } from '../contexts/SuplantacionContext'
+import {
+  useSuplantacion,
+  VISTA_PROPIA,
+  VISTA_TODOS,
+} from '../contexts/SuplantacionContext'
 
-// Barra de soporte del administrador: elige a quién está mirando y lo deja
-// siempre a la vista. Es deliberadamente ruidosa — mientras esté activa, lo que
-// se ve en pantalla no son los datos propios, y confundirse ahí sale caro.
+// Barra de soporte del administrador: elige qué está mirando y lo deja siempre
+// a la vista. Se marca en ámbar en cuanto lo que hay en pantalla no son sus
+// datos — ni los de una cuenta ajena ni el conjunto de todas —, porque
+// confundirse ahí sale caro.
 export function BarraSuplantacion() {
-  const { esAdmin, usuarios, usuarioVisto, suplantar } = useSuplantacion()
+  const { esAdmin, usuarios, vista, usuarioVisto, cambiarVista } = useSuplantacion()
   if (!esAdmin) return null
 
+  const activa = vista !== VISTA_PROPIA
+
+  const etiqueta =
+    vista === VISTA_PROPIA
+      ? 'Modo administrador'
+      : vista === VISTA_TODOS
+        ? 'Viendo'
+        : 'Viendo los datos de'
+
   return (
-    <div className={'barra-suplantacion' + (usuarioVisto ? ' activa' : '')}>
-      <span className="barra-suplantacion-etiqueta">
-        {usuarioVisto ? 'Viendo los datos de' : 'Modo administrador'}
-      </span>
-      {/* Sin cuenta elegida el administrador NO ve "sus datos": ve los de
-          todo el mundo, porque es_admin() se los enseña todos. La opción se
-          llama por lo que hace. */}
+    <div className={'barra-suplantacion' + (activa ? ' activa' : '')}>
+      <span className="barra-suplantacion-etiqueta">{etiqueta}</span>
       <Desplegable
-        valor={usuarioVisto?.id ?? ''}
-        onCambiar={(v) => suplantar(usuarios.find((u) => u.id === v) ?? null)}
-        placeholder="Todos los usuarios"
+        valor={vista}
+        onCambiar={cambiarVista}
+        placeholder="Mis datos"
         opciones={[
-          { valor: '', etiqueta: 'Todos los usuarios' },
+          { valor: VISTA_PROPIA, etiqueta: 'Mis datos' },
+          { valor: VISTA_TODOS, etiqueta: 'Todos los usuarios' },
           ...usuarios.map((u) => ({ valor: u.id, etiqueta: `${u.nombre} · ${u.rol}` })),
         ]}
       />
-      {usuarioVisto && (
-        <button type="button" className="boton-secundario boton-pequeno" onClick={() => suplantar(null)}>
-          Salir
+      {activa && (
+        <button
+          type="button"
+          className="boton-secundario boton-pequeno"
+          onClick={() => cambiarVista(VISTA_PROPIA)}
+        >
+          Volver a mis datos
         </button>
       )}
+      {usuarioVisto && <span className="nota-campo">{usuarioVisto.email}</span>}
     </div>
   )
 }

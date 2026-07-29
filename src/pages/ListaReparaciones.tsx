@@ -19,6 +19,7 @@ import { cargarNombresUsuarios } from '../lib/nombresUsuarios'
 import { EtiquetaCreadoPor } from '../components/EtiquetaCreadoPor'
 import { useAuth } from '../contexts/AuthContext'
 import { useSuplantacion } from '../contexts/SuplantacionContext'
+import { puedeVerFacturacion } from '../lib/permisos'
 import { Modal } from '../components/Modal'
 import { GenerarFacturaModal } from '../components/GenerarFacturaModal'
 import { PdfPreviewModal } from '../components/PdfPreviewModal'
@@ -60,8 +61,9 @@ const ETIQUETA_ACCION: Record<Exclude<AccionLote, null>, string> = {
 }
 
 export function ListaReparaciones() {
-  const { profile } = useAuth()
+  const { profile, session } = useAuth()
   const { filtroUsuarioId } = useSuplantacion()
+  const conFacturacion = puedeVerFacturacion(session?.user.email)
   const navigate = useNavigate()
   const esEmpresa = profile?.rol === 'empresa'
 
@@ -700,11 +702,14 @@ export function ListaReparaciones() {
         <div className="barra-acciones-lote">
           <span className="nota-campo">{seleccionados.size} seleccionados</span>
           <div className="acciones-lote-botones">
-            {/* Facturar está disponible para todos los roles; el marcado de
-                estados y el % siguen siendo cosa de quien lleva el trabajo. */}
-            <button type="button" className="boton-pequeno" onClick={abrirFacturaDeSeleccion}>
-              Generar factura
-            </button>
+            {/* Generar factura solo para las cuentas que prueban la facturación
+                (ver lib/permisos). El marcado de estados y el % siguen siendo
+                cosa de quien lleva el trabajo. */}
+            {conFacturacion && (
+              <button type="button" className="boton-pequeno" onClick={abrirFacturaDeSeleccion}>
+                Generar factura
+              </button>
+            )}
             {!esEmpresa && (
               <>
                 <button
@@ -789,7 +794,7 @@ export function ListaReparaciones() {
         </div>
       )}
 
-      {presupuestosAFacturar && (
+      {presupuestosAFacturar && conFacturacion && (
         <GenerarFacturaModal
           presupuestoIds={presupuestosAFacturar}
           onCerrar={() => setPresupuestosAFacturar(null)}
@@ -882,17 +887,19 @@ export function ListaReparaciones() {
                   </button>
                   {coche.presupuesto_id && (
                     <>
-                      <button
-                        type="button"
-                        className="boton-secundario boton-pequeno"
-                        onClick={(e) => {
-                          e.preventDefault()
-                          e.stopPropagation()
-                          setPresupuestosAFacturar([coche.presupuesto_id as string])
-                        }}
-                      >
-                        Generar factura
-                      </button>
+                      {conFacturacion && (
+                        <button
+                          type="button"
+                          className="boton-secundario boton-pequeno"
+                          onClick={(e) => {
+                            e.preventDefault()
+                            e.stopPropagation()
+                            setPresupuestosAFacturar([coche.presupuesto_id as string])
+                          }}
+                        >
+                          Generar factura
+                        </button>
+                      )}
                       <button
                         type="button"
                         className="boton-secundario boton-pequeno"

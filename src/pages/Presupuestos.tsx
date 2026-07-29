@@ -16,6 +16,7 @@ import { cargarNombresUsuarios } from '../lib/nombresUsuarios'
 import { borrarPresupuesto } from '../lib/borrarPresupuesto'
 import { useAuth } from '../contexts/AuthContext'
 import { useSuplantacion } from '../contexts/SuplantacionContext'
+import { puedeVerFacturacion } from '../lib/permisos'
 import type { Entidad, EstadoPresupuesto, EstadoTrabajo, Presupuesto, Profile } from '../lib/tipos'
 import { entidadDesdeSnapshot } from '../lib/snapshotPrueba'
 
@@ -73,8 +74,9 @@ function formatearFecha(iso: string): string {
 
 export function Presupuestos() {
   const navigate = useNavigate()
-  const { profile } = useAuth()
+  const { profile, session } = useAuth()
   const { filtroUsuarioId } = useSuplantacion()
+  const conFacturacion = puedeVerFacturacion(session?.user.email)
   const miId = profile?.id ?? null
   const [presupuestos, setPresupuestos] = useState<PresupuestoConReparacion[]>([])
   const [cargando, setCargando] = useState(true)
@@ -492,17 +494,19 @@ export function Presupuestos() {
                 >
                   {exportandoId === p.id ? 'Generando...' : 'PDF'}
                 </button>
-                <button
-                  type="button"
-                  className="boton-secundario boton-pequeno"
-                  onClick={(e) => {
-                    e.preventDefault()
-                    e.stopPropagation()
-                    setFacturandoId(p.id)
-                  }}
-                >
-                  Generar factura
-                </button>
+                {conFacturacion && (
+                  <button
+                    type="button"
+                    className="boton-secundario boton-pequeno"
+                    onClick={(e) => {
+                      e.preventDefault()
+                      e.stopPropagation()
+                      setFacturandoId(p.id)
+                    }}
+                  >
+                    Generar factura
+                  </button>
+                )}
                 {(p.vehiculos?.reparaciones?.length ?? 0) === 0 && (
                   <button
                     type="button"
@@ -520,7 +524,7 @@ export function Presupuestos() {
         </div>
       )}
 
-      {facturandoId && (
+      {facturandoId && conFacturacion && (
         <GenerarFacturaModal
           presupuestoIds={[facturandoId]}
           onCerrar={() => setFacturandoId(null)}

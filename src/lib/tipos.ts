@@ -170,25 +170,32 @@ export type ReparacionCampos = Omit<
 export type ReparacionFormulario = VehiculoCampos & ReparacionCampos
 
 // Una reparación tal y como llega de la base de datos, con su vehículo unido.
-export type ReparacionConVehiculo = Reparacion & { vehiculos: Vehiculo }
+// El vehículo llega embebido en la consulta, pero puede venir null: una
+// reparación con vehiculo_id nulo (las hay) trae `vehiculos: null` en la
+// respuesta, y el tipo tiene que decirlo para que nadie lo dé por hecho.
+export type ReparacionConVehiculo = Reparacion & { vehiculos: Vehiculo | null }
 
 // La misma, aplanada: lo que consumen las listas y los exportadores, que solo
 // pintan datos y no necesitan saber de dónde sale cada campo.
 export type ReparacionPlana = Reparacion & VehiculoCampos
 
+// Sin vehículo, los campos del coche quedan vacíos en vez de reventar: una
+// reparación huérfana debe poder listarse y contarse igual. Antes se leía
+// `vehiculos.marca` a pelo y una sola fila sin coche tumbaba la pantalla entera
+// (Estadísticas y Reparaciones) con un TypeError.
 export function aplanar(fila: ReparacionConVehiculo): ReparacionPlana {
   const { vehiculos, ...reparacion } = fila
   return {
     ...reparacion,
-    marca: vehiculos.marca,
-    modelo: vehiculos.modelo,
-    color: vehiculos.color,
-    matricula: vehiculos.matricula,
-    bastidor: vehiculos.bastidor,
-    pais: vehiculos.pais,
-    foto_frontal_url: vehiculos.foto_frontal_url,
-    foto_trasera_url: vehiculos.foto_trasera_url,
-    foto_bastidor_url: vehiculos.foto_bastidor_url,
+    marca: vehiculos?.marca ?? null,
+    modelo: vehiculos?.modelo ?? null,
+    color: vehiculos?.color ?? null,
+    matricula: vehiculos?.matricula ?? null,
+    bastidor: vehiculos?.bastidor ?? null,
+    pais: vehiculos?.pais ?? null,
+    foto_frontal_url: vehiculos?.foto_frontal_url ?? null,
+    foto_trasera_url: vehiculos?.foto_trasera_url ?? null,
+    foto_bastidor_url: vehiculos?.foto_bastidor_url ?? null,
   }
 }
 
