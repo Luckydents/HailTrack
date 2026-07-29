@@ -35,7 +35,14 @@ const SUAVE: [number, number, number] = [85, 87, 92] // --text-suave #55575c
 const TENUE: [number, number, number] = [107, 109, 115] // --text-muted #6b6d73
 const BORDE: [number, number, number] = [226, 226, 224] // --border  #e2e2e0
 const BORDE_FUERTE: [number, number, number] = [201, 201, 198]
-const PAPEL: [number, number, number] = [247, 247, 246] // --bg      #f7f7f6
+
+// Los mismos grises de tabla que el PDF de presupuesto: familia neutra de los
+// bordes de la app, cabecera con peso y fila par apenas insinuada.
+const GRIS_CABECERA: [number, number, number] = [232, 232, 230] // #e8e8e6
+const GRIS_FILA: [number, number, number] = [244, 244, 242] // #f4f4f2
+
+// Lado del logo de la cabecera, en mm.
+const LOGO_MM = 16.9
 
 const MARGEN = 14
 // Dos columnas iguales con un canal de 10 mm: A4 útil = 210 - 2×14 = 182.
@@ -111,8 +118,8 @@ async function construir(
   const logo = await dataUrlDeRuta(perfil?.logo_url ?? null, 400, 'image/png')
   if (logo) {
     try {
-      // 13 mm: la mitad del tamaño anterior.
-      doc.addImage(logo, MARGEN, y - 6, 13, 13)
+      // 16,9 mm: un 30 % más que los 13 mm anteriores.
+      doc.addImage(logo, MARGEN, y - 6, LOGO_MM, LOGO_MM)
     } catch {
       // Formato no soportado por jsPDF: se omite el logo, el resto sigue igual.
     }
@@ -176,14 +183,14 @@ async function construir(
       lineWidth: 0.1,
     },
     headStyles: {
-      fillColor: PAPEL,
+      fillColor: GRIS_CABECERA,
       textColor: TEXTO,
       fontStyle: 'bold',
       lineColor: BORDE_FUERTE,
       lineWidth: { bottom: 0.3 } as unknown as number,
     },
     bodyStyles: { fillColor: [255, 255, 255] },
-    alternateRowStyles: { fillColor: [252, 252, 251] },
+    alternateRowStyles: { fillColor: GRIS_FILA },
     columnStyles: {
       0: { cellWidth: 'auto' },
       1: { cellWidth: 22, halign: 'right' },

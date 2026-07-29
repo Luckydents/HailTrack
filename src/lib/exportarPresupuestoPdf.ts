@@ -50,10 +50,17 @@ const TEXTO_SUAVE: [number, number, number] = [85, 87, 92] // --text-suave  #555
 const TEXTO_TENUE: [number, number, number] = [107, 109, 115] // --text-muted #6b6d73
 const BORDE: [number, number, number] = [226, 226, 224] // --border   #e2e2e0
 const BORDE_FUERTE: [number, number, number] = [201, 201, 198] // --border-fuerte
-const PAPEL: [number, number, number] = [247, 247, 246] // --bg       #f7f7f6
+// Lado del logo de la cabecera, en mm.
+const LOGO_MM = 18.2
 
-// Cabecera de tabla: sin relleno de color. Mayúsculas pequeñas sobre papel y
-// una línea fina debajo — la misma idea que los títulos de sección de la app.
+// Grises de tabla: la misma familia neutra que los bordes de la app (croma casi
+// cero, un punto de calor). La cabecera es el gris que más pesa, la fila par un
+// gris apenas perceptible que guía el ojo por la línea sin rayar el papel.
+const GRIS_CABECERA: [number, number, number] = [232, 232, 230] // #e8e8e6
+const GRIS_FILA: [number, number, number] = [244, 244, 242] // #f4f4f2
+
+// Cabecera de tabla: gris sólido con mayúsculas en tinta y una línea fina
+// debajo — la misma idea que los títulos de sección de la app.
 const ESTILO_TABLA = {
   styles: {
     fontSize: 8,
@@ -63,14 +70,14 @@ const ESTILO_TABLA = {
     cellPadding: 2.2,
   },
   headStyles: {
-    fillColor: PAPEL,
+    fillColor: GRIS_CABECERA,
     textColor: TEXTO,
     fontStyle: 'bold' as const,
     lineColor: BORDE_FUERTE,
     lineWidth: { bottom: 0.3 } as unknown as number,
   },
   bodyStyles: { fillColor: [255, 255, 255] as [number, number, number] },
-  alternateRowStyles: { fillColor: [252, 252, 251] as [number, number, number] },
+  alternateRowStyles: { fillColor: GRIS_FILA },
 }
 
 const ETIQUETAS_ESTADO: Record<string, string> = {
@@ -170,7 +177,8 @@ async function cocheDataUrl(): Promise<string | null> {
 }
 
 // Escala del esquema del coche: viewBox del SVG -> mm de la página.
-const ESCALA_ESQUEMA = 0.09
+// 0,108 = un 20 % más que el 0,09 original.
+const ESCALA_ESQUEMA = 0.108
 
 // Dibuja el esquema del coche (misma imagen y layout que el componente
 // EsquemaCoche): la foto cenital del coche + un indicador por pieza (color e
@@ -222,9 +230,11 @@ function dibujarEsquemaCoche(
     doc.circle(mx(p.cx), my(p.cy), rC, 'FD')
     if (ag) doc.setTextColor(20, 20, 25)
     else doc.setTextColor(235, 238, 243)
-    // El número dentro del círculo escala con el esquema para seguir cabiendo.
-    doc.setFontSize(4.5)
-    doc.text(String(ag ? ag.impactos : 0), mx(p.cx), my(p.cy) + 0.6, { align: 'center' })
+    // El número y su centrado vertical escalan con el esquema: al 0,09 original
+    // salían los 4,5 pt y los 0,6 mm de siempre, y al crecer el círculo la cifra
+    // crece con él en vez de quedarse flotando dentro.
+    doc.setFontSize(50 * s)
+    doc.text(String(ag ? ag.impactos : 0), mx(p.cx), my(p.cy) + 6.7 * s, { align: 'center' })
   }
 
   // Leyenda en 2x2 bajo el coche, para que quepa dentro de su ancho.
@@ -268,11 +278,11 @@ async function construirPresupuestoPdf(
   const xDerecha = anchoPagina - margen
 
   // Cabecera: logo a la izquierda, número y fecha alineados a la derecha, a la
-  // misma altura. El logo mide 14 mm (la mitad del tamaño anterior).
+  // misma altura. El logo mide 18,2 mm (un 30 % más que los 14 mm anteriores).
   const yCabecera = y
   if (logoDataUrl) {
     try {
-      doc.addImage(logoDataUrl, margen, y, 14, 14)
+      doc.addImage(logoDataUrl, margen, y, LOGO_MM, LOGO_MM)
     } catch {
       // Formato de imagen no soportado por jsPDF: se omite el logo, el resto del PDF sigue igual.
     }
@@ -289,7 +299,9 @@ async function construirPresupuestoPdf(
     align: 'right',
   })
 
-  y = yCabecera + (logoDataUrl ? 14 : 12) + 8
+  // Aire entre la cabecera y el primer título de sección ("DATOS FISCALES"):
+  // 6,4 mm, un 20 % menos que los 8 mm anteriores.
+  y = yCabecera + (logoDataUrl ? LOGO_MM : 12) + 6.4
 
   function seccion(titulo: string, x = margen, yPos = y) {
     doc.setFontSize(8.5)
