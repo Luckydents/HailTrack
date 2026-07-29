@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabaseClient'
 import { uuid } from '../lib/uuid'
 import { useAuth } from '../contexts/AuthContext'
 import { formatearEuros } from '../lib/calculo'
-import { subirArchivo } from '../lib/storage'
+import { subirArchivo, rutaConDueno } from '../lib/storage'
 import { extraerPresupuestoPdf, type PresupuestoExtraido } from '../lib/extraerPresupuestoPdf'
 import { CampoArchivo } from '../components/CampoArchivo'
 import { SelectorEntidad } from '../components/SelectorEntidad'
@@ -128,7 +128,9 @@ export function ImportarPresupuesto() {
     let rutaPdf: string | null = null
     if (archivo) {
       try {
-        rutaPdf = await subirArchivo(`presupuestos-origen/${vehiculoId}.pdf`, archivo)
+        const usuarioId = profile?.id
+        if (!usuarioId) throw new Error('Sin usuario autenticado: no se puede subir el archivo.')
+        rutaPdf = await subirArchivo(rutaConDueno(usuarioId, `presupuestos-origen/${vehiculoId}.pdf`), archivo)
       } catch {
         // No bloquea: el presupuesto vale igual, el PDF se puede volver a subir.
       }

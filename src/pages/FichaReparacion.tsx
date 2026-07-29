@@ -10,7 +10,7 @@ import {
   conImpuestos,
 } from '../lib/calculo'
 import { cargarFicha, crearFicha, guardarFicha } from '../lib/fichaReparacion'
-import { subirArchivo, extensionDe } from '../lib/storage'
+import { subirArchivo, extensionDe, rutaConDueno } from '../lib/storage'
 import { borrarReparacion } from '../lib/borrarReparacion'
 import { cargarNombresUsuarios } from '../lib/nombresUsuarios'
 import { EtiquetaCreadoPor } from '../components/EtiquetaCreadoPor'
@@ -374,9 +374,16 @@ export function FichaReparacion() {
   async function subirPendientes(pendientes: AdjuntoPendiente[], categoria: CategoriaAdjunto | null) {
     for (const pendiente of pendientes) {
       try {
+        const usuarioId = session?.user.id
+        if (!usuarioId) throw new Error('Sin sesión: no se puede subir el archivo.')
         const subcarpeta = categoria ? `/${categoria}` : ''
-        const ruta = `adjuntos/${cocheId}${subcarpeta}/${pendiente.id}.${extensionDe(pendiente.archivo.name)}`
-        await subirArchivo(ruta, pendiente.archivo)
+        const ruta = rutaConDueno(
+          usuarioId,
+          `adjuntos/${cocheId}${subcarpeta}/${pendiente.id}.${extensionDe(pendiente.archivo.name)}`
+        )
+        // rutaConDueno es idempotente: ruta ya viene envuelta, este segundo
+        // paso solo deja explícito en la propia llamada que nunca se sube sin dueño.
+        await subirArchivo(rutaConDueno(usuarioId, ruta), pendiente.archivo)
         await supabase.from('adjuntos').insert({
           id: pendiente.id,
           reparacion_id: cocheId,
@@ -395,9 +402,13 @@ export function FichaReparacion() {
   async function subirFotoLateral(archivo: File | null, categoria: CategoriaAdjunto) {
     if (!archivo) return
     try {
+      const usuarioId = session?.user.id
+      if (!usuarioId) throw new Error('Sin sesión: no se puede subir el archivo.')
       const id = uuid()
-      const ruta = `adjuntos/${vehiculoId}/${categoria}/${id}.${extensionDe(archivo.name)}`
-      await subirArchivo(ruta, archivo)
+      const ruta = rutaConDueno(usuarioId, `adjuntos/${vehiculoId}/${categoria}/${id}.${extensionDe(archivo.name)}`)
+      // rutaConDueno es idempotente: ruta ya viene envuelta, este segundo paso
+      // solo deja explícito en la propia llamada que nunca se sube sin dueño.
+      await subirArchivo(rutaConDueno(usuarioId, ruta), archivo)
       await supabase.from('adjuntos').insert({
         id,
         vehiculo_id: vehiculoId,

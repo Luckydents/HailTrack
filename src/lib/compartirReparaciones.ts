@@ -6,7 +6,7 @@
 import { supabase } from './supabaseClient'
 import { archivoPresupuestoPdf } from './exportarPresupuestoPdf'
 import { entidadDesdeSnapshot } from './snapshotPrueba'
-import { subirArchivo, urlFirmada } from './storage'
+import { subirArchivo, urlFirmada, rutaConDueno } from './storage'
 import type {
   ReparacionPlana,
   Entidad,
@@ -84,7 +84,10 @@ export async function generarPdfsDeReparaciones(
       // bloquea el compartir si el guardado falla.
       if (faltaPrueba) {
         try {
-          const ruta = await subirArchivo(`presupuestos/${presupuesto.id}.pdf`, archivo)
+          // Sin perfil no hay id de dueño con el que formar la ruta: se corta
+          // aquí (el catch de abajo ya contempla no bloquear el compartir).
+          if (!perfil?.id) throw new Error('Sin perfil de usuario: no se puede guardar el PDF de prueba.')
+          const ruta = await subirArchivo(rutaConDueno(perfil.id, `presupuestos/${presupuesto.id}.pdf`), archivo)
           await supabase.from('presupuestos').update({ pdf_path: ruta }).eq('id', presupuesto.id)
           presupuesto.pdf_path = ruta
         } catch (e) {

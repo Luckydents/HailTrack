@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import type { Accept } from 'react-dropzone'
-import { subirArchivo, urlFirmada, extensionDe } from '../lib/storage'
+import { subirArchivo, urlFirmada, extensionDe, rutaConDueno } from '../lib/storage'
 import { reducirArchivoImagen } from '../lib/imagenes'
 import { CampoArchivo } from './CampoArchivo'
+import { useAuth } from '../contexts/AuthContext'
 
 interface Props {
   label: string
@@ -31,6 +32,7 @@ export function CampoFoto({
   const [urlVista, setUrlVista] = useState<string | null>(null)
   const [subiendo, setSubiendo] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const { session } = useAuth()
 
   useEffect(() => {
     let activo = true
@@ -46,11 +48,20 @@ export function CampoFoto({
     setError(null)
     setSubiendo(true)
     try {
+      // Sin id de dueño no hay carpeta donde escribir: se corta aquí en vez de
+      // subir a una ruta sin dueño.
+      const usuarioId = session?.user.id
+      if (!usuarioId) throw new Error('Sin sesión: no se puede subir el archivo.')
       // Se reduce la imagen antes de subir: una imagen de muchos megapíxeles
       // cuelga la generación del PDF (jsPDF la embebe a resolución completa).
       const reducido = await reducirArchivoImagen(archivo, 1600)
-      const rutaDestino = `${carpetaBase}/${carpetaId}/${nombreArchivo}.${extensionDe(reducido.name)}`
-      await subirArchivo(rutaDestino, reducido)
+      const rutaDestino = rutaConDueno(
+        usuarioId,
+        `${carpetaBase}/${carpetaId}/${nombreArchivo}.${extensionDe(reducido.name)}`
+      )
+      // rutaConDueno es idempotente: rutaDestino ya viene envuelta, este segundo
+      // paso solo deja explícito en la propia llamada que nunca se sube sin dueño.
+      await subirArchivo(rutaConDueno(usuarioId, rutaDestino), reducido)
       onSubido(rutaDestino)
     } catch {
       setError('No se pudo subir el archivo.')

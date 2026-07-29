@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { uuid } from '../lib/uuid'
-import { subirArchivo, urlFirmada, borrarArchivo, extensionDe } from '../lib/storage'
+import { subirArchivo, urlFirmada, borrarArchivo, extensionDe, rutaConDueno } from '../lib/storage'
 import { CampoArchivo } from './CampoArchivo'
+import { useAuth } from '../contexts/AuthContext'
 import type { Adjunto, CategoriaAdjunto } from '../lib/tipos'
 
 interface Props {
@@ -24,6 +25,7 @@ export function CampoFotoLateral({ label, vehiculoId, presupuestoId, categoria, 
   const [url, setUrl] = useState<string | null>(null)
   const [subiendo, setSubiendo] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const { session } = useAuth()
 
   const cargar = useCallback(async () => {
     const { data } = await supabase
@@ -46,14 +48,18 @@ export function CampoFotoLateral({ label, vehiculoId, presupuestoId, categoria, 
     setError(null)
     setSubiendo(true)
     try {
+      const usuarioId = session?.user.id
+      if (!usuarioId) throw new Error('Sin sesión: no se puede subir el archivo.')
       if (adjunto) {
         await supabase.from('adjuntos').delete().eq('id', adjunto.id)
         if (adjunto.archivo_url) await borrarArchivo(adjunto.archivo_url)
       }
       const id = uuid()
       const carpeta = presupuestoId ? 'presupuestos' : 'adjuntos'
-      const ruta = `${carpeta}/${valor}/${categoria}/${id}.${extensionDe(archivo.name)}`
-      await subirArchivo(ruta, archivo)
+      const ruta = rutaConDueno(usuarioId, `${carpeta}/${valor}/${categoria}/${id}.${extensionDe(archivo.name)}`)
+      // rutaConDueno es idempotente: ruta ya viene envuelta, este segundo paso
+      // solo deja explícito en la propia llamada que nunca se sube sin dueño.
+      await subirArchivo(rutaConDueno(usuarioId, ruta), archivo)
       const { error: errorInsert } = await supabase.from('adjuntos').insert({
         id,
         [columna]: valor,

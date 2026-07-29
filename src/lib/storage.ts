@@ -31,3 +31,21 @@ export function extensionDe(nombreArchivo: string): string {
   const partes = nombreArchivo.split('.')
   return partes.length > 1 ? partes[partes.length - 1] : 'bin'
 }
+
+// Toda ruta del bucket empieza por el id de su dueño: es lo que permite que la
+// política de escritura sea "solo tu carpeta" sin consultar ninguna tabla.
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+export function rutaConDueno(usuarioId: string, resto: string): string {
+  const limpio = resto.replace(/^\/+/, '')
+  // Idempotente a propósito: hay llamadores que ya reciben la ruta completa
+  // (por ejemplo al re-subir una foto existente) y volver a anteponer el id
+  // crearía `uid/uid/...`.
+  if (limpio.startsWith(`${usuarioId}/`)) return limpio
+  return `${usuarioId}/${limpio}`
+}
+
+export function duenoDeRuta(ruta: string): string | null {
+  const primero = ruta.split('/')[0]
+  return UUID_RE.test(primero) ? primero : null
+}
