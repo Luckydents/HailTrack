@@ -4,8 +4,9 @@ import { formatearEuros } from '../lib/calculo'
 import { subtotalCambioPieza } from './ModalDanosPanel'
 import { CampoFoto } from './CampoFoto'
 import { CampoArchivo } from './CampoArchivo'
-import { subirArchivo, urlFirmada, borrarArchivo, extensionDe } from '../lib/storage'
+import { subirArchivo, urlFirmada, borrarArchivo, extensionDe, rutaConDueno } from '../lib/storage'
 import { uuid } from '../lib/uuid'
+import { useAuth } from '../contexts/AuthContext'
 import {
   calcularNivelSugerido,
   precioNivel,
@@ -167,6 +168,7 @@ function CampoVideoGolpe({
   const [urlVista, setUrlVista] = useState<string | null>(null)
   const [subiendo, setSubiendo] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const { session } = useAuth()
 
   useEffect(() => {
     let activo = true
@@ -180,8 +182,12 @@ function CampoVideoGolpe({
     setError(null)
     setSubiendo(true)
     try {
-      const destino = `${carpeta}/video.${extensionDe(archivo.name)}`
-      await subirArchivo(destino, archivo)
+      const usuarioId = session?.user.id
+      if (!usuarioId) throw new Error('Sin sesión: no se puede subir el archivo.')
+      const destino = rutaConDueno(usuarioId, `${carpeta}/video.${extensionDe(archivo.name)}`)
+      // rutaConDueno es idempotente: destino ya viene envuelta, este segundo
+      // paso solo deja explícito en la propia llamada que nunca se sube sin dueño.
+      await subirArchivo(rutaConDueno(usuarioId, destino), archivo)
       onSubido(destino)
     } catch {
       setError('No se pudo subir el vídeo.')

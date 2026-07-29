@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { uuid } from '../lib/uuid'
-import { subirArchivo, urlFirmada, borrarArchivo, extensionDe } from '../lib/storage'
+import { subirArchivo, urlFirmada, borrarArchivo, extensionDe, rutaConDueno } from '../lib/storage'
 import { CampoArchivo } from './CampoArchivo'
 import { VisorImagenModal } from './VisorImagenModal'
+import { useAuth } from '../contexts/AuthContext'
 import type { Adjunto, CategoriaAdjunto } from '../lib/tipos'
 
 function formatearFecha(iso: string): string {
@@ -37,6 +38,7 @@ export function GaleriaAdjuntos({
   const [subiendo, setSubiendo] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [verImagenUrl, setVerImagenUrl] = useState<string | null>(null)
+  const { session } = useAuth()
 
   const cargar = useCallback(async () => {
     let consulta = supabase
@@ -64,11 +66,15 @@ export function GaleriaAdjuntos({
     setError(null)
     setSubiendo(true)
     try {
+      const usuarioId = session?.user.id
+      if (!usuarioId) throw new Error('Sin sesión: no se puede subir el archivo.')
       const id = uuid()
       const carpeta = presupuestoId ? 'presupuestos' : 'adjuntos'
       const subcarpeta = categoria ? `/${categoria}` : ''
-      const ruta = `${carpeta}/${valor}${subcarpeta}/${id}.${extensionDe(archivo.name)}`
-      await subirArchivo(ruta, archivo)
+      const ruta = rutaConDueno(usuarioId, `${carpeta}/${valor}${subcarpeta}/${id}.${extensionDe(archivo.name)}`)
+      // rutaConDueno es idempotente: ruta ya viene envuelta, este segundo paso
+      // solo deja explícito en la propia llamada que nunca se sube sin dueño.
+      await subirArchivo(rutaConDueno(usuarioId, ruta), archivo)
 
       const { error } = await supabase.from('adjuntos').insert({
         id,

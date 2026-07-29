@@ -21,7 +21,7 @@ import {
 import { PdfPreviewModal } from '../components/PdfPreviewModal'
 import { Modal } from '../components/Modal'
 import { extraerDatosCoche } from '../lib/extraerDatosCoche'
-import { subirArchivo, extensionDe } from '../lib/storage'
+import { subirArchivo, extensionDe, rutaConDueno } from '../lib/storage'
 import { separarVehiculo } from '../lib/fichaReparacion'
 import {
   reparacionVacia,
@@ -470,9 +470,13 @@ export function CrearPresupuesto() {
   async function subirFotoLateral(archivo: File | null, categoria: CategoriaAdjunto) {
     if (!archivo) return
     try {
+      const usuarioId = profile?.id
+      if (!usuarioId) throw new Error('Sin usuario autenticado: no se puede subir el archivo.')
       const id = uuid()
-      const ruta = `adjuntos/${vehiculoId}/${categoria}/${id}.${extensionDe(archivo.name)}`
-      await subirArchivo(ruta, archivo)
+      const ruta = rutaConDueno(usuarioId, `adjuntos/${vehiculoId}/${categoria}/${id}.${extensionDe(archivo.name)}`)
+      // rutaConDueno es idempotente: ruta ya viene envuelta, este segundo paso
+      // solo deja explícito en la propia llamada que nunca se sube sin dueño.
+      await subirArchivo(rutaConDueno(usuarioId, ruta), archivo)
       await supabase.from('adjuntos').insert({
         id,
         vehiculo_id: vehiculoId,
@@ -603,9 +607,13 @@ export function CrearPresupuesto() {
     // (categoria null) para que se vean en su ficha. No bloquean el guardado.
     for (const foto of fotosObs) {
       try {
+        const usuarioId = profile?.id
+        if (!usuarioId) throw new Error('Sin usuario autenticado: no se puede subir el archivo.')
         const id = uuid()
-        const ruta = `adjuntos/${presupuesto.id}/obs/${id}.${extensionDe(foto.name)}`
-        await subirArchivo(ruta, foto)
+        const ruta = rutaConDueno(usuarioId, `adjuntos/${presupuesto.id}/obs/${id}.${extensionDe(foto.name)}`)
+        // rutaConDueno es idempotente: ruta ya viene envuelta, este segundo paso
+        // solo deja explícito en la propia llamada que nunca se sube sin dueño.
+        await subirArchivo(rutaConDueno(usuarioId, ruta), foto)
         await supabase.from('adjuntos').insert({
           id,
           presupuesto_id: presupuesto.id,
@@ -699,6 +707,8 @@ export function CrearPresupuesto() {
         .eq('presupuesto_id', presupuesto.id)
       // Si no se pueden leer las líneas, no subir un PDF vacío como "prueba".
       if (errorLineasPdf) throw errorLineasPdf
+      const usuarioId = profile?.id
+      if (!usuarioId) throw new Error('Sin usuario autenticado: no se puede guardar el PDF de prueba.')
       const clienteParaPdf =
         entidadDesdeSnapshot((presupuesto as Presupuesto).cliente_snapshot) ?? clienteEntidad
       const archivo = await archivoPresupuestoPdf(
@@ -709,7 +719,7 @@ export function CrearPresupuesto() {
         profile,
         false
       )
-      const ruta = await subirArchivo(`presupuestos/${presupuesto.id}.pdf`, archivo)
+      const ruta = await subirArchivo(rutaConDueno(usuarioId, `presupuestos/${presupuesto.id}.pdf`), archivo)
       await supabase.from('presupuestos').update({ pdf_path: ruta }).eq('id', presupuesto.id)
     } catch (e) {
       console.error('No se pudo guardar el PDF de prueba', e)
