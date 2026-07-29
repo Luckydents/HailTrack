@@ -3066,3 +3066,44 @@ a.tarjeta-presupuesto {
 .ficha-colaborador p {
   margin: 2px 0;
 }
+
+/* ===================================================== Modo soporte (admin)
+   Barra del selector de usuario. En reposo es una fila neutra más de la
+   interfaz; con una cuenta seleccionada se marca en ámbar (estado, no acento)
+   porque a partir de ahí lo que se ve en pantalla no son los datos propios. */
+.barra-suplantacion {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radio);
+  background: var(--tarjeta-bg);
+}
+
+.barra-suplantacion.activa {
+  border-color: var(--alerta);
+  background: var(--campo-bg);
+}
+
+.barra-suplantacion-etiqueta {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.barra-suplantacion.activa .barra-suplantacion-etiqueta {
+  color: var(--alerta);
+}
+
+/* El desplegable manda en el ancho: es lo único con lo que se interactúa. */
+.barra-suplantacion > :nth-child(2) {
+  flex: 1 1 220px;
+  min-width: 0;
+  max-width: 340px;
+}

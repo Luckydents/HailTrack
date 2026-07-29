@@ -15,6 +15,7 @@ import { EtiquetaCreadoPor } from '../components/EtiquetaCreadoPor'
 import { cargarNombresUsuarios } from '../lib/nombresUsuarios'
 import { borrarPresupuesto } from '../lib/borrarPresupuesto'
 import { useAuth } from '../contexts/AuthContext'
+import { useSuplantacion } from '../contexts/SuplantacionContext'
 import type { Entidad, EstadoPresupuesto, EstadoTrabajo, Presupuesto, Profile } from '../lib/tipos'
 import { entidadDesdeSnapshot } from '../lib/snapshotPrueba'
 
@@ -73,6 +74,7 @@ function formatearFecha(iso: string): string {
 export function Presupuestos() {
   const navigate = useNavigate()
   const { profile } = useAuth()
+  const { filtroUsuarioId } = useSuplantacion()
   const miId = profile?.id ?? null
   const [presupuestos, setPresupuestos] = useState<PresupuestoConReparacion[]>([])
   const [cargando, setCargando] = useState(true)
@@ -101,13 +103,18 @@ export function Presupuestos() {
 
   useEffect(() => {
     cargar()
-  }, [])
+    // Cambiar de usuario en el modo soporte recarga la lista.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filtroUsuarioId])
 
   function cargar() {
-    supabase
+    // Modo soporte: los presupuestos de la cuenta elegida, no los del admin.
+    let consulta = supabase
       .from('presupuestos')
       .select('*, vehiculos(id, matricula, marca, modelo, color, bastidor, reparaciones(id))')
       .order('created_at', { ascending: false })
+    if (filtroUsuarioId) consulta = consulta.eq('creado_por', filtroUsuarioId)
+    consulta
       .then(({ data, error }) => {
         if (error) {
           setError('No se pudieron cargar los presupuestos.')

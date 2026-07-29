@@ -1,6 +1,7 @@
 import { lazy, Suspense, type ReactNode } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useParams } from 'react-router-dom'
 import { AuthProvider, useAuth } from './contexts/AuthContext'
+import { SuplantacionProvider } from './contexts/SuplantacionContext'
 import { RutaProtegida } from './components/RutaProtegida'
 import { Login } from './pages/Login'
 import { RestablecerPassword } from './pages/RestablecerPassword'
@@ -32,11 +33,6 @@ const Tecnicos = lazy(() => import('./pages/Tecnicos').then((m) => ({ default: m
 const Peritos = lazy(() => import('./pages/Peritos').then((m) => ({ default: m.Peritos })))
 const FichaPresupuesto = lazy(() => import('./pages/FichaPresupuesto').then((m) => ({ default: m.FichaPresupuesto })))
 
-// FichaReparacion congela su cocheId al montar. Sin una key por vehículo, React
-// reutiliza la instancia al pasar de una ficha a otra (mismo componente, misma
-// posición en el árbol) y la ficha se queda apuntando al coche anterior: pasa al
-// vincular un presupuesto existente desde /reparaciones/nueva. La key la obliga a
-// remontar con el vehículo nuevo.
 // Puerta de la facturación. Va dentro de RutaProtegida, así que aquí ya hay
 // sesión; si la cuenta no es de las que la prueban, la ruta no existe para ella.
 function SoloConFacturacion({ children }: { children: ReactNode }) {
@@ -45,6 +41,11 @@ function SoloConFacturacion({ children }: { children: ReactNode }) {
   return <>{children}</>
 }
 
+// FichaReparacion congela su cocheId al montar. Sin una key por vehículo, React
+// reutiliza la instancia al pasar de una ficha a otra (mismo componente, misma
+// posición en el árbol) y la ficha se queda apuntando al coche anterior: pasa al
+// vincular un presupuesto existente desde /reparaciones/nueva. La key la obliga a
+// remontar con el vehículo nuevo.
 function FichaReparacionPorId() {
   const { id } = useParams()
   return <FichaReparacion key={id} />
@@ -54,6 +55,7 @@ function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
+        <SuplantacionProvider>
         <Suspense fallback={<p className="mensaje-carga">Cargando...</p>}>
           <Routes>
             <Route path="/login" element={<Login />} />
@@ -223,6 +225,7 @@ function App() {
             />
           </Routes>
         </Suspense>
+        </SuplantacionProvider>
       </AuthProvider>
     </BrowserRouter>
   )

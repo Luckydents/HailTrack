@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { formatearEuros } from '../lib/calculo'
 import { EnlaceVolver } from '../components/EnlaceVolver'
+import { useSuplantacion } from '../contexts/SuplantacionContext'
 
 interface PresupuestoDeVehiculo {
   id: string
@@ -47,10 +48,12 @@ export function Vehiculos() {
   const [error, setError] = useState<string | null>(null)
   const [busqueda, setBusqueda] = useState('')
   const [abiertoId, setAbiertoId] = useState<string | null>(null)
+  const { filtroUsuarioId } = useSuplantacion()
 
   const cargar = useCallback(async () => {
     setCargando(true)
-    const { data, error } = await supabase
+    // Modo soporte: los vehículos de la cuenta elegida, no los del admin.
+    let consulta = supabase
       .from('vehiculos')
       .select(
         'id, marca, modelo, color, matricula, bastidor, pais, created_at, ' +
@@ -58,11 +61,13 @@ export function Vehiculos() {
           'reparaciones(id, num_presupuesto, created_at)'
       )
       .order('created_at', { ascending: false })
+    if (filtroUsuarioId) consulta = consulta.eq('creado_por', filtroUsuarioId)
+    const { data, error } = await consulta
 
     if (error) setError('No se pudieron cargar los vehículos.')
     else setVehiculos((data ?? []) as unknown as VehiculoConTrabajos[])
     setCargando(false)
-  }, [])
+  }, [filtroUsuarioId])
 
   useEffect(() => {
     cargar()

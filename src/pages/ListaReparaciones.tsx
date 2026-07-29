@@ -18,6 +18,7 @@ import { borrarReparacion, modoDeBorrado } from '../lib/borrarReparacion'
 import { cargarNombresUsuarios } from '../lib/nombresUsuarios'
 import { EtiquetaCreadoPor } from '../components/EtiquetaCreadoPor'
 import { useAuth } from '../contexts/AuthContext'
+import { useSuplantacion } from '../contexts/SuplantacionContext'
 import { Modal } from '../components/Modal'
 import { GenerarFacturaModal } from '../components/GenerarFacturaModal'
 import { PdfPreviewModal } from '../components/PdfPreviewModal'
@@ -60,6 +61,7 @@ const ETIQUETA_ACCION: Record<Exclude<AccionLote, null>, string> = {
 
 export function ListaReparaciones() {
   const { profile } = useAuth()
+  const { filtroUsuarioId } = useSuplantacion()
   const navigate = useNavigate()
   const esEmpresa = profile?.rol === 'empresa'
 
@@ -100,17 +102,23 @@ export function ListaReparaciones() {
   useEffect(() => {
     cargarCoches()
     cargarEntidades()
-  }, [])
+    // Cambiar de usuario en el modo soporte recarga la lista.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filtroUsuarioId])
 
   async function cargarCoches() {
     setCargando(true)
     // Una fila de "reparaciones" YA ES una reparación: no hace falta filtrar por
     // ninguna bandera. Los datos del coche llegan unidos y se aplanan para que
     // la lista y los exportadores sigan viendo un solo objeto.
-    const { data, error } = await supabase
+    // Con el modo soporte activo, el administrador ve las reparaciones de la
+    // cuenta elegida en vez de las suyas (RLS ya le deja verlas todas).
+    let consulta = supabase
       .from('reparaciones')
       .select('*, vehiculos(*)')
       .order('fecha_reparacion', { ascending: false })
+    if (filtroUsuarioId) consulta = consulta.eq('creado_por', filtroUsuarioId)
+    const { data, error } = await consulta
 
     if (error) {
       setError('No se pudieron cargar las reparaciones.')
