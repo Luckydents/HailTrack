@@ -4,6 +4,7 @@ import { CamposEntidad } from './CamposEntidad'
 import { Modal } from './Modal'
 import { entidadVacia, type Entidad, type EntidadFormulario } from '../lib/tipos'
 import { EnlaceVolver } from './EnlaceVolver'
+import { useSuplantacion } from '../contexts/SuplantacionContext'
 
 interface Props {
   tabla: 'empresas' | 'clientes'
@@ -40,18 +41,23 @@ export function GestionEntidades({
   const [confirmandoId, setConfirmandoId] = useState<string | null>(null)
   const [eliminando, setEliminando] = useState(false)
   const [errorEliminar, setErrorEliminar] = useState<string | null>(null)
+  const { filtroUsuarioId } = useSuplantacion()
 
   const cargar = useCallback(async () => {
     setCargando(true)
-    const { data, error } = await supabase
+    // Modo soporte del admin: solo el catálogo de la cuenta elegida.
+    // Sin cuenta elegida ve todas, que es lo que le deja RLS.
+    let consulta = supabase
       .from(tabla)
       .select('*')
       .order('nombre_comercial', { ascending: true })
+    if (filtroUsuarioId) consulta = consulta.eq('creado_por', filtroUsuarioId)
+    const { data, error } = await consulta
 
     if (error) setError('No se pudo cargar la lista.')
     else setEntidades(data ?? [])
     setCargando(false)
-  }, [tabla])
+  }, [tabla, filtroUsuarioId])
 
   useEffect(() => {
     cargar()

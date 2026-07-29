@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabaseClient'
 import { Modal } from '../components/Modal'
 import type { Descuento } from '../lib/tipos'
 import { EnlaceVolver } from '../components/EnlaceVolver'
+import { useSuplantacion } from '../contexts/SuplantacionContext'
 
 export function GestionDescuentos() {
   const [descuentos, setDescuentos] = useState<Descuento[]>([])
@@ -17,18 +18,23 @@ export function GestionDescuentos() {
 
   const [confirmandoId, setConfirmandoId] = useState<string | null>(null)
   const [eliminando, setEliminando] = useState(false)
+  const { filtroUsuarioId } = useSuplantacion()
 
   const cargar = useCallback(async () => {
     setCargando(true)
-    const { data, error } = await supabase
+    // Modo soporte del admin: solo el catálogo de la cuenta elegida.
+    // Sin cuenta elegida ve todas, que es lo que le deja RLS.
+    let consulta = supabase
       .from('descuentos')
       .select('*')
       .order('nombre', { ascending: true })
+    if (filtroUsuarioId) consulta = consulta.eq('creado_por', filtroUsuarioId)
+    const { data, error } = await consulta
 
     if (error) setError('No se pudo cargar la lista.')
     else setDescuentos(data ?? [])
     setCargando(false)
-  }, [])
+  }, [filtroUsuarioId])
 
   useEffect(() => {
     cargar()

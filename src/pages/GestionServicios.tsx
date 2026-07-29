@@ -4,6 +4,7 @@ import { Modal } from '../components/Modal'
 import { formatearEuros } from '../lib/calculo'
 import { servicioVacio, type Servicio, type ServicioFormulario } from '../lib/tipos'
 import { EnlaceVolver } from '../components/EnlaceVolver'
+import { useSuplantacion } from '../contexts/SuplantacionContext'
 
 export function GestionServicios() {
   const [servicios, setServicios] = useState<Servicio[]>([])
@@ -17,17 +18,22 @@ export function GestionServicios() {
 
   const [confirmandoId, setConfirmandoId] = useState<string | null>(null)
   const [eliminando, setEliminando] = useState(false)
+  const { filtroUsuarioId } = useSuplantacion()
 
   const cargar = useCallback(async () => {
     setCargando(true)
-    const { data, error } = await supabase
+    // Modo soporte del admin: solo el catálogo de la cuenta elegida.
+    // Sin cuenta elegida ve todas, que es lo que le deja RLS.
+    let consulta = supabase
       .from('servicios')
       .select('*')
       .order('titulo', { ascending: true })
+    if (filtroUsuarioId) consulta = consulta.eq('creado_por', filtroUsuarioId)
+    const { data, error } = await consulta
     if (error) setError('No se pudo cargar la lista.')
     else setServicios(data ?? [])
     setCargando(false)
-  }, [])
+  }, [filtroUsuarioId])
 
   useEffect(() => {
     cargar()

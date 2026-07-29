@@ -10,6 +10,7 @@ import {
 import { aplanar } from '../lib/tipos'
 import type { ReparacionConVehiculo, Entidad, ColaboracionConContraparte } from '../lib/tipos'
 import { useAuth } from '../contexts/AuthContext'
+import { useSuplantacion } from '../contexts/SuplantacionContext'
 
 function formatearDias(valor: number | null): string {
   if (valor == null) return '—'
@@ -26,11 +27,15 @@ export function Estadisticas() {
   const [porEmpresa, setPorEmpresa] = useState<EstadisticaEmpresa[]>([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const { filtroUsuarioId } = useSuplantacion()
 
   useEffect(() => {
+    // Modo soporte del admin: las cifras salen de la cuenta elegida.
+    const consultaCoches = supabase.from('reparaciones').select('*, vehiculos(*)')
+    const consultaEmpresas = supabase.from('empresas').select('*')
     Promise.all([
-      supabase.from('reparaciones').select('*, vehiculos(*)'),
-      supabase.from('empresas').select('*'),
+      filtroUsuarioId ? consultaCoches.eq('creado_por', filtroUsuarioId) : consultaCoches,
+      filtroUsuarioId ? consultaEmpresas.eq('creado_por', filtroUsuarioId) : consultaEmpresas,
       supabase.rpc('listar_colaboraciones'),
     ]).then(async ([respCoches, respEmpresas, respColab]) => {
       if (respCoches.error || respEmpresas.error) {
@@ -84,7 +89,7 @@ export function Estadisticas() {
       )
       setCargando(false)
     })
-  }, [parteReparto, impuestosPct])
+  }, [parteReparto, impuestosPct, filtroUsuarioId])
 
   return (
     <div className="pantalla">

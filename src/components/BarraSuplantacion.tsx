@@ -13,12 +13,15 @@ export function BarraSuplantacion() {
       <span className="barra-suplantacion-etiqueta">
         {usuarioVisto ? 'Viendo los datos de' : 'Modo administrador'}
       </span>
+      {/* Sin cuenta elegida el administrador NO ve "sus datos": ve los de
+          todo el mundo, porque es_admin() se los enseña todos. La opción se
+          llama por lo que hace. */}
       <Desplegable
         valor={usuarioVisto?.id ?? ''}
         onCambiar={(v) => suplantar(usuarios.find((u) => u.id === v) ?? null)}
-        placeholder="Mis datos"
+        placeholder="Todos los usuarios"
         opciones={[
-          { valor: '', etiqueta: 'Mis datos' },
+          { valor: '', etiqueta: 'Todos los usuarios' },
           ...usuarios.map((u) => ({ valor: u.id, etiqueta: `${u.nombre} · ${u.rol}` })),
         ]}
       />
