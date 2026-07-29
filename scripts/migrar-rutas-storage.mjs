@@ -151,14 +151,23 @@ let sinDueno = 0
 let conAvisos = 0
 
 for (const [ruta, refs] of porRuta) {
-  const propietarios = [...new Set(refs.map((r) => r.propietario).filter(Boolean))]
-
-  if (propietarios.length === 0) {
+  // Ronda de corrección 2: el filtro `.filter(Boolean)` de más abajo solo
+  // sirve para deduplicar los dueños que SÍ se resolvieron; una referencia
+  // con propietario null (dueño irresoluble) desaparecía del cálculo sin
+  // dejar rastro, así que un grupo con una fila "sin dueño" y otra "con
+  // dueño" pasaba como si tuviera un único propietario y ESA fila sin dueño
+  // se migraba igual, atribuyéndola en silencio a la carpeta de otro
+  // usuario. Por eso primero se comprueba, aparte, si falta algún dueño en
+  // el grupo, ANTES de deduplicar los que sí existen.
+  const sinResolver = refs.filter((r) => !r.propietario)
+  if (sinResolver.length > 0) {
     // Nunca se inventa un dueño ni se borra nada: se avisa y se deja como está.
-    console.warn('[sin dueño, intacto]', ruta, refs.map((r) => `${r.tabla}.${r.col}:${r.id}`).join(', '))
+    console.warn('[grupo con fila(s) sin dueño deducible, intacto]', ruta, refs.map((r) => `${r.tabla}.${r.col}:${r.id}`).join(', '))
     sinDueno += refs.length
     continue
   }
+
+  const propietarios = [...new Set(refs.map((r) => r.propietario))]
   if (propietarios.length > 1) {
     // Dos filas apuntan al mismo objeto físico pero con dueños distintos: el
     // archivo solo puede vivir en una carpeta, así que no hay una respuesta
@@ -168,6 +177,8 @@ for (const [ruta, refs] of porRuta) {
     continue
   }
 
+  // Llegados aquí, TODAS las referencias del grupo tienen dueño resuelto y
+  // es el mismo: solo entonces se mueve el objeto.
   const propietario = propietarios[0]
 
   // 1) copiar + verificar el objeto UNA sola vez.
