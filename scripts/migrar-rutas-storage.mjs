@@ -2,10 +2,19 @@
 // "<usuarioId>/<ruta vieja>", para que la política de Storage (Tarea 4) pueda
 // autorizar solo por prefijo de carpeta sin consultar ninguna tabla.
 //
-// Orden por objeto, y es sagrado: copiar -> verificar que la copia existe ->
-// actualizar la columna -> borrar el original. Si algo falla a mitad, el
-// original sigue existiendo y la columna sigue apuntando a él: la app no se
-// entera de que la migración se interrumpió.
+// Orden por objeto físico, y es sagrado: copiar -> verificar que la copia
+// existe -> actualizar TODAS las filas que apuntan a esa ruta -> borrar el
+// original. Si algo falla a mitad, el original sigue existiendo y las filas
+// que aún no se actualizaron siguen apuntando a él: la app no se entera de
+// que la migración se interrumpió.
+//
+// Ronda de corrección 1: una ruta física puede estar referenciada por más de
+// una fila (o incluso por más de una tabla). Por eso el script ya no procesa
+// fila a fila: primero recolecta TODAS las referencias de las catorce
+// columnas y las agrupa por ruta, para mover cada objeto una única vez y
+// actualizar después cada fila que lo señalaba. Así, si dos filas comparten
+// ruta, la segunda nunca se encuentra con un `copy()` fallido sobre un
+// original que la primera ya borró.
 //
 // Este script corre suelto con Node (no pasa por el bundle de Vite), así que
 // no puede importar src/lib/storage.ts: la comprobación de uuid se
@@ -64,30 +73,49 @@ async function duenoDeFila(tabla, fila) {
   return null
 }
 
+// Un error de Storage trae `status` (número HTTP) y a veces `statusCode`
+// (string: puede ser el código HTTP como texto, o un código propio del
+// backend tipo "Duplicate"). 409 es la señal de "ya existe" y es estructural
+// -no depende de en qué idioma o formato venga el mensaje-, así que es la
+// comprobación principal. El texto del mensaje queda solo como respaldo, por
+// si alguna versión del backend no rellena status/statusCode en el cliente.
+function esErrorDeYaExiste(error) {
+  if (!error) return false
+  if (error.status === 409 || error.statusCode === '409' || error.statusCode === 409) return true
+  return String(error.message ?? '').toLowerCase().includes('exists')
+}
+
 // Copia la ruta vieja bajo la carpeta del dueño y verifica que quedó ahí.
 // No borra ni actualiza nada: eso lo hace el llamador, y solo si esto
 // termina sin lanzar.
 async function copiarYVerificar(rutaVieja, dueno) {
   const nueva = `${dueno}/${rutaVieja}`
   const { error: eCopia } = await db.storage.from(BUCKET).copy(rutaVieja, nueva)
-  // Si la copia ya existe (por ejemplo, una ejecución anterior se cortó
-  // justo después de copiar pero antes de actualizar la columna), no es un
+  // Si la copia ya existe (por ejemplo, una ejecución anterior se cortó justo
+  // después de copiar pero antes de actualizar todas las filas), no es un
   // fallo: es exactamente el estado del que este script debe poder
   // recuperarse solo. Cualquier otro error sí se propaga.
-  if (eCopia && !String(eCopia.message).toLowerCase().includes('exists')) throw eCopia
+  if (eCopia && !esErrorDeYaExiste(eCopia)) throw eCopia
 
+  // `list()` sin filtro pagina a 100 objetos por defecto: en una carpeta con
+  // muchos archivos, el recién copiado podría no venir en esa primera página
+  // y el script abortaría por un falso negativo. Con `search` el filtrado lo
+  // hace el propio backend (no el cliente), así que no importa cuántos
+  // objetos haya alrededor ni en qué posición quede el nuestro.
   const carpeta = nueva.split('/').slice(0, -1).join('/')
   const nombre = nueva.split('/').pop()
-  const { data: listado, error: eList } = await db.storage.from(BUCKET).list(carpeta)
+  const { data: listado, error: eList } = await db.storage.from(BUCKET).list(carpeta, { limit: 1, search: nombre })
   if (eList || !listado?.some((o) => o.name === nombre)) {
     throw new Error('copia no verificada: ' + nueva)
   }
   return nueva
 }
 
-let movidos = 0
-let sinDueno = 0
-let conAvisos = 0
+// -------------------------------------------------------------------------
+// 1) Recolectar TODAS las referencias (fila + columna) a rutas sin migrar,
+//    de las catorce columnas, antes de mover un solo objeto físico.
+// -------------------------------------------------------------------------
+const referencias = [] // { tabla, col, id, ruta, propietario }
 
 for (const { tabla, col, dueno } of COLUMNAS) {
   // `creado_por` no existe como columna en `adjuntos` ni en
@@ -100,39 +128,79 @@ for (const { tabla, col, dueno } of COLUMNAS) {
   if (error) throw error
 
   for (const fila of filas) {
-    const rutaVieja = fila[col]
-    if (!rutaVieja || yaMigrada(rutaVieja)) continue // ya migrada: se salta sin tocar nada
-
+    const ruta = fila[col]
+    if (!ruta || yaMigrada(ruta)) continue // ya migrada: se salta sin tocar nada
     const propietario = dueno ? dueno(fila) : await duenoDeFila(tabla, fila)
-    if (!propietario) {
-      // Nunca se inventa un dueño ni se borra nada: se avisa y se deja como está.
-      console.warn('[sin dueño, intacto]', tabla, col, fila.id, rutaVieja)
-      sinDueno++
-      continue
-    }
-
-    // 1) copiar + verificar. 2) actualizar columna. 3) borrar original.
-    // Si el paso 1 lanza, no se llega a tocar ni la fila ni el original.
-    const rutaNueva = await copiarYVerificar(rutaVieja, propietario)
-
-    const { error: eUpd } = await db.from(tabla).update({ [col]: rutaNueva }).eq('id', fila.id)
-    if (eUpd) throw eUpd // la copia queda huérfana pero el original sigue intacto y la columna sin tocar
-
-    // A partir de aquí la columna YA apunta a la ruta nueva: aunque el borrado
-    // del original falle, el estado de la app es correcto (no se pierde nada,
-    // solo queda un duplicado en el bucket). Se avisa para poder limpiarlo,
-    // pero no se relanza: no hay nada que deshacer en la base de datos.
-    const { error: eDel } = await db.storage.from(BUCKET).remove([rutaVieja])
-    if (eDel) {
-      console.warn('[migrado pero no se pudo borrar el original]', tabla, col, rutaVieja, '->', rutaNueva)
-      conAvisos++
-    }
-
-    movidos++
-    console.log('ok', tabla, col, rutaVieja, '->', rutaNueva)
+    referencias.push({ tabla, col, id: fila.id, ruta, propietario })
   }
 }
 
+// -------------------------------------------------------------------------
+// 2) Agrupar por ruta física: un mismo objeto del bucket puede estar
+//    referenciado desde más de una fila (o más de una tabla).
+// -------------------------------------------------------------------------
+const porRuta = new Map()
+for (const ref of referencias) {
+  if (!porRuta.has(ref.ruta)) porRuta.set(ref.ruta, [])
+  porRuta.get(ref.ruta).push(ref)
+}
+
+let movidos = 0
+let filasActualizadas = 0
+let sinDueno = 0
+let conAvisos = 0
+
+for (const [ruta, refs] of porRuta) {
+  const propietarios = [...new Set(refs.map((r) => r.propietario).filter(Boolean))]
+
+  if (propietarios.length === 0) {
+    // Nunca se inventa un dueño ni se borra nada: se avisa y se deja como está.
+    console.warn('[sin dueño, intacto]', ruta, refs.map((r) => `${r.tabla}.${r.col}:${r.id}`).join(', '))
+    sinDueno += refs.length
+    continue
+  }
+  if (propietarios.length > 1) {
+    // Dos filas apuntan al mismo objeto físico pero con dueños distintos: el
+    // archivo solo puede vivir en una carpeta, así que no hay una respuesta
+    // correcta automática. Se deja intacto y se avisa para resolverlo a mano.
+    console.warn('[dueños distintos para la misma ruta, intacto]', ruta, propietarios, refs.map((r) => `${r.tabla}.${r.col}:${r.id}`).join(', '))
+    conAvisos += refs.length
+    continue
+  }
+
+  const propietario = propietarios[0]
+
+  // 1) copiar + verificar el objeto UNA sola vez.
+  // Si esto lanza, ninguna fila se toca y el original sigue intacto.
+  const rutaNueva = await copiarYVerificar(ruta, propietario)
+
+  // 2) actualizar TODAS las filas que apuntaban a esta ruta.
+  // Si una actualización falla a mitad del grupo, las filas ya actualizadas
+  // apuntan a la ruta nueva (que existe, ya verificada) y las que faltan
+  // siguen apuntando a la vieja (que todavía no se ha borrado): en ambos
+  // casos la columna sigue apuntando a un archivo real. El borrado del
+  // original solo llega si el bucle entero termina sin lanzar.
+  for (const ref of refs) {
+    const { error: eUpd } = await db.from(ref.tabla).update({ [ref.col]: rutaNueva }).eq('id', ref.id)
+    if (eUpd) throw eUpd
+    filasActualizadas++
+  }
+
+  // 3) borrar el original, ya con todas las filas del grupo actualizadas.
+  // A partir de aquí la base de datos ya es correcta: aunque el borrado
+  // falle, no se pierde nada, solo queda un duplicado en el bucket. Se avisa
+  // para poder limpiarlo, pero no se relanza: no hay nada que deshacer.
+  const { error: eDel } = await db.storage.from(BUCKET).remove([ruta])
+  if (eDel) {
+    console.warn('[migrado pero no se pudo borrar el original]', ruta, '->', rutaNueva)
+    conAvisos++
+  }
+
+  movidos++
+  console.log('ok', ruta, '->', rutaNueva, `(${refs.length} fila/s)`)
+}
+
 console.log('objetos movidos:', movidos)
+console.log('filas actualizadas:', filasActualizadas)
 if (sinDueno) console.log('filas sin dueño deducible (sin tocar):', sinDueno)
-if (conAvisos) console.log('originales que no se pudieron borrar (revisar a mano):', conAvisos)
+if (conAvisos) console.log('filas con avisos que revisar a mano:', conAvisos)
