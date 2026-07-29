@@ -73,6 +73,18 @@ const TAMANOS: { valor: TamanoGolpe; etiqueta: string }[] = TAMANOS_GOLPE.map((t
   etiqueta: `${t.corta} — ${t.descripcion}`,
 }))
 
+// Los importes salen de precioNivel para que la lista no se quede atrás cuando
+// cambie la tarifa. El último nivel es "desde": suma las horas por encima de 4,5.
+const NIVELES: { valor: string; etiqueta: string }[] = ([1, 2, 3, 4, 5, 6, 7] as Nivel[]).map(
+  (n) => ({
+    valor: String(n),
+    etiqueta:
+      n === NIVEL_HORAS_EXTRA
+        ? `Nivel ${n} — desde ${formatearEuros(precioNivel({ nivel: n, horasAdicionales: 0 }))}`
+        : `Nivel ${n} — ${formatearEuros(precioNivel({ nivel: n, horasAdicionales: 0 }))}`,
+  })
+)
+
 const DESMONTAJES: { valor: DesmontajeNivel; etiqueta: string }[] = [
   { valor: 'ninguno', etiqueta: 'Sin desmontaje (0 €)' },
   { valor: 'simple', etiqueta: 'Simple — faros y luces (40 €)' },
@@ -105,7 +117,7 @@ export function subtotalGolpe(g: {
 function golpeVacio(): GolpeEdit {
   return {
     id: uuid(),
-    tamano: 'xs',
+    tamano: 'xxs',
     intensidad: 'normal',
     desmontaje: 'ninguno',
     nivel: 1,
@@ -232,6 +244,20 @@ export function ModalGolpesColisiones({
 
   function actualizar<K extends keyof GolpeEdit>(i: number, campo: K, valor: GolpeEdit[K]) {
     setGolpes((prev) => prev.map((g, idx) => (idx === i ? { ...g, [campo]: valor } : g)))
+  }
+
+  // El tamaño manda sobre el nivel: al cambiarlo, el nivel vuelve al que le
+  // corresponde y deja de estar "tocado a mano". Sin esto, un golpe que ya venía
+  // guardado (aEdit lo marca como manual) conservaba el nivel viejo aunque se
+  // cambiara el tamaño, y el precio no se movía.
+  function cambiarTamano(i: number, tamano: TamanoGolpe) {
+    setGolpes((prev) =>
+      prev.map((g, idx) =>
+        idx === i
+          ? { ...g, tamano, nivel: calcularNivelSugerido({ tamano }), nivelManual: false }
+          : g
+      )
+    )
   }
 
   function actualizarExtra<K extends keyof ExtrasGolpe>(i: number, campo: K, valor: ExtrasGolpe[K]) {
@@ -366,7 +392,7 @@ export function ModalGolpesColisiones({
                 Tamaño del golpe
                 <Desplegable
                   valor={g.tamano}
-                  onCambiar={(v) => actualizar(i, 'tamano', v as TamanoGolpe)}
+                  onCambiar={(v) => cambiarTamano(i, v as TamanoGolpe)}
                   opciones={TAMANOS}
                 />
               </label>
@@ -408,14 +434,7 @@ export function ModalGolpesColisiones({
                     actualizar(i, 'nivel', Number(v) as Nivel)
                     actualizar(i, 'nivelManual', true)
                   }}
-                  opciones={[
-                    { valor: '1', etiqueta: 'Nivel 1 — 60 €' },
-                    { valor: '2', etiqueta: 'Nivel 2 — 80 €' },
-                    { valor: '3', etiqueta: 'Nivel 3 — 180 €' },
-                    { valor: '4', etiqueta: 'Nivel 4 — 280 €' },
-                    { valor: '5', etiqueta: 'Nivel 5 — 380 €' },
-                    { valor: '6', etiqueta: 'Nivel 6 — desde 430 €' },
-                  ]}
+                  opciones={NIVELES}
                 />
                 <span className="nota-campo">Cambia el nivel a mano si el tiempo lo pide.</span>
               </label>

@@ -20,6 +20,7 @@ import { EtiquetaCreadoPor } from '../components/EtiquetaCreadoPor'
 import { useAuth } from '../contexts/AuthContext'
 import { Modal } from '../components/Modal'
 import { GenerarFacturaModal } from '../components/GenerarFacturaModal'
+import { PdfPreviewModal } from '../components/PdfPreviewModal'
 import { aplanar } from '../lib/tipos'
 import type { ReparacionPlana, ReparacionConVehiculo, Entidad } from '../lib/tipos'
 
@@ -90,6 +91,8 @@ export function ListaReparaciones() {
   const [presupuestosAFacturar, setPresupuestosAFacturar] = useState<string[] | null>(null)
   // Reparación cuyo PDF se está generando desde su tarjeta.
   const [pdfId, setPdfId] = useState<string | null>(null)
+  // PDF ya generado y listo para verse en la previsualización.
+  const [pdfPreview, setPdfPreview] = useState<{ url: string; archivo: File } | null>(null)
   const [procesandoLote, setProcesandoLote] = useState(false)
   const [confirmandoEliminarLote, setConfirmandoEliminarLote] = useState(false)
   const [eliminandoLote, setEliminandoLote] = useState(false)
@@ -344,9 +347,10 @@ export function ListaReparaciones() {
     setPresupuestosAFacturar(ids)
   }
 
-  // El PDF de UNA reparación: es el de su presupuesto enlazado. Se comparte si
-  // el navegador lo soporta y, si no, se descarga (igual que en lote).
-  async function compartirPdfDeReparacion(
+  // El PDF de UNA reparación: es el de su presupuesto enlazado. Se abre la
+  // previsualización, que es desde donde se comparte o se descarga; antes se
+  // disparaba a ciegas y no había forma de ver el PDF sin bajárselo.
+  async function previsualizarPdfDeReparacion(
     e: MouseEvent<HTMLButtonElement>,
     coche: ReparacionPlana
   ) {
@@ -356,14 +360,23 @@ export function ListaReparaciones() {
     try {
       const archivos = await generarPdfsDeReparaciones([coche], clientes, profile)
       if (archivos.length === 0) {
-        setErrorLote('Esta reparación no tiene presupuesto enlazado, así que no hay PDF que compartir.')
+        setErrorLote('Esta reparación no tiene presupuesto enlazado, así que no hay PDF que ver.')
         return
       }
-      const compartido = await compartirArchivosPdf(archivos, 'Reparación')
-      if (!compartido) descargarArchivos(archivos)
+      const archivo = archivos[0]
+      setPdfPreview({ url: URL.createObjectURL(archivo), archivo })
     } finally {
       setPdfId(null)
     }
+  }
+
+  function cerrarPreview() {
+    // La blob URL se revoca a mano: si no, el PDF se queda en memoria hasta que
+    // se recarga la página, y aquí se pueden abrir muchos seguidos.
+    setPdfPreview((prev) => {
+      if (prev) URL.revokeObjectURL(prev.url)
+      return null
+    })
   }
 
   function cancelarAccion() {
@@ -775,6 +788,16 @@ export function ListaReparaciones() {
         />
       )}
 
+      {pdfPreview && (
+        <PdfPreviewModal
+          url={pdfPreview.url}
+          archivo={pdfPreview.archivo}
+          titulo="Reparación"
+          onCerrar={cerrarPreview}
+          onDescargar={() => descargarArchivos([pdfPreview.archivo])}
+        />
+      )}
+
       <ul className="lista-coches">
         {cochesOrdenados.map((coche) => {
           const precio = precioEfectivo(coche)
@@ -845,7 +868,7 @@ export function ListaReparaciones() {
                     type="button"
                     className="boton-secundario boton-pequeno"
                     disabled={pdfId === coche.id}
-                    onClick={(e) => compartirPdfDeReparacion(e, coche)}
+                    onClick={(e) => previsualizarPdfDeReparacion(e, coche)}
                   >
                     {pdfId === coche.id ? 'Generando...' : 'PDF'}
                   </button>

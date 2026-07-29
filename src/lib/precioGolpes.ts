@@ -1,26 +1,32 @@
-// Motor de precios para presupuestos de "Golpes y colisiones" (niveles 1-6).
+// Motor de precios para presupuestos de "Golpes y colisiones" (niveles 1-7).
 // Reglas y precios: docs/superpowers/specs/2026-07-15-presupuesto-golpes-colisiones-design.md
 // y el documento "2. Tarifas.docx". Funciones puras, sin React ni base de datos.
 
-export type TamanoGolpe = 'xs' | 's' | 'm' | 'l' | 'xl' | 'xxl'
+export type TamanoGolpe = 'xxs' | 'xs' | 's' | 'm' | 'l' | 'xl' | 'xxl'
 export type Acceso = 'buen_acceso' | 'panelado_interior' | 'complejo'
-export type Nivel = 1 | 2 | 3 | 4 | 5 | 6
+export type Nivel = 1 | 2 | 3 | 4 | 5 | 6 | 7
 
 const NIVEL_BASE: Record<TamanoGolpe, Nivel> = {
-  xs: 1,
-  s: 2,
-  m: 3,
-  l: 4,
-  xl: 5,
-  xxl: 6,
+  xxs: 1,
+  xs: 2,
+  s: 3,
+  m: 4,
+  l: 5,
+  xl: 6,
+  xxl: 7,
 }
 
-// Catálogo de tamaños de golpe: etiqueta corta (XS…XXL) + descripción (medidas y
-// tiempo). Fuente única para el desplegable del modal y el PDF. El nivel al que
-// pertenece cada tamaño lo da NIVEL_BASE (XS→N1 … XXL→N6).
+// Catálogo de tamaños de golpe: etiqueta corta (XXS…XXL) + descripción (medidas
+// y tiempo). Fuente única para el desplegable del modal y el PDF. El nivel al
+// que pertenece cada tamaño lo da NIVEL_BASE (XXS→N1 … XXL→N7).
 export const TAMANOS_GOLPE: { valor: TamanoGolpe; corta: string; descripcion: string }[] = [
-  { valor: 'xs', corta: 'XS', descripcion: 'hasta 3 cm de diámetro / 5 cm lineales · hasta 45 min' },
-  { valor: 's', corta: 'S', descripcion: 'hasta 5 cm de diámetro / 10 cm lineales · hasta 1 h' },
+  {
+    valor: 'xxs',
+    corta: 'XXS',
+    descripcion: 'hasta 3 cm de diámetro / 5 cm lineales · hasta 45 min',
+  },
+  { valor: 'xs', corta: 'XS', descripcion: 'hasta 5 cm de diámetro / 10 cm lineales · hasta 1 h' },
+  { valor: 's', corta: 'S', descripcion: 'hasta 10 cm de diámetro / 15 cm lineales · hasta 1,5 h' },
   { valor: 'm', corta: 'M', descripcion: 'hasta 15 cm de diámetro / 25 cm lineales · hasta 2 h' },
   { valor: 'l', corta: 'L', descripcion: 'hasta 20 cm de diámetro / 45 cm lineales · hasta 3 h' },
   { valor: 'xl', corta: 'XL', descripcion: 'hasta 30 cm de diámetro / 60 cm lineales · 4 h' },
@@ -32,9 +38,12 @@ export const TAMANOS_GOLPE: { valor: TamanoGolpe; corta: string; descripcion: st
 ]
 
 // Tamaños del modelo antiguo (4 niveles) mapeados a los nuevos, para que líneas
-// ya guardadas sigan resolviendo a un tamaño válido.
+// ya guardadas sigan resolviendo a un tamaño válido. El del modelo de 6 niveles
+// (xs…xxl) se reescribió en la base de datos al añadir XXS, porque ahí no se
+// puede distinguir un valor viejo de uno nuevo: la 'xs' de antes es la 'xxs' de
+// ahora y la 's' de antes es la 'xs' de ahora.
 const LEGACY_TAMANO: Record<string, TamanoGolpe> = {
-  pequeno: 's',
+  pequeno: 'xs',
   mediano: 'm',
   grande: 'l',
   muy_grande: 'xl',
@@ -42,12 +51,12 @@ const LEGACY_TAMANO: Record<string, TamanoGolpe> = {
 
 // Normaliza el valor guardado (nuevo o antiguo) a un TamanoGolpe válido.
 export function normalizarTamano(t: string | null | undefined): TamanoGolpe {
-  if (!t) return 'xs'
+  if (!t) return 'xxs'
   if (LEGACY_TAMANO[t]) return LEGACY_TAMANO[t]
-  return TAMANOS_GOLPE.some((x) => x.valor === t) ? (t as TamanoGolpe) : 'xs'
+  return TAMANOS_GOLPE.some((x) => x.valor === t) ? (t as TamanoGolpe) : 'xxs'
 }
 
-// Etiqueta corta del tamaño (XS…XXL). Acepta valores antiguos.
+// Etiqueta corta del tamaño (XXS…XXL). Acepta valores antiguos.
 export function etiquetaTamano(t: string | null): string {
   const n = normalizarTamano(t)
   return TAMANOS_GOLPE.find((x) => x.valor === n)?.corta ?? ''
@@ -92,19 +101,21 @@ export function precioNivel(args: { nivel: Nivel; horasAdicionales: number }): n
     case 2:
       return 80
     case 3:
-      return 180
+      return 120
     case 4:
-      return 280
+      return 180
     case 5:
-      return 380
+      return 280
     case 6:
+      return 380
+    case 7:
       // Único nivel con extra técnico "horas por encima de 4,5 h": +100 €/h.
       return 430 + 100 * Math.max(0, args.horasAdicionales)
   }
 }
 
-// Nivel que activa el extra técnico de horas por encima de 4,5 h (solo XXL/N6).
-export const NIVEL_HORAS_EXTRA: Nivel = 6
+// Nivel que activa el extra técnico de horas por encima de 4,5 h (solo XXL/N7).
+export const NIVEL_HORAS_EXTRA: Nivel = 7
 
 // ================================================================ Desmontajes
 // (documento "desmontajes.txt"). Importe por golpe según el esfuerzo real de
