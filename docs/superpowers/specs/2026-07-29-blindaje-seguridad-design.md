@@ -229,6 +229,22 @@ Ninguna afirmación sin prueba ejecutada:
 Las pruebas de RLS se ejecutan como usuario real (`set role authenticated` con su
 JWT), no como service role.
 
+## Objetos huérfanos del bucket
+
+De los 52 objetos del bucket, **solo 25 están referenciados** por alguna de las
+catorce columnas. Los otros 27 son restos de presupuestos editados y de fichas
+borradas cuya limpieza de archivos falló en su día.
+
+La migración recorre columnas, así que no los toca: se quedan con el formato
+viejo. **Decisión de Pau (30 jul 2026): se dejan, no se purgan.** Bajo la
+política nueva quedan ilegibles para todo el mundo salvo admin, porque su primer
+segmento no es un id de usuario y su tercer segmento no es un id de vehículo, así
+que ninguna de las comprobaciones de `puede_leer_archivo` los alcanza. La
+verificación de la sección 5 lo comprueba explícitamente.
+
+En consecuencia, la puerta de la migración no es "cero rutas viejas" sino **cero
+rutas viejas referenciadas**.
+
 ## Riesgos
 
 - **La migración de rutas es el punto delicado.** Si se queda a medias, se rompen
