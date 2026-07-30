@@ -99,10 +99,18 @@ export default async function handler(req: Request): Promise<Response> {
     return json({ error: 'ANTHROPIC_API_KEY no está configurada en Vercel todavía.' }, 500)
   }
 
+  // La IP sale del primer valor de x-forwarded-for. Si algún proxy delante de
+  // Vercel no lo sanea, quien ataque podría anteponer un valor falso y evadir
+  // el límite y el bloqueo; no hay forma de arreglar esto desde el código de
+  // la función, depende de la plataforma.
   const ip = (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || 'desconocida'
+  // Sin IP resuelta, toda petición compartiría la clave 'desconocida': un solo
+  // abuso bloquearía a todo el mundo a la vez (DoS accidental). Sin IP no hay
+  // a quién bloquear, así que se sigue adelante sin comprobar ni registrar.
+  const ipConocida = ip !== 'desconocida'
 
   // Bloqueo por IP: se comprueba antes que nada, incluso antes del rate limit.
-  if (await ipBloqueada(ip)) {
+  if (ipConocida && (await ipBloqueada(ip))) {
     return json({ error: 'Acceso temporalmente bloqueado.' }, 403)
   }
 
@@ -110,8 +118,8 @@ export default async function handler(req: Request): Promise<Response> {
   const permitido = await consumirRateLimit(`extraer-datos-coche:${ip}`, 10, 15 * 60)
   if (!permitido) {
     console.warn('[extraer-datos-coche] rate limit superado', { ip })
-    // Tres excesos seguidos y la IP se bloquea; un usuario normal no llega aqui.
-    await registrarAbuso(ip, 'rate_limit')
+    // Un aviso aislado no bloquea; solo si se repite. Ver registrar_abuso.
+    if (ipConocida) await registrarAbuso(ip, 'rate_limit')
     return json({ error: 'Demasiadas peticiones, prueba en unos minutos.' }, 429)
   }
 
@@ -126,7 +134,7 @@ export default async function handler(req: Request): Promise<Response> {
   try {
     crudo = await req.json()
   } catch {
-    await registrarAbuso(ip, 'cuerpo_invalido')
+    if (ipConocida) await registrarAbuso(ip, 'cuerpo_invalido')
     return json({ error: 'Petición inválida: se esperaban imágenes en base64.' }, 400)
   }
 
@@ -136,7 +144,7 @@ export default async function handler(req: Request): Promise<Response> {
       ip,
       motivos: parsed.error.issues.map((i) => `${i.path.join('.')}:${i.code}`),
     })
-    await registrarAbuso(ip, 'cuerpo_invalido')
+    if (ipConocida) await registrarAbuso(ip, 'cuerpo_invalido')
     return json({ error: 'Petición inválida: se esperaban 1-3 imágenes válidas.' }, 400)
   }
 

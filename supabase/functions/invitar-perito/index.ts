@@ -98,10 +98,17 @@ Deno.serve(async (req) => {
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
 
   // La IP se resuelve antes que cualquier otra cosa: si está bloqueada, ni
-  // siquiera se valida la sesión.
+  // siquiera se valida la sesión. Sale del primer valor de x-forwarded-for;
+  // si algún día un proxy delante no lo sanea, quien ataque podría anteponer
+  // un valor falso y evadir el límite y el bloqueo. No se puede arreglar
+  // desde el código de la función, depende de la plataforma.
   const ip = (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || 'desconocida'
+  // Sin IP resuelta, toda petición compartiría la clave 'desconocida': un solo
+  // abuso bloquearía a todo el mundo a la vez (DoS accidental). Sin IP no hay
+  // a quién bloquear, así que se sigue adelante sin comprobar ni registrar.
+  const ipConocida = ip !== 'desconocida'
   const admin = createClient(url, serviceKey)
-  if (await ipBloqueada(admin, ip)) {
+  if (ipConocida && (await ipBloqueada(admin, ip))) {
     return json({ error: 'Acceso temporalmente bloqueado.' }, 403)
   }
 
@@ -125,8 +132,8 @@ Deno.serve(async (req) => {
   const permitido = await consumirRateLimit(admin, `invitar-perito:${caller.id}`, 10, 15 * 60)
   if (!permitido) {
     console.warn('[invitar-perito] rate limit superado', { caller: caller.id })
-    // Tres excesos seguidos y la IP se bloquea; un usuario normal no llega aqui.
-    await registrarAbuso(admin, ip, 'rate_limit')
+    // Un aviso aislado no bloquea; solo si se repite. Ver registrar_abuso.
+    if (ipConocida) await registrarAbuso(admin, ip, 'rate_limit')
     return json({ error: 'Demasiadas altas de perito, prueba en unos minutos.' }, 429)
   }
 
@@ -134,7 +141,7 @@ Deno.serve(async (req) => {
   try {
     crudo = await req.json()
   } catch {
-    await registrarAbuso(admin, ip, 'cuerpo_invalido')
+    if (ipConocida) await registrarAbuso(admin, ip, 'cuerpo_invalido')
     return json({ error: 'Cuerpo inválido' }, 400)
   }
   const parsed = bodySchema.safeParse(crudo)
@@ -143,7 +150,7 @@ Deno.serve(async (req) => {
       caller: caller.id,
       motivos: parsed.error.issues.map((i) => `${i.path.join('.')}:${i.code}`),
     })
-    await registrarAbuso(admin, ip, 'cuerpo_invalido')
+    if (ipConocida) await registrarAbuso(admin, ip, 'cuerpo_invalido')
     return json({ error: 'Datos no válidos' }, 400)
   }
   const email = parsed.data.email.trim().toLowerCase()
