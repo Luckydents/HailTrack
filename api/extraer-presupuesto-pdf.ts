@@ -41,6 +41,43 @@ async function consumirRateLimit(clave: string, max: number, ventanaSeg: number)
   }
 }
 
+// ¿Esta IP tiene un bloqueo activo? Fail-open: un fallo de red en la
+// comprobación no puede dejar la app inservible para todo el mundo.
+async function ipBloqueada(ip: string): Promise<boolean> {
+  const url = process.env.SUPABASE_URL ?? process.env.VITE_SUPABASE_URL
+  const key = process.env.SUPABASE_ANON_KEY ?? process.env.VITE_SUPABASE_ANON_KEY
+  if (!url || !key) return false
+  try {
+    const r = await fetch(`${url}/rest/v1/rpc/ip_bloqueada`, {
+      method: 'POST',
+      headers: { apikey: key, Authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ p_ip: ip }),
+    })
+    if (!r.ok) return false
+    return (await r.json()) === true
+  } catch {
+    return false
+  }
+}
+
+// Cuenta un exceso de esta IP (rate limit superado o cuerpo inválido). Best
+// effort: si falla, no debe impedir que se responda al cliente por lo que
+// estuviera pasando ya (429 o 400).
+async function registrarAbuso(ip: string, motivo: string): Promise<void> {
+  const url = process.env.SUPABASE_URL ?? process.env.VITE_SUPABASE_URL
+  const key = process.env.SUPABASE_ANON_KEY ?? process.env.VITE_SUPABASE_ANON_KEY
+  if (!url || !key) return
+  try {
+    await fetch(`${url}/rest/v1/rpc/registrar_abuso`, {
+      method: 'POST',
+      headers: { apikey: key, Authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ p_ip: ip, p_motivo: motivo }),
+    })
+  } catch {
+    /* best effort: no bloquea la respuesta al cliente */
+  }
+}
+
 const HERRAMIENTA = {
   name: 'extraer_presupuesto',
   description: 'Registra los datos leídos en el presupuesto en PDF.',
@@ -79,11 +116,27 @@ export default async function handler(req: Request): Promise<Response> {
     return json({ error: 'ANTHROPIC_API_KEY no está configurada en Vercel todavía.' }, 500)
   }
 
-  // Rate limit por IP (endpoint sensible: llama a una API de pago).
+  // La IP sale del primer valor de x-forwarded-for. Si algún proxy delante de
+  // Vercel no lo sanea, quien ataque podría anteponer un valor falso y evadir
+  // el límite y el bloqueo; no hay forma de arreglar esto desde el código de
+  // la función, depende de la plataforma.
   const ip = (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || 'desconocida'
+  // Sin IP resuelta, toda petición compartiría la clave 'desconocida': un solo
+  // abuso bloquearía a todo el mundo a la vez (DoS accidental). Sin IP no hay
+  // a quién bloquear, así que se sigue adelante sin comprobar ni registrar.
+  const ipConocida = ip !== 'desconocida'
+
+  // Bloqueo por IP: se comprueba antes que nada, incluso antes del rate limit.
+  if (ipConocida && (await ipBloqueada(ip))) {
+    return json({ error: 'Acceso temporalmente bloqueado.' }, 403)
+  }
+
+  // Rate limit por IP (endpoint sensible: llama a una API de pago).
   const permitido = await consumirRateLimit(`extraer-presupuesto-pdf:${ip}`, 10, 15 * 60)
   if (!permitido) {
     console.warn('[extraer-presupuesto-pdf] rate limit superado', { ip })
+    // Un aviso aislado no bloquea; solo si se repite. Ver registrar_abuso.
+    if (ipConocida) await registrarAbuso(ip, 'rate_limit')
     return json({ error: 'Demasiadas peticiones, prueba en unos minutos.' }, 429)
   }
 
@@ -97,6 +150,7 @@ export default async function handler(req: Request): Promise<Response> {
   try {
     crudo = await req.json()
   } catch {
+    if (ipConocida) await registrarAbuso(ip, 'cuerpo_invalido')
     return json({ error: 'Petición inválida: se esperaba un PDF en base64.' }, 400)
   }
 
@@ -106,6 +160,7 @@ export default async function handler(req: Request): Promise<Response> {
       ip,
       motivos: parsed.error.issues.map((i) => `${i.path.join('.')}:${i.code}`),
     })
+    if (ipConocida) await registrarAbuso(ip, 'cuerpo_invalido')
     return json({ error: 'Petición inválida: se esperaba un PDF en base64.' }, 400)
   }
 

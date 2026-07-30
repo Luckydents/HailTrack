@@ -27,25 +27,37 @@ if (!url || !key) throw new Error('Faltan SUPABASE_URL y SUPABASE_SERVICE_ROLE_K
 const db = createClient(url, key)
 const BUCKET = 'documentos'
 
-// Tabla, columna, y cómo llegar al id del dueño de esa fila.
+// Tabla, columna, cómo llegar al id del dueño de esa fila, y qué columnas
+// extra hay que pedir en el `select` para poder calcularlo.
+//
+// Ronda de corrección 3: `colsDueno` se declara aquí, a mano, tabla por tabla
+// -contra las migraciones reales, no deducido de si `dueno` es o no una
+// función-. Antes se inferían las columnas del `select` con un ternario
+// (`dueno ? 'id, creado_por, col' : 'id, col'`), y ese ternario asumía que
+// TODA tabla con `dueno` resuelto en la propia fila usa `creado_por` — falso
+// para `profiles`, donde el dueño es el propio `id` y la tabla NO tiene
+// columna `creado_por` (confirmado en producción: la migración falló con
+// `column profiles.creado_por does not exist`). Declarándolo explícito por
+// entrada, un futuro caso distinto no puede volver a colarse en silencio:
+// si hace falta una columna nueva, hay que añadirla aquí a propósito.
 // `dueno: null` significa "no está en la propia fila": se resuelve aparte,
 // en duenoDeFila, siguiendo la relación (adjuntos -> vehículo,
 // presupuesto_lineas -> presupuesto).
 const COLUMNAS = [
-  { tabla: 'profiles', col: 'logo_url', dueno: (f) => f.id },
-  { tabla: 'vehiculos', col: 'foto_frontal_url', dueno: (f) => f.creado_por },
-  { tabla: 'vehiculos', col: 'foto_trasera_url', dueno: (f) => f.creado_por },
-  { tabla: 'vehiculos', col: 'foto_bastidor_url', dueno: (f) => f.creado_por },
-  { tabla: 'reparaciones', col: 'foto_frontal_url', dueno: (f) => f.creado_por },
-  { tabla: 'reparaciones', col: 'foto_trasera_url', dueno: (f) => f.creado_por },
-  { tabla: 'reparaciones', col: 'foto_bastidor_url', dueno: (f) => f.creado_por },
-  { tabla: 'reparaciones', col: 'presupuesto_url', dueno: (f) => f.creado_por },
-  { tabla: 'presupuestos', col: 'pdf_origen_url', dueno: (f) => f.creado_por },
-  { tabla: 'presupuestos', col: 'pdf_path', dueno: (f) => f.creado_por },
-  { tabla: 'adjuntos', col: 'archivo_url', dueno: null }, // se resuelve por el vehículo
-  { tabla: 'presupuesto_lineas', col: 'foto1_url', dueno: null }, // se resuelve por el presupuesto
-  { tabla: 'presupuesto_lineas', col: 'foto2_url', dueno: null },
-  { tabla: 'presupuesto_lineas', col: 'video_url', dueno: null },
+  { tabla: 'profiles', col: 'logo_url', dueno: (f) => f.id, colsDueno: [] },
+  { tabla: 'vehiculos', col: 'foto_frontal_url', dueno: (f) => f.creado_por, colsDueno: ['creado_por'] },
+  { tabla: 'vehiculos', col: 'foto_trasera_url', dueno: (f) => f.creado_por, colsDueno: ['creado_por'] },
+  { tabla: 'vehiculos', col: 'foto_bastidor_url', dueno: (f) => f.creado_por, colsDueno: ['creado_por'] },
+  { tabla: 'reparaciones', col: 'foto_frontal_url', dueno: (f) => f.creado_por, colsDueno: ['creado_por'] },
+  { tabla: 'reparaciones', col: 'foto_trasera_url', dueno: (f) => f.creado_por, colsDueno: ['creado_por'] },
+  { tabla: 'reparaciones', col: 'foto_bastidor_url', dueno: (f) => f.creado_por, colsDueno: ['creado_por'] },
+  { tabla: 'reparaciones', col: 'presupuesto_url', dueno: (f) => f.creado_por, colsDueno: ['creado_por'] },
+  { tabla: 'presupuestos', col: 'pdf_origen_url', dueno: (f) => f.creado_por, colsDueno: ['creado_por'] },
+  { tabla: 'presupuestos', col: 'pdf_path', dueno: (f) => f.creado_por, colsDueno: ['creado_por'] },
+  { tabla: 'adjuntos', col: 'archivo_url', dueno: null, colsDueno: ['vehiculo_id'] }, // se resuelve por el vehículo
+  { tabla: 'presupuesto_lineas', col: 'foto1_url', dueno: null, colsDueno: ['presupuesto_id'] }, // se resuelve por el presupuesto
+  { tabla: 'presupuesto_lineas', col: 'foto2_url', dueno: null, colsDueno: ['presupuesto_id'] },
+  { tabla: 'presupuesto_lineas', col: 'video_url', dueno: null, colsDueno: ['presupuesto_id'] },
 ]
 
 // Toda ruta ya migrada empieza por un uuid (el id del dueño). Si el primer
@@ -117,14 +129,13 @@ async function copiarYVerificar(rutaVieja, dueno) {
 // -------------------------------------------------------------------------
 const referencias = [] // { tabla, col, id, ruta, propietario }
 
-for (const { tabla, col, dueno } of COLUMNAS) {
-  // `creado_por` no existe como columna en `adjuntos` ni en
-  // `presupuesto_lineas`: solo se pide cuando la tabla la tiene de verdad
-  // (cuando hay accesor `dueno` que la usa). Pedirla siempre rompería la
-  // consulta para esas dos tablas.
-  const cols = dueno ? `id, creado_por, ${col}` : `id, ${col}`
-  const extra = tabla === 'adjuntos' ? ', vehiculo_id' : tabla === 'presupuesto_lineas' ? ', presupuesto_id' : ''
-  const { data: filas, error } = await db.from(tabla).select(cols + extra).not(col, 'is', null)
+for (const { tabla, col, dueno, colsDueno } of COLUMNAS) {
+  // Las columnas a pedir salen SIEMPRE de `colsDueno`, declarado a mano en
+  // cada entrada de COLUMNAS: nunca se deduce de si `dueno` es o no una
+  // función, precisamente porque esa deducción fue la que rompió `profiles`
+  // (ver comentario junto a COLUMNAS).
+  const cols = ['id', col, ...colsDueno].join(', ')
+  const { data: filas, error } = await db.from(tabla).select(cols).not(col, 'is', null)
   if (error) throw error
 
   for (const fila of filas) {
