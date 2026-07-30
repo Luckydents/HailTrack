@@ -31,6 +31,7 @@ const GestionDescuentos = lazy(() => import('./pages/GestionDescuentos').then((m
 const GestionServicios = lazy(() => import('./pages/GestionServicios').then((m) => ({ default: m.GestionServicios })))
 const Tecnicos = lazy(() => import('./pages/Tecnicos').then((m) => ({ default: m.Tecnicos })))
 const Peritos = lazy(() => import('./pages/Peritos').then((m) => ({ default: m.Peritos })))
+const Usuarios = lazy(() => import('./pages/Usuarios').then((m) => ({ default: m.Usuarios })))
 const FichaPresupuesto = lazy(() => import('./pages/FichaPresupuesto').then((m) => ({ default: m.FichaPresupuesto })))
 
 // Puerta de la facturación. Va dentro de RutaProtegida, así que aquí ya hay
@@ -200,6 +201,14 @@ function App() {
               element={
                 <RutaProtegida>
                   <Peritos />
+                </RutaProtegida>
+              }
+            />
+            <Route
+              path="/usuarios"
+              element={
+                <RutaProtegida>
+                  <Usuarios />
                 </RutaProtegida>
               }
             />

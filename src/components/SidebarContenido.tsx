@@ -37,19 +37,26 @@ const SECCION_RECURSOS: ItemNav[] = [
 // (ver lib/permisos). Cuando vuelva, entra en Operaciones.
 const ITEM_FACTURAS: ItemNav = { ruta: '/facturas', etiqueta: 'Facturas' }
 
+// Alta de cuentas: registro público cerrado, solo un admin da de alta usuarios.
+const ITEM_USUARIOS: ItemNav = { ruta: '/usuarios', etiqueta: 'Usuarios' }
+
 // Contenido compartido entre el sidebar fijo de escritorio y el cajón
 // deslizante de móvil — mismo marcado, mismas clases, para que ambos se
 // vean y se comporten exactamente igual.
 export function SidebarContenido({ onNavegar }: { onNavegar?: () => void }) {
-  const { session } = useAuth()
+  const { session, profile } = useAuth()
   const conFacturacion = puedeVerFacturacion(session?.user.email)
+  const esAdmin = profile?.rol === 'admin'
 
   const secciones = [
     {
       titulo: 'Operaciones',
       items: conFacturacion ? [...SECCION_OPERACIONES, ITEM_FACTURAS] : SECCION_OPERACIONES,
     },
-    { titulo: 'Negocio', items: SECCION_NEGOCIO },
+    {
+      titulo: 'Negocio',
+      items: esAdmin ? [...SECCION_NEGOCIO, ITEM_USUARIOS] : SECCION_NEGOCIO,
+    },
     { titulo: 'Recursos', items: SECCION_RECURSOS },
   ]
 
