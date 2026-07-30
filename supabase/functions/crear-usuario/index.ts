@@ -172,7 +172,37 @@ Deno.serve(async (req) => {
     return json({ error: 'No se pudo crear la cuenta: ' + (errorCrear?.message ?? '') }, 500)
   }
   // El rol lo fija el servidor, jamas los metadatos.
-  await admin.from('profiles').update({ rol: parsed.data.rol, nombre }).eq('id', creado.user.id)
+  const { error: errorRol } = await admin
+    .from('profiles')
+    .update({ rol: parsed.data.rol, nombre })
+    .eq('id', creado.user.id)
+  if (errorRol) {
+    // El rol no quedó fijado: la cuenta se quedaría con el rol por defecto de
+    // la tabla, con contraseña conocida y permisos que nadie pidió. Se
+    // deshace (mismo patrón de compensación que al fallar el guardado de un
+    // presupuesto tras crear el vehículo) en vez de responder "creado".
+    console.error('[crear-usuario] fallo al fijar el rol, deshaciendo cuenta', {
+      nuevoId: creado.user.id,
+      motivo: errorRol.message,
+    })
+    const { error: errorBorrar } = await admin.auth.admin.deleteUser(creado.user.id)
+    if (errorBorrar) {
+      console.error('[crear-usuario] fallo también al deshacer la cuenta, queda huérfana', {
+        nuevoId: creado.user.id,
+        motivo: errorBorrar.message,
+      })
+      return json(
+        {
+          error:
+            'No se pudo fijar el rol y tampoco se pudo deshacer la cuenta. Revisa manualmente el usuario ' +
+            creado.user.id +
+            '.',
+        },
+        500
+      )
+    }
+    return json({ error: 'No se pudo fijar el rol de la cuenta. Inténtalo de nuevo.' }, 500)
+  }
 
   return json({ estado: 'creado', email, password_temporal: password }, 200, {
     'Cache-Control': 'no-store',

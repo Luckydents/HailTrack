@@ -52,6 +52,9 @@ export function Usuarios() {
   const [errorForm, setErrorForm] = useState<string | null>(null)
   const [credenciales, setCredenciales] = useState<{ email: string; password: string } | null>(null)
 
+  const [desbloqueando, setDesbloqueando] = useState<BloqueoIp | null>(null)
+  const [procesando, setProcesando] = useState(false)
+
   const cargar = useCallback(async () => {
     setCargando(true)
     const [u, b] = await Promise.all([
@@ -126,7 +129,10 @@ export function Usuarios() {
   }
 
   async function desbloquear(ip: string) {
+    setProcesando(true)
     await supabase.rpc('desbloquear_ip', { p_ip: ip })
+    setProcesando(false)
+    setDesbloqueando(null)
     await cargar()
   }
 
@@ -180,7 +186,7 @@ export function Usuarios() {
                   <button
                     type="button"
                     className="boton-secundario boton-pequeno"
-                    onClick={() => desbloquear(b.ip)}
+                    onClick={() => setDesbloqueando(b)}
                   >
                     Desbloquear
                   </button>
@@ -256,6 +262,34 @@ export function Usuarios() {
               </div>
             </form>
           )}
+        </Modal>
+      )}
+
+      {desbloqueando && (
+        <Modal titulo="Desbloquear IP" onCerrar={() => setDesbloqueando(null)}>
+          <div className="formulario-ficha">
+            <p>
+              Se desbloquea <strong>{desbloqueando.ip}</strong>. Vuelve a poder llamar a los
+              endpoints protegidos; se bloqueó por <strong>{desbloqueando.motivo}</strong>.
+            </p>
+            <div className="acciones-lista">
+              <button
+                type="button"
+                className="boton-peligro"
+                disabled={procesando}
+                onClick={() => desbloquear(desbloqueando.ip)}
+              >
+                {procesando ? 'Desbloqueando...' : 'Sí, desbloquear'}
+              </button>
+              <button
+                type="button"
+                className="boton-secundario"
+                onClick={() => setDesbloqueando(null)}
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
         </Modal>
       )}
     </div>
