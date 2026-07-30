@@ -219,8 +219,35 @@ Deno.serve(async (req) => {
   }
 
   const nuevoId = creado.user.id
-  // El trigger crea el perfil; se fija el rol cliente.
-  await admin.from('profiles').update({ rol: 'cliente' }).eq('id', nuevoId)
+  // El trigger crea el perfil; se fija el rol cliente. Si este update falla,
+  // la cuenta se quedaría con el rol por defecto de la tabla, con contraseña
+  // conocida y permisos que nadie pidió: se deshace (mismo patrón de
+  // compensación que al fallar el guardado de un presupuesto tras crear el
+  // vehículo) en vez de responder "creado".
+  const { error: errorRol } = await admin.from('profiles').update({ rol: 'cliente' }).eq('id', nuevoId)
+  if (errorRol) {
+    console.error('[invitar-cliente] fallo al fijar el rol, deshaciendo cuenta', {
+      nuevoId,
+      motivo: errorRol.message,
+    })
+    const { error: errorBorrar } = await admin.auth.admin.deleteUser(nuevoId)
+    if (errorBorrar) {
+      console.error('[invitar-cliente] fallo también al deshacer la cuenta, queda huérfana', {
+        nuevoId,
+        motivo: errorBorrar.message,
+      })
+      return json(
+        {
+          error:
+            'No se pudo fijar el rol y tampoco se pudo deshacer la cuenta. Revisa manualmente el usuario ' +
+            nuevoId +
+            '.',
+        },
+        500
+      )
+    }
+    return json({ error: 'No se pudo fijar el rol de la cuenta. Inténtalo de nuevo.' }, 500)
+  }
   await copiarCatalogoAlPerfil(nuevoId)
   await crearColaboracion(nuevoId)
 
