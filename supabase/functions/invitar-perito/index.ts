@@ -55,6 +55,28 @@ async function consumirRateLimit(
   }
 }
 
+// ¿Esta IP tiene un bloqueo activo? Fail-open: un fallo de red al comprobarlo
+// no puede dejar la app inservible para todo el mundo.
+async function ipBloqueada(admin: SupabaseClient, ip: string): Promise<boolean> {
+  try {
+    const { data, error } = await admin.rpc('ip_bloqueada', { p_ip: ip })
+    if (error) return false
+    return data === true
+  } catch {
+    return false
+  }
+}
+
+// Cuenta un exceso de esta IP (rate limit superado o cuerpo inválido). Best
+// effort: si falla, no debe impedir que se responda al llamador.
+async function registrarAbuso(admin: SupabaseClient, ip: string, motivo: string): Promise<void> {
+  try {
+    await admin.rpc('registrar_abuso', { p_ip: ip, p_motivo: motivo })
+  } catch {
+    /* best effort: no bloquea la respuesta */
+  }
+}
+
 function contrasenaTemporal(): string {
   // 12 chars alfanuméricos + símbolo, suficiente para una temporal.
   const base = crypto.randomUUID().replace(/-/g, '').slice(0, 10)
@@ -75,6 +97,14 @@ Deno.serve(async (req) => {
   const anon = Deno.env.get('SUPABASE_ANON_KEY')!
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
 
+  // La IP se resuelve antes que cualquier otra cosa: si está bloqueada, ni
+  // siquiera se valida la sesión.
+  const ip = (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || 'desconocida'
+  const admin = createClient(url, serviceKey)
+  if (await ipBloqueada(admin, ip)) {
+    return json({ error: 'Acceso temporalmente bloqueado.' }, 403)
+  }
+
   const authHeader = req.headers.get('Authorization') ?? ''
   const asCaller = createClient(url, anon, { global: { headers: { Authorization: authHeader } } })
   const {
@@ -82,7 +112,6 @@ Deno.serve(async (req) => {
   } = await asCaller.auth.getUser()
   if (!caller) return json({ error: 'No autenticado' }, 401)
 
-  const admin = createClient(url, serviceKey)
   const { data: callerProfile } = await admin
     .from('profiles')
     .select('rol')
@@ -96,6 +125,8 @@ Deno.serve(async (req) => {
   const permitido = await consumirRateLimit(admin, `invitar-perito:${caller.id}`, 10, 15 * 60)
   if (!permitido) {
     console.warn('[invitar-perito] rate limit superado', { caller: caller.id })
+    // Tres excesos seguidos y la IP se bloquea; un usuario normal no llega aqui.
+    await registrarAbuso(admin, ip, 'rate_limit')
     return json({ error: 'Demasiadas altas de perito, prueba en unos minutos.' }, 429)
   }
 
@@ -103,6 +134,7 @@ Deno.serve(async (req) => {
   try {
     crudo = await req.json()
   } catch {
+    await registrarAbuso(admin, ip, 'cuerpo_invalido')
     return json({ error: 'Cuerpo inválido' }, 400)
   }
   const parsed = bodySchema.safeParse(crudo)
@@ -111,6 +143,7 @@ Deno.serve(async (req) => {
       caller: caller.id,
       motivos: parsed.error.issues.map((i) => `${i.path.join('.')}:${i.code}`),
     })
+    await registrarAbuso(admin, ip, 'cuerpo_invalido')
     return json({ error: 'Datos no válidos' }, 400)
   }
   const email = parsed.data.email.trim().toLowerCase()
